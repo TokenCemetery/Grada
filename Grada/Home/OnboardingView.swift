@@ -88,13 +88,9 @@ struct OnboardingView: View {
     private func finish() {
         // Cards that iCloud brought meanwhile count as chosen.
         if let persona = setup.persona, !didSeedHomeCards {
-            for (position, card) in persona.cards.enumerated() {
-                modelContext.insert(HomeCard(card, position: position))
-            }
             do {
-                try modelContext.save()
+                try HomeStore(context: modelContext).seed(persona)
             } catch {
-                modelContext.rollback()
                 Logger(subsystem: "Grada", category: "Home").error("Saving starting cards failed: \(error.localizedDescription)")
                 saveFailed = true
                 return

@@ -84,14 +84,8 @@ struct HomeView: View {
         await model.refresh([healthStatus] + cardIDs, goals: store.history())
     }
 
-    /// A second device can pick its starting cards before iCloud delivers the existing ones,
-    /// so the same card can arrive twice. Keep the first of each kind and variant.
     private func removeDuplicateCards() {
-        var seen = Set<CardID>()
-        for card in cards {
-            guard let id = card.cardID, !seen.insert(id).inserted else { continue }
-            modelContext.delete(card)
-        }
+        HomeStore(context: modelContext).removeDuplicates(cards)
     }
 }
 

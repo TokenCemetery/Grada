@@ -67,27 +67,20 @@ struct CustomizeView: View {
 
     private func add(_ card: CardID) {
         withAnimation {
-            modelContext.insert(HomeCard(card, position: (saved.last?.position ?? -1) + 1))
+            HomeStore(context: modelContext).add(card, after: saved)
         }
     }
 
     private func move(from source: IndexSet, to destination: Int) {
         var ordered = cards
         ordered.move(fromOffsets: source, toOffset: destination)
-        renumber(ordered)
+        HomeStore(context: modelContext).reorder(ordered)
     }
 
     private func delete(at offsets: IndexSet) {
-        var ordered = cards
-        for index in offsets { modelContext.delete(cards[index]) }
-        ordered.remove(atOffsets: offsets)
-        renumber(ordered)
-    }
-
-    private func renumber(_ ordered: [HomeCard]) {
-        for (position, card) in ordered.enumerated() where card.position != position {
-            card.position = position
-        }
+        var remaining = cards
+        remaining.remove(atOffsets: offsets)
+        HomeStore(context: modelContext).delete(offsets.map { cards[$0] }, remaining: remaining)
     }
 }
 
