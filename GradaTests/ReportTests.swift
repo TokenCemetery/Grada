@@ -156,6 +156,18 @@ struct ReportTests {
         #expect(saved.focus != nil && saved.training != nil && saved.bedtime != nil, "Saved for tomorrow's follow-up")
     }
 
+    /// The Sleep Need card asks for 7 nights and the evening report for 1; both must see the same debt (#220).
+    @MainActor
+    @Test func sampleSleepDebtDoesNotDependOnTheNightsAskedFor() async throws {
+        let source = SampleDataSource()
+        let short = try await source.sleepNights(days: 14), long = try await source.sleepNights(days: 20)
+        #expect(short.map(\.asleep) == long.suffix(14).map(\.asleep))
+        let builder = SnapshotBuilder(source: source)
+        let card = try #require(try await builder.sleepDebt(7)?.last?.debt)
+        let evening = try #require(try await builder.sleepDebt(1)?.last?.debt)
+        #expect(card == evening)
+    }
+
     @MainActor
     @Test func trainingSuggestionAgreesWithTheReadinessCard() async throws {
         let builder = SnapshotBuilder(source: SampleDataSource())

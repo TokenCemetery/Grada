@@ -72,16 +72,17 @@ nonisolated struct SampleDataSource: HealthDataSource {
         return lastDays(days).map { DayValue(day: $0, value: (10 + 3 * random.nextSigned()).rounded()) }
     }
 
+    /// Drawn from last night back, so a night keeps its length however many days are asked for (#220).
     func sleepNights(days: Int) async throws -> [SleepNight] {
         var random = SeededRandom(seed: 11)
-        return lastDays(days).map { day in
+        return lastDays(days).reversed().map { day in
             let total = (7.4 + 0.6 * random.nextSigned()) * 3600
             return SleepNight(
                 wakeDay: day,
                 stages: [.deep: total * 0.17, .rem: total * 0.23, .core: total * 0.6, .awake: 1_400],
                 unspecified: 0
             )
-        }
+        }.reversed()
     }
 
     func workouts(days: Int) async throws -> [WorkoutSummary] {
