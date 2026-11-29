@@ -62,8 +62,17 @@ struct JournalView: View {
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                 } footer: {
-                    // The tags' explanation sits just above them.
-                    Text("Log what happened during the day: Grada links it to the night after, so evening drinks go on the day you had them.\n\nA dashed circle is a tag Grada suggests from your health data: tap it to keep it.\n\nTags are saved as you tap them.")
+                    // The tags' title and explanation sit just above them, the title like the reports' headers.
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Tags", comment: "Journal header above the tags logged for the day, e.g. Alcohol or Illness.")
+                            .font(.headline)
+                            // Not .secondary: in a footer, already secondary, that's a shade lighter than the reports'.
+                            .foregroundStyle(Color(.secondaryLabel))
+                            .textCase(nil)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Log what happened during the day: Grada links it to the night after, so evening drinks go on the day you had them.\n\nA dashed circle is a tag Grada suggests from your health data: tap it to keep it.\n\nTags are saved as you tap them.")
+                    }
+                    .padding(.top, 16)
                 }
                 let captions = effectCaptions
                 let suggested = shownSuggestions
