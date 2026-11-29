@@ -170,3 +170,35 @@ nonisolated extension SnapshotBuilder {
         return minutes
     }
 }
+
+nonisolated extension SnapshotBuilder {
+    /// Today's session from what the cards show. `warning` is the reason of a resting heart rate or HRV warning.
+    func trainingSuggestion(warning: String?) async throws -> TrainingPlan.Suggestion {
+        let week = try await weekTraining()
+        var input = TrainingPlan.Input()
+        input.readiness = try await readinessDays(7).last?.result
+        input.bodyWarning = warning
+        input.loadRatio = try await strainDays(1)?.last?.ratio?.value
+        input.recoveredAt = try await recoveryTimeStatus()?.recoveredAt
+        (input.workouts, input.workoutsGoal) = (week.workouts, week.workoutsGoal)
+        (input.intensityMinutes, input.intensityGoal) = (week.intensityMinutes, week.intensityGoal)
+        return TrainingPlan.suggest(input)
+    }
+
+    /// Training Readiness's advice: the session the morning report would suggest now, with the same warnings it takes.
+    func trainingRecommendation() async throws -> Recommendation {
+        var warning = try await vital(.restingHeartRate, .current).recommendation?.reason
+        if warning == nil { warning = try await hrvStatus(.current).recommendation?.reason }
+        let suggestion = try await trainingSuggestion(warning: warning)
+        return TrainingPlan.recommendation(suggestion.level, reason: suggestion.reason)
+    }
+
+    /// Workouts and intensity minutes over the last 7 days, as the cards count them, with their goals.
+    func weekTraining() async throws -> (workouts: Int, workoutsGoal: Double?, intensityMinutes: Double?, intensityGoal: Double) {
+        let day = calendar.startOfDay(for: now)
+        let intensity = try await intensityDays(7).compactMap(\.value)
+        return (try await source.workouts(days: 7).count, goals.value(.workouts, on: day),
+                intensity.isEmpty ? nil : intensity.reduce(0, +),
+                goals.value(.intensityMinutes, on: day) ?? IntensityMinutes.weeklyTarget)
+    }
+}
