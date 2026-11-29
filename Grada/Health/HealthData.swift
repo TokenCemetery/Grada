@@ -289,13 +289,21 @@ nonisolated struct DataOrigin: Hashable {
 /// Biological sex as Apple Health records it; zone tables like VO₂ max fitness depend on it.
 nonisolated enum BiologicalSex: String { case female, male }
 
-/// Birth date and sex entered in Settings › Profile, for when Apple Health can't provide them (#99).
-/// Kept in this device's settings.
+/// Birth date and sex entered in Settings › Profile, for when Apple Health can't provide them (#99), and the
+/// name notifications greet with (#221). Kept in this device's settings.
 nonisolated enum EnteredProfile {
     /// Seconds since 1970; 0 when not entered.
     static let birthDateKey = "profile.birthDate"
     /// A `BiologicalSex` raw value; empty when not entered.
     static let sexKey = "profile.sex"
+    /// Empty when not entered. Apple Health has no name, and asking for Contacts isn't worth a greeting.
+    static let nameKey = "profile.name"
+
+    /// Nil when not entered or only spaces.
+    static func name(defaults: UserDefaults = .standard) -> String? {
+        let name = defaults.string(forKey: nameKey)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return name.isEmpty ? nil : name
+    }
 
     static func age(defaults: UserDefaults = .standard, calendar: Calendar = .current) -> Int? {
         let seconds = defaults.double(forKey: birthDateKey)

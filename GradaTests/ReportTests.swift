@@ -60,16 +60,22 @@ struct ReportTests {
         #expect(defaults.object(forKey: ReportNotifier.morningScheduledDayKey) == nil)
     }
 
-    @Test func morningNotificationFollowsUpThenGivesTodaysFocus() {
+    @Test func morningNotificationGreetsThenSaysHowTheNightWentAndTodaysFocus() {
         var report = DailyReport(kind: .morning, hasData: true, day: today, calendar: calendar)
-        report.followUps = ["You reached 8,000 steps yesterday. 👏", "In bed by 22:40 last night. Nice early night."]
+        report.followUps = ["You reached 8,000 steps yesterday. 👏"]
         report.focus = TrainingPlan.recommendation(.easy, reason: "")
-        #expect(report.notificationBody == "You reached 8,000 steps yesterday. 👏\nToday: Easy session, 30–40 minutes.",
-                "One follow-up, then the focus: no line of numbers")
-        report.focusOutcome = .followed
-        #expect(["Nice work yesterday", "Great start to the day"].contains(report.notificationTitle))
+        #expect(report.morningStatus == .ordinary, "No Sleep Score: nothing to say about the night")
+        report.snapshots[.sleepScore] = CardSnapshot(period: "Last Night", value: "85", tone: .good, rating: .good)
+        #expect(report.morningStatus == .sleptWell)
+        let body = report.notificationBody(name: "Oleg")
+        #expect(body.hasPrefix("Morning, Oleg. "))
+        #expect(body.hasSuffix(": Easy session, 30–40 minutes."), "Ends with today's focus")
+        #expect(!body.contains("\n") && !body.contains("8,000"), "One sentence; Journal keeps the follow-ups")
+        #expect(report.notificationBody(name: nil).hasPrefix("Good morning. "), "No name: a plain greeting")
+        report.snapshots[.sleepScore] = CardSnapshot(period: "Last Night", value: "50", tone: .warning, rating: .poor)
+        #expect(report.morningStatus == .poorNight)
         report.bodyWarning = true
-        #expect(["Take it easy today", "A gentle day today"].contains(report.notificationTitle), "A body warning comes first")
+        #expect(report.morningStatus == .bodyWarning, "A body warning comes first")
     }
 
     /// Today's reports with a focus, a follow-up and advice each, sharing Strain's.
@@ -125,12 +131,27 @@ struct ReportTests {
 
     @Test func eveningNotificationEndsWithTonightsBedtime() {
         var report = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
-        #expect(report.notificationBody == "Your report is ready in Journal.", "Never an empty notification")
+        #expect(report.notificationBody(name: nil) == "Good evening. Your report is ready in Journal.", "Never an empty notification")
         report.followUps = ["Steps goal reached today. 👏"]
-        report.bedtime = today.addingTimeInterval(22 * 3600 + 45 * 60)
-        let body = report.notificationBody
-        #expect(body.hasPrefix("Steps goal reached today. 👏\nBed by "))
-        #expect(body.hasSuffix(" sets you up for tomorrow."))
+        report.focusOutcome = .followed
+        let bedtime = today.addingTimeInterval(22 * 3600 + 45 * 60)
+        report.bedtime = bedtime
+        let body = report.notificationBody(name: "Oleg")
+        #expect(body.hasPrefix("Evening, Oleg. "))
+        #expect(body.contains("bed by \(bedtime.formatted(date: .omitted, time: .shortened))"))
+        #expect(!body.contains("\n") && !body.contains("👏"), "One sentence; Journal keeps the follow-up")
+        #expect(ReportText.eveningNotification(.followed, bedtime: bedtime, day: today, calendar: calendar)
+                != ReportText.eveningNotification(.missed, bedtime: bedtime, day: today, calendar: calendar), "Says how the focus went")
+    }
+
+    @Test func notificationNameComesFromProfileWithoutSpaces() throws {
+        let defaults = try freshDefaults()
+        #expect(EnteredProfile.name(defaults: defaults) == nil)
+        defaults.set("   ", forKey: EnteredProfile.nameKey)
+        #expect(EnteredProfile.name(defaults: defaults) == nil, "Only spaces: no name")
+        defaults.set(" Oleg ", forKey: EnteredProfile.nameKey)
+        #expect(EnteredProfile.name(defaults: defaults) == "Oleg")
+        #expect(ReportText.notification(.afternoon, name: "Oleg", "Just 2,400 steps to go.") == "Afternoon, Oleg. Just 2,400 steps to go.")
     }
 
     @MainActor

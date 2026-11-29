@@ -361,6 +361,7 @@ private struct ProfileView: View {
     @State private var provided: (age: Bool, sex: Bool)?
     @AppStorage(EnteredProfile.birthDateKey) private var savedBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var savedSex = ""
+    @AppStorage(EnteredProfile.nameKey) private var name = ""
     @State private var birthDate = Date.now
     @State private var sex = ""
     /// Whether the user picked a birth date: with none saved, the picker starts at a placeholder that mustn't be
@@ -371,6 +372,14 @@ private struct ProfileView: View {
 
     var body: some View {
         Form {
+            Section {
+                TextField("Your Name", text: $name)
+                    .textContentType(.givenName)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+            } footer: {
+                Text("Notifications greet you by it. Kept on this device.")
+            }
             profileSection
             if let provided, !provided.age || !provided.sex {
                 entrySection(provided)

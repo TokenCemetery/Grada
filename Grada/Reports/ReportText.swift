@@ -79,44 +79,76 @@ nonisolated enum ReportText {
         }
     }
 
-    static func morningTitle(_ outcome: FollowUp.Outcome?, bodyWarning: Bool, day: Date, calendar: Calendar) -> String {
-        if bodyWarning {
-            return pick([String(localized: "Take it easy today"), String(localized: "A gentle day today")], day: day, calendar: calendar)
+    /// When a notification comes, for its greeting.
+    enum Moment {
+        case morning, afternoon, evening
+    }
+
+    /// How last night left the user, for the morning notification.
+    enum MorningStatus {
+        case bodyWarning, sleptWell, poorNight, ordinary
+    }
+
+    /// A notification's body: a greeting, by name when the user gave one, then one sentence. Notifications have no
+    /// title, so iOS shows the app's name above, like a message from a friend (#221). Whole sentences only, so
+    /// translations never have to glue fragments together.
+    static func notification(_ moment: Moment, name: String?, _ sentence: String) -> String {
+        let greeting = switch (moment, name) {
+        case (.morning, let name?): String(localized: "Morning, \(name).", comment: "Notification greeting with the user's first name")
+        case (.afternoon, let name?): String(localized: "Afternoon, \(name).", comment: "Notification greeting with the user's first name")
+        case (.evening, let name?): String(localized: "Evening, \(name).", comment: "Notification greeting with the user's first name")
+        case (.morning, nil): String(localized: "Good morning.")
+        case (.afternoon, nil): String(localized: "Good afternoon.")
+        case (.evening, nil): String(localized: "Good evening.")
         }
-        if outcome == .followed {
-            return pick([String(localized: "Nice work yesterday"), String(localized: "Great start to the day")], day: day, calendar: calendar)
+        return greeting + " " + sentence
+    }
+
+    static func morningNotification(_ status: MorningStatus, focus: Recommendation, day: Date, calendar: Calendar) -> String {
+        let focus = focus.text
+        let options: [String] = switch status {
+        case .bodyWarning:
+            [String(localized: "Your body's asking for a gentle day, so today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes"),
+             String(localized: "Your body's still recovering, so keep it light today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes")]
+        case .sleptWell:
+            [String(localized: "You slept well and you're ready for the day: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes"),
+             String(localized: "Good night's sleep behind you, so today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes")]
+        case .poorNight:
+            [String(localized: "Rough night, so go easy on yourself today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes"),
+             String(localized: "Not your best night, but one thing still fits today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes")]
+        case .ordinary:
+            [String(localized: "Here's the one thing for today: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes"),
+             String(localized: "A steady day ahead, and the one thing that matters: \(focus).", comment: "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes")]
         }
-        return pick([String(localized: "Good morning"), String(localized: "Your plan for today")], day: day, calendar: calendar)
+        return pick(options, day: day, calendar: calendar)
     }
 
-    static func eveningTitle(_ outcome: FollowUp.Outcome?, day: Date, calendar: Calendar) -> String {
-        if outcome == .followed {
-            return pick([String(localized: "Nice day"), String(localized: "Well done today")], day: day, calendar: calendar)
+    /// How today's focus went, nil without one to follow up, then tonight's bedtime.
+    static func eveningNotification(_ outcome: FollowUp.Outcome?, bedtime: Date, day: Date, calendar: Calendar) -> String {
+        let time = bedtime.formatted(date: .omitted, time: .shortened)
+        let options: [String] = switch outcome {
+        case .followed?:
+            [String(localized: "You did what today needed, so bed by \(time) wraps it up nicely."),
+             String(localized: "Today's plan is done; bed by \(time) sets up tomorrow.")]
+        case .missed?:
+            [String(localized: "Today didn't go to plan, and that's fine; bed by \(time) gives tomorrow a fresh start."),
+             String(localized: "Not every day goes to plan; bed by \(time) is the best next step.")]
+        case nil:
+            [String(localized: "Time to wind down; bed by \(time) sets up tomorrow."),
+             String(localized: "The day's nearly done; bed by \(time) keeps you on track.")]
         }
-        return pick([String(localized: "Time to wind down"), String(localized: "Evening check-in")], day: day, calendar: calendar)
-    }
-
-    static func morningFocus(_ focus: Recommendation) -> String {
-        String(localized: "Today: \(focus.text).", comment: "Morning notification line with today's focus, e.g. Today: Easy session, 30–40 minutes.")
-    }
-
-    static func eveningBedtime(_ bedtime: Date) -> String {
-        String(localized: "Bed by \(bedtime.formatted(date: .omitted, time: .shortened)) sets you up for tomorrow.")
-    }
-
-    static func checkInTitle(day: Date, calendar: Calendar) -> String {
-        pick([String(localized: "Still time today"), String(localized: "Afternoon check-in")], day: day, calendar: calendar)
+        return pick(options, day: day, calendar: calendar)
     }
 
     static func checkInSteps(left: Double, minutes: Int, day: Date, calendar: Calendar) -> String {
         let leftText = whole(left)
-        return pick([String(localized: "\(leftText) steps to your goal: a \(minutes)-minute walk gets you there."),
-                     String(localized: "Just \(leftText) steps to go. A \(minutes)-minute walk this evening does it.")], day: day, calendar: calendar)
+        return pick([String(localized: "Just \(leftText) steps to go; a \(minutes)-minute walk gets you there."),
+                     String(localized: "You're \(leftText) steps from your goal, a \(minutes)-minute walk away.")], day: day, calendar: calendar)
     }
 
     static func checkInTraining(_ level: TrainingPlan.Level, day: Date, calendar: Calendar) -> String {
         pick([String(localized: "There's still time for today's session: \(level.text)."),
-              String(localized: "Today's session is still ahead: \(level.text). You've got this.")], day: day, calendar: calendar)
+              String(localized: "Today's session is still ahead, and there's time for it: \(level.text).")], day: day, calendar: calendar)
     }
 
     /// What drained and what restored Resources today, the two biggest of each. Nil when nothing moved it.

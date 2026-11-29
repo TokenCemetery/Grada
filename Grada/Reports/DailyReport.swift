@@ -160,21 +160,25 @@ struct DailyReport {
         return [focus, .bedtime]
     }
 
-    var notificationTitle: String {
-        switch kind {
-        case .morning: ReportText.morningTitle(focusOutcome, bodyWarning: bodyWarning, day: day, calendar: calendar)
-        case .evening: ReportText.eveningTitle(focusOutcome, day: day, calendar: calendar)
+    /// How last night went, by the body warning and Sleep Score's rating.
+    var morningStatus: ReportText.MorningStatus {
+        if bodyWarning { return .bodyWarning }
+        return switch snapshots[.sleepScore]?.rating {
+        case .good?: .sleptWell
+        case .poor?: .poorNight
+        default: .ordinary
         }
     }
 
-    /// How the advice before it went, then the one thing for now: today's focus, or tonight's bedtime.
-    var notificationBody: String {
-        let next = switch kind {
-        case .morning: focus.map(ReportText.morningFocus)
-        case .evening: bedtime.map(ReportText.eveningBedtime)
+    /// A greeting, then one sentence: how things stand and the one thing for now, today's focus or tonight's
+    /// bedtime. Journal keeps the detailed follow-ups.
+    func notificationBody(name: String?) -> String {
+        let sentence = switch kind {
+        case .morning: focus.map { ReportText.morningNotification(morningStatus, focus: $0, day: day, calendar: calendar) }
+        case .evening: bedtime.map { ReportText.eveningNotification(focusOutcome, bedtime: $0, day: day, calendar: calendar) }
         }
-        let lines = [followUps.first, next].compactMap { $0 }
-        return lines.isEmpty ? String(localized: "Your report is ready in Journal.") : lines.joined(separator: "\n")
+        return ReportText.notification(kind == .morning ? .morning : .evening, name: name,
+                                       sentence ?? String(localized: "Your report is ready in Journal."))
     }
 }
 
@@ -229,21 +233,22 @@ nonisolated enum CheckIn {
     }
 
     /// Today's planned session if it hasn't happened yet, else the steps to the goal. Nil when nothing's left to nudge.
-    static func message(_ builder: SnapshotBuilder, defaults: UserDefaults = .standard) async throws -> (title: String, body: String)? {
+    static func message(_ builder: SnapshotBuilder, defaults: UserDefaults = .standard) async throws -> String? {
         let calendar = builder.calendar
         let day = calendar.startOfDay(for: builder.now)
         let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar)
-        let title = ReportText.checkInTitle(day: day, calendar: calendar)
+        let name = EnteredProfile.name(defaults: defaults)
         if plan?.focus == .training, let level = plan?.training, level == .moderate || level == .hard {
             let workouts = try await builder.source.workouts(days: 1).filter { calendar.isDate($0.start, inSameDayAs: day) }
             if FollowUp.training(level, workouts: workouts, maxHeartRate: nil) == .missed {
-                return (title, ReportText.checkInTraining(level, day: day, calendar: calendar))
+                return ReportText.notification(.afternoon, name: name, ReportText.checkInTraining(level, day: day, calendar: calendar))
             }
         }
         guard let goal = plan?.stepsGoal ?? builder.goals.value(.steps, on: day),
               let steps = try await builder.source.daily(.steps, days: 1).last?.value,
               let minutes = walkMinutes(left: goal - steps) else { return nil }
-        return (title, ReportText.checkInSteps(left: goal - steps, minutes: minutes, day: day, calendar: calendar))
+        return ReportText.notification(.afternoon, name: name,
+                                       ReportText.checkInSteps(left: goal - steps, minutes: minutes, day: day, calendar: calendar))
     }
 }
 

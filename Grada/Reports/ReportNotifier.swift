@@ -73,7 +73,7 @@ final class ReportNotifier {
                 let scheduled = (defaults.object(forKey: Self.morningScheduledDayKey) as? Double)
                     .map(Date.init(timeIntervalSince1970:))
                 let action = Self.morningAction(now: now, wake: wake, today: today, scheduledDay: scheduled)
-                if try await send(title: report.notificationTitle, body: report.notificationBody, id: Self.morningID, action: action) {
+                if try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: Self.morningID, action: action) {
                     defaults.set(today.timeIntervalSince1970, forKey: Self.morningScheduledDayKey)
                 }
             }
@@ -87,7 +87,7 @@ final class ReportNotifier {
                     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.eveningID])
                 } else {
                     let report = try await DailyReport.load(.evening, builder, defaults: defaults, forNotification: true)
-                    _ = try await send(title: report.notificationTitle, body: report.notificationBody, id: Self.eveningID, action: action)
+                    _ = try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: Self.eveningID, action: action)
                 }
             } else {
                 // Saves tonight's bedtime for tomorrow's follow-up, which the evening report does when it's sent.
@@ -97,7 +97,7 @@ final class ReportNotifier {
                 // Rescheduled with each import, so a goal reached in the meantime withdraws it.
                 let action = Self.eveningAction(now: now, at: bedtime.addingTimeInterval(-CheckIn.beforeBedtime))
                 if action != .skip, let message = try await CheckIn.message(builder, defaults: defaults) {
-                    _ = try await send(title: message.title, body: message.body, id: CheckIn.id, action: action)
+                    _ = try await send(message, id: CheckIn.id, action: action)
                 } else {
                     UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [CheckIn.id])
                 }
@@ -107,8 +107,9 @@ final class ReportNotifier {
         }
     }
 
-    /// Adds or replaces the notification; false when `action` is to skip.
-    private func send(title: String, body: String, id: String, action: Action) async throws -> Bool {
+    /// Adds or replaces the notification; false when `action` is to skip. No title: iOS shows the app's name
+    /// above the body, which reads as a message rather than a report (#221).
+    private func send(_ body: String, id: String, action: Action) async throws -> Bool {
         let trigger: UNNotificationTrigger?
         switch action {
         case .skip: return false
@@ -117,7 +118,6 @@ final class ReportNotifier {
             trigger = UNTimeIntervalNotificationTrigger(timeInterval: Self.delay(until: date, now: .now), repeats: false)
         }
         let content = UNMutableNotificationContent()
-        content.title = title
         content.body = body
         content.sound = .default
         try await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
