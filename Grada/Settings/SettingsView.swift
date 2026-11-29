@@ -1,24 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-enum Appearance: String {
-    case system, light, dark
-
-    /// Nil follows the system setting.
-    var colorScheme: ColorScheme? {
-        switch self {
-        case .system: nil
-        case .light: .light
-        case .dark: .dark
-        }
-    }
-}
-
-/// App Review 1.4.1 asks health apps to remind people to see a doctor before making medical decisions (#107).
-enum MedicalNotice {
-    static let text = String(localized: "Grada isn't a medical device and doesn't diagnose, treat or prevent any condition. Talk to a doctor before making medical decisions.")
-}
-
 /// Every group is a row that opens its own screen, like iOS Settings.
 struct SettingsView: View {
     /// The same URL as the privacy policy in App Store Connect (#108).
