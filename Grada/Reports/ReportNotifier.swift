@@ -64,7 +64,7 @@ final class ReportNotifier {
         let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
         do {
             var builder = SnapshotBuilder(source: source)
-            builder.goals = GoalHistory(try context.fetch(FetchDescriptor<GoalChange>()))
+            builder.goals = try GoalHistory(context: context)
             // Loaded even when it isn't sent: it saves today's plan, which the check-in and the evening report follow.
             let report = try await DailyReport.load(.morning, builder, defaults: defaults)
             if morning, report.hasData {

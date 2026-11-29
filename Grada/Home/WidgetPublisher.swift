@@ -24,7 +24,7 @@ final class WidgetPublisher {
             Self.logger.error("Loading stored days failed: \(error.localizedDescription)")
             builder = SnapshotBuilder(source: source)
         }
-        builder.goals = GoalHistory((try? context.fetch(FetchDescriptor<GoalChange>())) ?? [])
+        builder.goals = GoalHistory.orEmpty(context: context)
         let now = builder.now
         var snapshots: [CardKind: CardSnapshot] = [:]
         await withTaskGroup(of: (CardKind, CardSnapshot?).self) { group in

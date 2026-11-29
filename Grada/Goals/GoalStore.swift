@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 /// One stored goal change. Defaults on every property and no unique constraints keep it ready for
@@ -35,6 +36,21 @@ extension GoalHistory {
     init(_ changes: [GoalChange]) {
         self.init(changes.compactMap(\.entry))
     }
+
+    /// Every goal change stored in `context`. Views read them through `@Query` instead.
+    init(context: ModelContext) throws {
+        self.init(try context.fetch(FetchDescriptor<GoalChange>()))
+    }
+
+    /// For callers that carry on without goals: a failed read is logged, and every metric falls back to its default.
+    static func orEmpty(context: ModelContext) -> GoalHistory {
+        do {
+            return try GoalHistory(context: context)
+        } catch {
+            Logger(subsystem: "Grada", category: "Goals").error("Reading goals failed: \(error.localizedDescription)")
+            return GoalHistory()
+        }
+    }
 }
 
 /// Reads and writes goals, and runs the weekly adjustment.
@@ -47,7 +63,7 @@ struct GoalStore {
     private var today: Date { calendar.startOfDay(for: .now) }
 
     func history() -> GoalHistory {
-        GoalHistory((try? context.fetch(FetchDescriptor<GoalChange>())) ?? [])
+        GoalHistory.orEmpty(context: context)
     }
 
     /// The last 7 days per metric, for "From your last 7 days". Nil with less than a week of history.
