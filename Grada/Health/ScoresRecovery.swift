@@ -292,8 +292,6 @@ nonisolated enum HRVStatus {
             }
         }
 
-        var tone: CardSnapshot.Tone { self == .balanced ? .good : .warning }
-
         var rating: DayRating {
             switch self {
             case .balanced: .good

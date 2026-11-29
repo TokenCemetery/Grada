@@ -362,3 +362,8 @@ nonisolated extension QuantityMetric {
         }
     }
 }
+
+nonisolated extension HRVStatus.State {
+    /// Unbalanced warns like Low, unlike `SnapshotBuilder.tone(_:)` for a fair rating.
+    var tone: CardSnapshot.Tone { self == .balanced ? .good : .warning }
+}
