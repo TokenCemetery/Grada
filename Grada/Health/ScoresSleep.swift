@@ -10,6 +10,8 @@ nonisolated enum SleepNeed {
     static let learningDays = 28
     /// Free nights needed before they replace the baseline. Grada's choice.
     static let minimumFreeNights = 4
+    /// The first sleep goal offered at setup, before free nights are learned: the middle of the NSF's 7–9 hours.
+    static let startingGoal: TimeInterval = 8 * 3600
 
     /// The NSF's recommended sleep for adults: 7–9 hours, 7–8 from 65.
     static func range(age: Int?) -> ClosedRange<TimeInterval> {
@@ -19,8 +21,9 @@ nonisolated enum SleepNeed {
     /// The median sleep of free nights, those before a weekend day, when no alarm cuts sleep short; the MCTQ
     /// reads free days the same way (Roenneberg et al. 2003). They also hold catch-up sleep, so the estimate
     /// can run high; the NSF range caps it.
-    static func personal(freeNights: [TimeInterval], age: Int?) -> TimeInterval {
-        guard freeNights.count >= minimumFreeNights, let median = Bedtime.median(freeNights) else { return baseline }
+    /// `fallback` is used until there are enough free nights.
+    static func personal(freeNights: [TimeInterval], age: Int?, fallback: TimeInterval = baseline) -> TimeInterval {
+        guard freeNights.count >= minimumFreeNights, let median = Bedtime.median(freeNights) else { return fallback }
         let range = range(age: age)
         return min(max(median, range.lowerBound), range.upperBound)
     }

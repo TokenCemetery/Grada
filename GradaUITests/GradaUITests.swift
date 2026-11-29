@@ -20,6 +20,9 @@ final class GradaUITests: XCTestCase {
         if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
             attachScreenshot("Goal setup")
             app.staticTexts["Balanced"].tap()
+            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
+            attachScreenshot("Goal review")
+            app.navigationBars.buttons["Done"].tap()
         }
 
         XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
@@ -96,6 +99,8 @@ final class GradaUITests: XCTestCase {
         if app.navigationBars["Choose your goals"].waitForExistence(timeout: 10) {
             attachScreenshot("Goal setup")
             app.staticTexts["Balanced"].tap()
+            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
+            app.navigationBars.buttons["Done"].tap()
         }
 
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
@@ -121,6 +126,8 @@ final class GradaUITests: XCTestCase {
         }
         if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
             app.staticTexts["Balanced"].tap()
+            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
+            app.navigationBars.buttons["Done"].tap()
         }
 
         app.tabBars.buttons["Calendar"].tap()
@@ -150,6 +157,8 @@ final class GradaUITests: XCTestCase {
         }
         if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
             app.staticTexts["Balanced"].tap()
+            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
+            app.navigationBars.buttons["Done"].tap()
         }
 
         app.tabBars.buttons["Settings"].tap()

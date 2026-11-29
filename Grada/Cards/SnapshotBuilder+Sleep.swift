@@ -40,10 +40,10 @@ nonisolated extension SnapshotBuilder {
     }
 
     /// Sleep need without a goal, from the free nights of the last `SleepNeed.learningDays` days.
-    func personalSleepNeed() async throws -> TimeInterval {
+    func personalSleepNeed(fallback: TimeInterval = SleepNeed.baseline) async throws -> TimeInterval {
         let free = try await source.sleepNights(days: SleepNeed.learningDays)
             .filter { calendar.isDateInWeekend($0.wakeDay) && $0.asleep > 0 }
-        return SleepNeed.personal(freeNights: free.map(\.asleep), age: try await source.age())
+        return SleepNeed.personal(freeNights: free.map(\.asleep), age: try await source.age(), fallback: fallback)
     }
 
     /// Each of the last `count` nights' shortfall below its need, and the sleep debt after it, oldest first.
