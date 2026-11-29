@@ -79,7 +79,7 @@ struct Trend {
     func formatted(_ value: Double) -> String {
         switch format {
         case .number(let decimals): value.formatted(.number.precision(.fractionLength(decimals)))
-        case .hours: SnapshotBuilder.hoursMinutes(value * 3600)
+        case .hours: DurationText.hoursMinutes(value * 3600)
         }
     }
 }

@@ -45,7 +45,7 @@ struct SleepScheduleView: View {
                 Toggle("Evening Report", isOn: enabling($eveningReport, id: ReportNotifier.eveningID))
                 if eveningReport {
                     Picker("Before Bedtime", selection: $windDownMinutes) {
-                        ForEach([30, 60, 90, 120], id: \.self) { Text(SnapshotBuilder.hoursMinutes(Double($0) * 60)).tag($0) }
+                        ForEach([30, 60, 90, 120], id: \.self) { Text(DurationText.hoursMinutes(Double($0) * 60)).tag($0) }
                     }
                 }
             } header: {
@@ -54,7 +54,7 @@ struct SleepScheduleView: View {
                 if notificationsDenied {
                     Text("Notifications are off for Grada. Turn them on in the Settings app › Notifications › Grada.")
                 } else {
-                    Text("The morning report comes once last night's sleep is in Apple Health, never before your wake-up. The afternoon check-in comes \(SnapshotBuilder.hoursMinutes(CheckIn.beforeBedtime)) before your bedtime, only when a goal is behind but still reachable today. The evening report comes before your bedtime, with time to wind down; no study sets how long, so it's your choice. Both reports are always in Journal.")
+                    Text("The morning report comes once last night's sleep is in Apple Health, never before your wake-up. The afternoon check-in comes \(DurationText.hoursMinutes(CheckIn.beforeBedtime)) before your bedtime, only when a goal is behind but still reachable today. The evening report comes before your bedtime, with time to wind down; no study sets how long, so it's your choice. Both reports are always in Journal.")
                 }
             }
         }

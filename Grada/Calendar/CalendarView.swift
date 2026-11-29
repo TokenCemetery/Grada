@@ -377,7 +377,7 @@ private struct MonthView: View {
         let month = days.compactMap { model.workoutDays[$0] }
         let count = month.reduce(0) { $0 + $1.workouts }
         let minutes = month.reduce(0) { $0 + $1.minutes }
-        let time = SnapshotBuilder.hoursMinutes(minutes * 60)
+        let time = DurationText.hoursMinutes(minutes * 60)
         let text = if count == 0 {
             String(localized: "No workouts")
         } else if count == 1 {
@@ -517,7 +517,7 @@ private struct WorkoutsDayCell: View {
         if isFuture {
             parts.append(String(localized: "Upcoming"))
         } else if let workouts, !workouts.sports.isEmpty {
-            parts += workouts.sports.map { "\($0.name) \(SnapshotBuilder.hoursMinutes($0.minutes * 60))" }
+            parts += workouts.sports.map { "\($0.name) \(DurationText.hoursMinutes($0.minutes * 60))" }
         } else {
             parts.append(String(localized: "Rest day"))
         }

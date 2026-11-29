@@ -23,8 +23,8 @@ nonisolated extension SnapshotBuilder {
         let goal = try await sleepGoals(2)[goalIndex].value ?? SleepNeed.baseline
         return CardSnapshot(
             period: shown.period,
-            value: Self.hoursMinutes(shown.night.asleep),
-            comparison: String(localized: "\(Self.signedMinutes(shown.night.asleep - goal)) of \(Self.hoursMinutes(goal)) goal"),
+            value: DurationText.hoursMinutes(shown.night.asleep),
+            comparison: String(localized: "\(Self.signedMinutes(shown.night.asleep - goal)) of \(DurationText.hoursMinutes(goal)) goal"),
             chart: withStages ? .sleep(days.map { byDay[$0] })
                 : variant == .week ? .sleep(days.map { byDay[$0] }, target: goal / 3600)
                 : .progress(value: shown.night.asleep, goal: goal),
@@ -67,9 +67,9 @@ nonisolated extension SnapshotBuilder {
         let bedtime = isToday ? try await bedtimePlan(need: need, debt: owed) : nil
         return CardSnapshot(
             period: tonightLabel,
-            value: Self.hoursMinutes(need),
+            value: DurationText.hoursMinutes(need),
             comparison: owed >= SleepNeed.minimumDebt
-                ? String(localized: "Sleep debt \(Self.hoursMinutes(owed)) · \(SleepNeed.debtNights) nights")
+                ? String(localized: "Sleep debt \(DurationText.hoursMinutes(owed)) · \(SleepNeed.debtNights) nights")
                 : String(localized: "No sleep debt"),
             chart: .bars(nights.map { $0.shortfall / 3600 }),
             recommendation: bedtime.map { Recommendations.bedtime($0, calendar: calendar) }

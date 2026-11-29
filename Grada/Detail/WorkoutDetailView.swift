@@ -88,7 +88,7 @@ struct WorkoutDetailView: View {
 
     private var stats: some View {
         let whole = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
-        var items: [(label: String, value: String)] = [(String(localized: "Duration"), SnapshotBuilder.hoursMinutes(workout.duration))]
+        var items: [(label: String, value: String)] = [(String(localized: "Duration"), DurationText.hoursMinutes(workout.duration))]
         if let meters = detail?.distance, meters > 0 {
             items.append((String(localized: "Distance"), units.distance(meters)))
             items.append(units.paceOrSpeed(meters: meters, seconds: workout.duration))

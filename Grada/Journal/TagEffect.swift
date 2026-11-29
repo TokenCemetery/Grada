@@ -127,7 +127,7 @@ nonisolated struct TagEffect: Equatable {
             let size = switch row.metric {
             case .hrv: String(localized: "\(Int(abs(difference).rounded())) ms")
             case .sleepingHeartRate: String(localized: "\(Int(abs(difference).rounded())) bpm")
-            case .sleep, .rem, .deep, .awake: SnapshotBuilder.hoursMinutes(abs(difference))
+            case .sleep, .rem, .deep, .awake: DurationText.hoursMinutes(abs(difference))
             }
             return "\(row.metric.title) \(difference > 0 ? "↑" : "↓") \(size)"
         }

@@ -110,7 +110,7 @@ struct MonthSummaryView: View {
         case .exercise: unit ? String(localized: "\(number(0)) min") : number(0)
         case .restingHeartRate: unit ? String(localized: "\(number(0)) bpm") : number(0)
         case .hrv: unit ? String(localized: "\(number(0)) ms") : number(0)
-        case .sleep: SnapshotBuilder.hoursMinutes(value)
+        case .sleep: DurationText.hoursMinutes(value)
         case .vo2Max: number(1)
         }
     }

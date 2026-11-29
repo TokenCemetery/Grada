@@ -46,8 +46,8 @@ nonisolated extension SnapshotBuilder {
         let active = today.filter { $0.key != .veryLight }.values.reduce(0, +)
         return CardSnapshot(
             period: todayLabel,
-            value: Self.hoursMinutes(active),
-            comparison: String(localized: "\(Self.hoursMinutes(today[.veryLight] ?? 0)) very light"),
+            value: DurationText.hoursMinutes(active),
+            comparison: String(localized: "\(DurationText.hoursMinutes(today[.veryLight] ?? 0)) very light"),
             chart: .intensity(days.map(\.seconds))
         )
     }

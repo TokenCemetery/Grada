@@ -47,7 +47,7 @@ nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
         switch self {
         case .steps, .floors: value.formatted(.number.precision(.fractionLength(0)))
         case .activeEnergy: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) kcal")
-        case .sleep: SnapshotBuilder.hoursMinutes(value)
+        case .sleep: DurationText.hoursMinutes(value)
         case .intensityMinutes: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) min a week")
         case .workouts: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) a week", comment: "Workouts per week, e.g. 3 a week")
         }

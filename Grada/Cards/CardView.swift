@@ -314,7 +314,7 @@ private struct SleepStagesBar: View {
     private func legendItem(_ stage: SleepStage) -> some View {
         HStack(spacing: 4) {
             Circle().fill(stage.color).frame(width: 7, height: 7)
-            Text("\(stage.title) \(SnapshotBuilder.hoursMinutes(stages[stage] ?? 0))")
+            Text("\(stage.title) \(DurationText.hoursMinutes(stages[stage] ?? 0))")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -346,7 +346,7 @@ private struct WorkoutStats: View {
     var body: some View {
         let whole = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
         HStack(alignment: .top, spacing: 8) {
-            stat("Duration", SnapshotBuilder.hoursMinutes(workout.duration))
+            stat("Duration", DurationText.hoursMinutes(workout.duration))
             stat("Calories", workout.energyKcal.map { String(localized: "\($0.formatted(whole)) kcal") })
             stat("Avg Heart Rate", workout.averageHeartRate.map { String(localized: "\($0.formatted(whole)) bpm") })
         }

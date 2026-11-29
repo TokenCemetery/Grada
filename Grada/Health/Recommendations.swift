@@ -131,7 +131,7 @@ nonisolated enum Recommendations {
     /// risk and after midnight the highest. It observed people, so it's a note and doesn't move the bedtime.
     static func bedtime(_ plan: Bedtime.Plan, calendar: Calendar = .current) -> Recommendation {
         let time = { (date: Date) in date.formatted(date: .omitted, time: .shortened) }
-        let sleep = SnapshotBuilder.hoursMinutes(plan.plannedWake.timeIntervalSince(plan.bedtime))
+        let sleep = DurationText.hoursMinutes(plan.plannedWake.timeIntervalSince(plan.bedtime))
         let wake = time(plan.plannedWake)
         var reason = switch plan.weekend {
         case true?: String(localized: "That leaves \(sleep) of sleep before \(wake) on the weekend, at most an hour after your usual weekday wake-up.")
@@ -139,7 +139,7 @@ nonisolated enum Recommendations {
         case nil: String(localized: "That leaves \(sleep) of sleep before your usual wake-up at \(wake).")
         }
         if plan.payback > 0 {
-            reason += " " + String(localized: "It includes \(SnapshotBuilder.hoursMinutes(plan.payback)) toward your \(SnapshotBuilder.hoursMinutes(plan.debt)) of sleep debt; paying it back takes several nights.")
+            reason += " " + String(localized: "It includes \(DurationText.hoursMinutes(plan.payback)) toward your \(DurationText.hoursMinutes(plan.debt)) of sleep debt; paying it back takes several nights.")
         }
         if calendar.component(.hour, from: plan.bedtime) < 12 {
             let day = calendar.startOfDay(for: plan.bedtime)

@@ -92,13 +92,6 @@ nonisolated struct SnapshotBuilder {
         return String(localized: "−\((goal - value).formatted(style)) of \(goal.formatted(style))")
     }
 
-    static func hoursMinutes(_ seconds: TimeInterval) -> String {
-        let minutes = Int((seconds / 60).rounded())
-        guard minutes >= 60 else { return String(localized: "\(minutes)m", comment: "Duration in minutes, e.g. 45m") }
-        let paddedMinutes = String(format: "%02d", minutes % 60)
-        return String(localized: "\(minutes / 60)h \(paddedMinutes)m", comment: "Duration in hours and minutes, e.g. 7h 05m")
-    }
-
     /// "24:10" under an hour, "1:51:20" above.
     static func raceTime(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded())
@@ -109,6 +102,6 @@ nonisolated struct SnapshotBuilder {
     static func signedMinutes(_ seconds: TimeInterval) -> String {
         let minutes = Int((seconds / 60).rounded())
         let sign = minutes > 0 ? "+" : (minutes < 0 ? "−" : "±")
-        return sign + hoursMinutes(Double(abs(minutes)) * 60)
+        return sign + DurationText.hoursMinutes(Double(abs(minutes)) * 60)
     }
 }

@@ -257,8 +257,8 @@ struct BaselineTests {
 @MainActor
 struct SnapshotBuilderTests {
     @Test func durationFormatting() {
-        #expect(SnapshotBuilder.hoursMinutes(7 * 3600 + 42 * 60) == "7h 42m")
-        #expect(SnapshotBuilder.hoursMinutes(45 * 60) == "45m")
+        #expect(DurationText.hoursMinutes(7 * 3600 + 42 * 60) == "7h 42m")
+        #expect(DurationText.hoursMinutes(45 * 60) == "45m")
         #expect(SnapshotBuilder.signedMinutes(18 * 60) == "+18m")
         #expect(SnapshotBuilder.signedMinutes(-75 * 60) == "−1h 15m")
     }
@@ -1060,7 +1060,7 @@ struct SleepNeedTests {
         let snapshot = try await builder.snapshot(for: .sleepNeed)
         let need = try await builder.personalSleepNeed()
         #expect(SleepNeed.range(age: nil).contains(need) && need > SleepNeed.baseline, "Learned from the sample's weekend nights")
-        #expect(snapshot.value == SnapshotBuilder.hoursMinutes(need))
+        #expect(snapshot.value == DurationText.hoursMinutes(need))
         guard case .bars(let shortfalls, _, _) = snapshot.chart else { Issue.record("\(snapshot.chart)"); return }
         #expect(shortfalls.count == 7)
     }

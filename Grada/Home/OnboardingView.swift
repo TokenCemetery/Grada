@@ -134,8 +134,8 @@ private struct OnboardingSetup {
     /// "Your last 7 days: 9 750 a day" with a week of data, otherwise the preset's value.
     func subtitle(_ metric: GoalMetric) -> String {
         if metric == .sleep {
-            return sleepNeed.map { String(localized: "Your Sleep need: \(SnapshotBuilder.hoursMinutes($0))") }
-                ?? String(localized: "Recommended: \(SnapshotBuilder.hoursMinutes(SleepNeed.startingGoal))",
+            return sleepNeed.map { String(localized: "Your Sleep need: \(DurationText.hoursMinutes($0))") }
+                ?? String(localized: "Recommended: \(DurationText.hoursMinutes(SleepNeed.startingGoal))",
                           comment: "The sleep goal offered before Sleep need is learned")
         }
         if let lastWeek, lastWeek[metric]?.contains(where: { $0 != nil }) == true,

@@ -310,7 +310,7 @@ private struct TrendChart: View {
                             BarMark(x: .value("Day", point.date, unit: unit), y: .value("Hours", point.stages[stage] ?? 0))
                                 .foregroundStyle(stage.color)
                                 .accessibilityLabel(pointLabel(point) + ", " + stage.title)
-                                .accessibilityValue(SnapshotBuilder.hoursMinutes((point.stages[stage] ?? 0) * 3600))
+                                .accessibilityValue(DurationText.hoursMinutes((point.stages[stage] ?? 0) * 3600))
                         }
                     }
                 }
@@ -455,14 +455,14 @@ private struct BreakdownView: View {
             VStack(spacing: 6) {
                 ForEach([SleepStage.deep, .core, .rem, .awake], id: \.self) { stage in
                     if let seconds = night.stages[stage], seconds > 0 {
-                        row(stage.title, SnapshotBuilder.hoursMinutes(seconds), dot: stage.color)
+                        row(stage.title, DurationText.hoursMinutes(seconds), dot: stage.color)
                     }
                 }
-                if night.unspecified > 0 { row(String(localized: "Asleep, no stages"), SnapshotBuilder.hoursMinutes(night.unspecified)) }
+                if night.unspecified > 0 { row(String(localized: "Asleep, no stages"), DurationText.hoursMinutes(night.unspecified)) }
                 Divider()
                 if let bedtime { row(String(localized: "Bedtime"), bedtime.formatted(date: .omitted, time: .shortened)) }
                 if let wakeTime { row(String(localized: "Woke up"), wakeTime.formatted(date: .omitted, time: .shortened)) }
-                row(String(localized: "Sleep debt"), debt >= 5 * 60 ? SnapshotBuilder.hoursMinutes(debt) : String(localized: "None"))
+                row(String(localized: "Sleep debt"), debt >= 5 * 60 ? DurationText.hoursMinutes(debt) : String(localized: "None"))
             }
         case .workouts(let workouts):
             VStack(spacing: 0) {
@@ -477,7 +477,7 @@ private struct BreakdownView: View {
                         }
                         Spacer()
                         VStack(alignment: .trailing, spacing: 1) {
-                            Text(SnapshotBuilder.hoursMinutes(workout.duration)).font(.subheadline.weight(.semibold))
+                            Text(DurationText.hoursMinutes(workout.duration)).font(.subheadline.weight(.semibold))
                             if let kcal = workout.energyKcal {
                                 Text("\(Int(kcal.rounded())) kcal").font(.caption).foregroundStyle(.secondary)
                             }
@@ -550,7 +550,7 @@ private struct BreakdownView: View {
     private static func recoveryValue(_ value: Double, _ check: Recovery.Check, decimals: Int) -> String {
         let number = value.formatted(.number.precision(.fractionLength(decimals)))
         switch check.kind {
-        case .sleep: return SnapshotBuilder.hoursMinutes(value)
+        case .sleep: return DurationText.hoursMinutes(value)
         case .breathing: return "\(number) \(QuantityMetric.respiratoryRate.unit)"
         case .hrv: return "\(number) \(QuantityMetric.hrv.unit)"
         case .restingHeartRate: return "\(number) \(QuantityMetric.restingHeartRate.unit)"

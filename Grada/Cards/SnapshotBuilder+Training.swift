@@ -116,7 +116,7 @@ nonisolated extension SnapshotBuilder {
     func workoutSnapshot(_ workout: WorkoutSummary) -> CardSnapshot {
         CardSnapshot(
             period: String(localized: "\(dayLabel(workout.start)), \(workout.start.formatted(date: .omitted, time: .shortened))"),
-            value: Self.hoursMinutes(workout.duration),
+            value: DurationText.hoursMinutes(workout.duration),
             comparison: workout.name,
             detail: .workout(workout)
         )
@@ -131,7 +131,7 @@ nonisolated extension SnapshotBuilder {
         let count = workouts == 1 ? String(localized: "1 workout") : String(localized: "\(workouts) workouts")
         return CardSnapshot(
             period: String(localized: "Last 7 days"),
-            value: Self.hoursMinutes(minutes.reduce(0, +) * 60),
+            value: DurationText.hoursMinutes(minutes.reduce(0, +) * 60),
             comparison: goal.map { goal in
                 workouts == 1 ? String(localized: "1 workout of \(format(goal, 0))")
                     : String(localized: "\(workouts) workouts of \(format(goal, 0))")
