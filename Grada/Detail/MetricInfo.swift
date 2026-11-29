@@ -11,19 +11,6 @@ struct MetricRoute: Hashable {
     var day: Date?
 }
 
-/// Switches to the Calendar tab, optionally with a metric selected. Inside the calendar's day sheet it
-/// closes the sheet instead, since the calendar is already showing.
-struct OpenCalendarAction {
-    let action: (CalendarMetric?) -> Void
-    func callAsFunction(_ metric: CalendarMetric? = nil) { action(metric) }
-}
-
-extension EnvironmentValues {
-    @Entry var openCalendar = OpenCalendarAction { _ in }
-    /// The same data source the Home cards use; set once in `RootView`.
-    @Entry var healthSource: HealthDataSource = SampleDataSource()
-}
-
 extension CardKind {
     /// Workouts Calendar opens the Calendar tab on Training instead of a detail screen.
     var opensCalendar: Bool { self == .last30Days }
@@ -212,29 +199,6 @@ extension CardKind {
             String(localized: "Your workouts over the last 30 days.")
         case .weight:
             String(localized: "Your weight from a smart scale or the Health app, with body fat, lean body mass and body mass index (BMI) from the same scale and your height. BMI is your weight in kilograms divided by your height in metres squared. The World Health Organization's classes for adults: underweight below 18.5, normal 18.5–24.9, pre-obese 25–29.9 and obese from 30. BMI doesn't tell fat from muscle, so muscular people can read as pre-obese, and it doesn't apply to children or during pregnancy. Weight moves by a kilogram or more from day to day with water and food, so watch the trend rather than single weighings.")
-        }
-    }
-}
-
-/// A card that opens its detail screen when tapped. Workouts Calendar opens the calendar instead, and a
-/// workout card opens that workout.
-struct CardLink: View {
-    let kind: CardKind
-    let snapshot: CardSnapshot?
-    /// The day the card shows; nil for today.
-    var day: Date?
-    @Environment(\.openCalendar) private var openCalendar
-
-    var body: some View {
-        if kind.opensCalendar {
-            Button { openCalendar(kind.calendarMetric) } label: { CardView(kind: kind, snapshot: snapshot) }
-                .buttonStyle(.plain)
-        } else if case .workout(let workout) = snapshot?.detail {
-            NavigationLink(value: WorkoutRoute(workout: workout)) { CardView(kind: kind, snapshot: snapshot) }
-                .buttonStyle(.plain)
-        } else {
-            NavigationLink(value: MetricRoute(kind: kind, day: day)) { CardView(kind: kind, snapshot: snapshot) }
-                .buttonStyle(.plain)
         }
     }
 }
