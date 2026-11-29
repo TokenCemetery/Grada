@@ -12,18 +12,8 @@ final class GradaUITests: XCTestCase {
         app.launchArguments = ["-SampleData"]
         app.launch()
 
-        // First launch on this simulator asks for starting cards, then goals.
-        if app.navigationBars["Choose your cards"].waitForExistence(timeout: 5) {
-            attachScreenshot("Card setup")
-            app.staticTexts["Health"].tap()
-        }
-        if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
-            attachScreenshot("Goal setup")
-            app.staticTexts["Balanced"].tap()
-            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
-            attachScreenshot("Goal review")
-            app.navigationBars.buttons["Done"].tap()
-        }
+        // First launch on this simulator walks through setup.
+        completeOnboarding(app, screenshots: true)
 
         XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["All in range"].waitForExistence(timeout: 5))
@@ -79,28 +69,20 @@ final class GradaUITests: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        let dontAllow = app.buttons["Don’t Allow"]
-        if dontAllow.waitForExistence(timeout: 10) {
-            attachScreenshot("Health access")
-            // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
-            for _ in 0..<3 where dontAllow.exists {
-                dontAllow.tap()
-                _ = dontAllow.waitForNonExistence(timeout: 3)
+        completeOnboarding(app, timeout: 10, screenshots: true) {
+            let dontAllow = app.buttons["Don’t Allow"]
+            if dontAllow.waitForExistence(timeout: 10) {
+                attachScreenshot("Health access")
+                // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
+                for _ in 0..<3 where dontAllow.exists {
+                    dontAllow.tap()
+                    _ = dontAllow.waitForNonExistence(timeout: 3)
+                }
+                // Health confirms that categories can be turned on later.
+                // Health's own view, so it isn't always reported as an alert, and it can take a while to appear.
+                let ok = app.buttons["OK"]
+                if ok.waitForExistence(timeout: 10) { ok.tap() }
             }
-            // Health confirms that categories can be turned on later.
-            // Health's own view, so it isn't always reported as an alert, and it can take a while to appear.
-            let ok = app.buttons["OK"]
-            if ok.waitForExistence(timeout: 10) { ok.tap() }
-        }
-        if app.navigationBars["Choose your cards"].waitForExistence(timeout: 10) {
-            attachScreenshot("Card setup")
-            app.staticTexts["Health"].tap()
-        }
-        if app.navigationBars["Choose your goals"].waitForExistence(timeout: 10) {
-            attachScreenshot("Goal setup")
-            app.staticTexts["Balanced"].tap()
-            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
-            app.navigationBars.buttons["Done"].tap()
         }
 
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
@@ -121,14 +103,7 @@ final class GradaUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        if app.navigationBars["Choose your cards"].waitForExistence(timeout: 5) {
-            app.staticTexts["Health"].tap()
-        }
-        if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
-            app.staticTexts["Balanced"].tap()
-            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
-            app.navigationBars.buttons["Done"].tap()
-        }
+        completeOnboarding(app)
 
         app.tabBars.buttons["Calendar"].tap()
         app.buttons["Activity"].tap()
@@ -152,14 +127,7 @@ final class GradaUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
-        if app.navigationBars["Choose your cards"].waitForExistence(timeout: 5) {
-            app.staticTexts["Health"].tap()
-        }
-        if app.navigationBars["Choose your goals"].waitForExistence(timeout: 5) {
-            app.staticTexts["Balanced"].tap()
-            XCTAssertTrue(app.navigationBars["Adjust your goals"].waitForExistence(timeout: 5))
-            app.navigationBars.buttons["Done"].tap()
-        }
+        completeOnboarding(app)
 
         app.tabBars.buttons["Settings"].tap()
         app.buttons["Appearance"].tap()
@@ -183,6 +151,58 @@ final class GradaUITests: XCTestCase {
         matchSystem.switches.firstMatch.tap()
         XCTAssertTrue(dark.waitForNonExistence(timeout: 5))
     }
+
+    /// Walks first-launch setup if it shows, keeping every default: Welcome, Profile, the Health cards, Balanced goals,
+    /// then Next through each goal and Done. `askedForHealth` answers the Apple Health sheet, which comes after Welcome,
+    /// or at launch when setup is already done.
+    @MainActor
+    private func completeOnboarding(_ app: XCUIApplication, timeout: TimeInterval = 5, screenshots: Bool = false,
+                                    askedForHealth: () -> Void = {}) {
+        let shot = { (name: String) in if screenshots { self.attachScreenshot(name) } }
+        let continueButton = app.buttons["Continue"]
+        let tabBar = app.tabBars.firstMatch
+        // Setup shows in place of the tabs, so whichever appears first says whether it's due.
+        let either = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in continueButton.exists || tabBar.exists },
+                                               object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [either], timeout: timeout), .completed, "Neither setup nor the tabs appeared")
+        guard continueButton.exists else {
+            askedForHealth()
+            return
+        }
+        shot("Welcome")
+        continueButton.tap()
+        askedForHealth()
+
+        XCTAssertTrue(app.navigationBars["Profile"].waitForExistence(timeout: timeout))
+        shot("Profile setup")
+        tapNext(app, timeout: timeout)
+        XCTAssertTrue(app.navigationBars["Choose your cards"].waitForExistence(timeout: timeout))
+        shot("Card setup")
+        app.staticTexts["Health"].tap()
+        XCTAssertTrue(app.navigationBars["Choose your goals"].waitForExistence(timeout: timeout))
+        shot("Goal setup")
+        app.staticTexts["Balanced"].tap()
+        for step in 0..<goalScreens.count - 1 {
+            XCTAssertTrue(app.navigationBars[goalScreens[step]].waitForExistence(timeout: timeout))
+            if step == 0 { shot("Goal step") }
+            if goalScreens[step] == "Sleep" { shot("Sleep goal step") }
+            tapNext(app, timeout: timeout)
+        }
+        XCTAssertTrue(app.navigationBars[goalScreens.last!].waitForExistence(timeout: timeout))
+        app.buttons["Done"].tap()
+    }
+
+    /// Taps Next once the previous screen's Next has gone, so the tap can't land on a screen sliding away.
+    @MainActor
+    private func tapNext(_ app: XCUIApplication, timeout: TimeInterval) {
+        let next = app.buttons.matching(identifier: "Next")
+        let one = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: next)
+        XCTAssertEqual(XCTWaiter.wait(for: [one], timeout: timeout), .completed, "Expected one Next button")
+        next.firstMatch.tap()
+    }
+
+    /// Each goal screen's title, in order.
+    private let goalScreens = ["Steps", "Floors", "Active energy", "Sleep", "Intensity minutes", "Workouts"]
 
     @MainActor
     private func attachScreenshot(_ name: String) {

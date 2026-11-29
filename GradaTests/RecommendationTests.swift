@@ -172,8 +172,7 @@ struct BedtimeTests {
     @Test func personalSleepNeedFromFreeNights() {
         let hours = { (values: [Double]) in values.map { $0 * 3600 } }
         #expect(SleepNeed.personal(freeNights: hours([8, 8, 8]), age: 30) == SleepNeed.baseline, "Too few nights")
-        #expect(SleepNeed.personal(freeNights: hours([8, 8, 8]), age: 30, fallback: SleepNeed.startingGoal) == 8 * 3600,
-                "Setup starts too few nights at 8 hours")
+        #expect(SleepNeed.personal(freeNights: hours([8, 8, 8]), age: 30, fallback: 0) == 0, "Too few nights use the fallback")
         #expect(SleepNeed.personal(freeNights: hours([7, 7.5, 7.5, 8]), age: 30) == 7.5 * 3600)
         #expect(SleepNeed.personal(freeNights: hours([6, 6, 6.5, 6.5]), age: 30) == 7 * 3600, "Never under the guideline")
         #expect(SleepNeed.personal(freeNights: hours([10, 10, 10, 10]), age: 30) == 9 * 3600)

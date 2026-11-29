@@ -95,15 +95,60 @@ struct RootView: View {
     @Query private var homeCards: [HomeCard]
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
     @State private var tab = Tab.home
-    /// Onboarding waits until the Apple Health permission screen is answered.
+    /// Onboarding waits until the Apple Health permission screen is answered, unless it starts with Welcome.
     @State private var isAuthorized = false
+    /// Whether onboarding has asked for Apple Health; until then a fresh install doesn't ask at launch.
+    @State private var didWelcome = false
 
     private enum Tab { case home, calendar, journal, settings }
 
     /// Only on a fresh install: someone who removed every card keeps an empty Home.
     private var choosesCards: Bool { !didSeedHomeCards && homeCards.isEmpty }
 
+    /// Fresh installs, and goals still due once Apple Health has been answered.
+    private var showsOnboarding: Bool { choosesCards || (isAuthorized && goalChanges.isEmpty) }
+
     var body: some View {
+        // In place of the tabs rather than a sheet: Apple Health's permission sheet dismisses a sheet it appears over,
+        // which would start onboarding over.
+        Group {
+            if showsOnboarding {
+                OnboardingView(welcomes: choosesCards, choosesGoals: goalChanges.isEmpty) {
+                    didWelcome = true
+                    Task { await authorizeAndImport() }
+                    // One request shared with the import above, so Health asks once and Welcome moves on when answered.
+                    await homeModel.importer?.authorize()
+                }
+            } else {
+                tabs
+            }
+        }
+        .animation(.default, value: showsOnboarding)
+        // Initial too: a tap that launched the app can arrive before this view first draws.
+        .onChange(of: NotificationRouter.shared.journalRequests, initial: true) { _, requests in
+            if requests > 0 { tab = .journal }
+        }
+        .environment(\.openCalendar, OpenCalendarAction { metric in
+            if let metric { calendarMetric = metric }
+            tab = .calendar
+        })
+        .preferredColorScheme(appearance.colorScheme)
+        // Cards that iCloud brings from another device count as chosen.
+        .onChange(of: homeCards.isEmpty, initial: true) { _, isEmpty in
+            if !isEmpty { didSeedHomeCards = true }
+        }
+        // On every return too: asks again if the permission sheet timed out in the background (#128). A fresh install
+        // asks from onboarding instead, once Welcome has said what Grada is.
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active, !choosesCards || didWelcome { Task { await authorizeAndImport() } }
+        }
+        // Cards that iCloud brings before Welcome has asked skip it, so ask here instead.
+        .onChange(of: choosesCards) { _, chooses in
+            if !chooses, !didWelcome, scenePhase == .active { Task { await authorizeAndImport() } }
+        }
+    }
+
+    private var tabs: some View {
         TabView(selection: $tab) {
             HomeView()
                 .tabItem { Label("Home", systemImage: "house") }
@@ -117,26 +162,6 @@ struct RootView: View {
             SettingsView()
                 .tabItem { Label("Settings", systemImage: "gearshape") }
                 .tag(Tab.settings)
-        }
-        // Initial too: a tap that launched the app can arrive before this view first draws.
-        .onChange(of: NotificationRouter.shared.journalRequests, initial: true) { _, requests in
-            if requests > 0 { tab = .journal }
-        }
-        .environment(\.openCalendar, OpenCalendarAction { metric in
-            if let metric { calendarMetric = metric }
-            tab = .calendar
-        })
-        .preferredColorScheme(appearance.colorScheme)
-        .sheet(isPresented: Binding(get: { isAuthorized && (choosesCards || goalChanges.isEmpty) }, set: { _ in })) {
-            OnboardingView(choosesCards: choosesCards, choosesGoals: goalChanges.isEmpty)
-        }
-        // Cards that iCloud brings from another device count as chosen.
-        .onChange(of: homeCards.isEmpty, initial: true) { _, isEmpty in
-            if !isEmpty { didSeedHomeCards = true }
-        }
-        // On every return too: asks again if the permission sheet timed out in the background (#128).
-        .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active { Task { await authorizeAndImport() } }
         }
     }
 
