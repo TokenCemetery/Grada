@@ -72,6 +72,57 @@ struct ReportTests {
         #expect(["Take it easy today", "A gentle day today"].contains(report.notificationTitle), "A body warning comes first")
     }
 
+    /// Today's reports with a focus, a follow-up and advice each, sharing Strain's.
+    private func adviceReports() -> (morning: DailyReport, evening: DailyReport, strain: Recommendation) {
+        let strain = Recommendations.load(ratio: 0.5)!
+        var morning = DailyReport(kind: .morning, hasData: true, day: today, calendar: calendar)
+        morning.followUps = ["You reached 8,000 steps yesterday. 👏"]
+        morning.focus = Recommendations.stepsGoal(8000)
+        morning.training = TrainingPlan.recommendation(.easy, reason: "")
+        morning.recommendations = [strain]
+        var evening = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
+        evening.followUps = ["Steps goal reached today. 👏"]
+        evening.focus = Recommendation(symbol: "bed.double", text: "Go to bed by 22:45", reason: "", dailyOrder: 1)
+        evening.resourcesRecap = "What drained you today: stress."
+        evening.tomorrow = "Tomorrow: 70 intensity minutes to go."
+        evening.recommendations = [Recommendations.steps(today: 3000, goal: 8000), strain]
+        return (morning, evening, strain)
+    }
+
+    @MainActor
+    @Test func adviceBeforeTheEveningIsTheMorningsThenAllDay() {
+        let (morning, evening, strain) = adviceReports()
+        #expect(ReportAdvice.rows(morning: morning, evening: evening) == [
+            .followUp(morning.followUps[0], .morning),
+            .recommendation(morning.focus!, caption: "Today's Focus"),
+            .recommendation(morning.training!, caption: "Training"),
+            .recommendation(Recommendations.steps(today: 3000, goal: 8000), caption: nil),
+            .recommendation(strain, caption: nil),
+        ], "Strain's advice is listed once")
+    }
+
+    @MainActor
+    @Test func adviceFromTheEveningIsTheEveningsThenAllDay() {
+        var (morning, evening, strain) = adviceReports()
+        evening.isEvening = true
+        #expect(ReportAdvice.rows(morning: morning, evening: evening) == [
+            .followUp(evening.followUps[0], .evening),
+            .recommendation(evening.focus!, caption: "Tonight"),
+            .resources(evening.resourcesRecap!),
+            .tomorrow(evening.tomorrow!),
+            .recommendation(Recommendations.steps(today: 3000, goal: 8000), caption: nil),
+            .recommendation(strain, caption: nil),
+        ])
+    }
+
+    @MainActor
+    @Test func pastDaysHaveNoAdvice() {
+        let morning = DailyReport(kind: .morning, hasData: true, day: today, calendar: calendar)
+        let evening = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
+        #expect(ReportAdvice.rows(morning: morning, evening: evening).isEmpty)
+        #expect(ReportAdvice.rows(morning: nil, evening: nil).isEmpty, "Nothing while loading")
+    }
+
     @Test func eveningNotificationEndsWithTonightsBedtime() {
         var report = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
         #expect(report.notificationBody == "Your report is ready in Journal.", "Never an empty notification")
@@ -93,7 +144,7 @@ struct ReportTests {
         // As for the notification, so the follow-up doesn't depend on the time of day the test runs.
         let evening = try await DailyReport.load(.evening, builder, defaults: defaults, forNotification: true)
         #expect(evening.snapshots[.steps]?.value != nil)
-        #expect(evening.recommendations.contains { $0.text.hasPrefix("Go to bed by") }, "Sleep Need gives tonight's bedtime")
+        #expect(!evening.recommendations.contains { $0.text.hasPrefix("Go to bed by") }, "The bedtime is the focus, not listed again")
         let readiness = try #require(morning.snapshots[.trainingReadiness]?.recommendation)
         let intensity = try #require(evening.snapshots[.intensityMinutes]?.recommendation)
         #expect(!morning.recommendations.contains(readiness) && !evening.recommendations.contains(intensity),

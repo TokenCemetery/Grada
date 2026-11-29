@@ -29,8 +29,8 @@ struct DailyReport {
         var adviceKinds: [CardKind] {
             switch self {
             case .morning: [.restingHeartRate, .hrvStatus, .strain]
-            // Tonight's bedtime; the recommendation already says the sleep need, so no row repeats it.
-            case .evening: [.sleepNeed]
+            // Not Sleep Need: tonight's bedtime is the evening's focus, so the card's would list it twice.
+            case .evening: []
             }
         }
     }
@@ -58,6 +58,8 @@ struct DailyReport {
     var resourcesRecap: String?
     var tomorrow: String?
     var bedtime: Date?
+    /// Evening, today only: the evening report's time has come, so Journal's advice turns to tonight.
+    var isEvening = false
 
     /// The report for the builder's day. Like the cards' recommendations, the plan and follow-ups come only for
     /// today, and loading today's saves its plan for tomorrow's follow-up. The evening's follow-up waits for the
@@ -76,7 +78,6 @@ struct DailyReport {
         }
         var report = DailyReport(kind: kind, hasData: true, day: day, calendar: builder.calendar)
         var warning: String?
-        // Advice-only cards first: the evening's bedtime matters most.
         for card in kind.adviceKinds + kind.kinds {
             let snapshot = try await builder.snapshot(for: card)
             if kind.kinds.contains(card) { report.snapshots[card] = snapshot }
@@ -135,7 +136,7 @@ struct DailyReport {
         let tonight = try await builder.bedtimePlan(need: try await builder.tonightsNeed(),
                                                     debt: try await builder.sleepDebt(1)?.last?.debt ?? 0)
         let usualBedtime = SleepSchedule.bedtime(on: day, usual: tonight?.usualBedtime, defaults: defaults, calendar: calendar)
-        let isEvening = builder.now >= usualBedtime.addingTimeInterval(-SleepSchedule.windDown(defaults))
+        isEvening = builder.now >= usualBedtime.addingTimeInterval(-SleepSchedule.windDown(defaults))
         if forNotification || isEvening, let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar),
            let planned = plan.focus,
            let result = try await DayChecks(builder, day: day).followUp(planned, plan: plan, .today, day: day) {

@@ -57,12 +57,6 @@ struct ReportCard: View {
                 let rows = kind.kinds.compactMap { card in
                     report.snapshots[card].flatMap { $0.value == nil ? nil : (card, $0) }
                 }
-                let plan = planBlocks(report)
-                ForEach(plan.indices, id: \.self) { index in
-                    if index > 0 { Divider().padding(.leading, 56) }
-                    plan[index]
-                }
-                if !plan.isEmpty, !rows.isEmpty { Divider() }
                 ForEach(rows.indices, id: \.self) { index in
                     if index > 0 { Divider().padding(.leading, 56) }
                     row(rows[index].0, rows[index].1)
@@ -77,47 +71,6 @@ struct ReportCard: View {
         } else {
             ProgressView().frame(maxWidth: .infinity).padding(16)
         }
-    }
-
-    /// Above the cards: the follow-up, the focus and the rest of the plan, each only when the report has it.
-    private func planBlocks(_ report: DailyReport) -> [AnyView] {
-        var blocks: [AnyView] = []
-        if !report.followUps.isEmpty {
-            blocks.append(AnyView(
-                Label {
-                    VStack(alignment: .leading, spacing: 4) {
-                        // Without fixedSize the list row cuts all but the last line to one line.
-                        ForEach(report.followUps, id: \.self) { Text($0).fixedSize(horizontal: false, vertical: true) }
-                    }
-                } icon: {
-                    Image(systemName: kind == .morning ? "sun.max" : "moon.stars").foregroundStyle(.orange)
-                }
-                .font(.subheadline)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-            ))
-        }
-        if let focus = report.focus {
-            blocks.append(AnyView(RecommendationRow(recommendation: focus,
-                                                    caption: kind == .morning ? String(localized: "Today's Focus") : String(localized: "Tonight"))))
-        }
-        if let training = report.training {
-            blocks.append(AnyView(RecommendationRow(recommendation: training, caption: String(localized: "Training"))))
-        }
-        for (text, symbol) in [(report.resourcesRecap, CardKind.resources.symbol), (report.tomorrow, "calendar")] {
-            guard let text else { continue }
-            blocks.append(AnyView(
-                Label {
-                    Text(text)
-                } icon: {
-                    Image(systemName: symbol).foregroundStyle(.secondary)
-                }
-                .font(.subheadline)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-            ))
-        }
-        return blocks
     }
 
     /// One line each for the title, value and comparison, so rows are the same height in both columns.
@@ -157,43 +110,55 @@ struct ReportCard: View {
     }
 }
 
-/// Both reports' recommendations: two per row where there's room (iPad), one list otherwise.
+/// Journal's advice for now, above both reports and as wide as them on iPad (`ReportAdvice`).
 struct RecommendationsView: View {
-    let recommendations: [Recommendation]
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    let rows: [ReportAdvice.Row]
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ReportHeader(title: String(localized: "Recommendations"))
-            if sizeClass == .regular {
-                Grid(horizontalSpacing: 20, verticalSpacing: 12) {
-                    ForEach(Array(stride(from: 0, to: recommendations.count, by: 2)), id: \.self) { start in
-                        GridRow {
-                            tile(recommendations[start])
-                            if start + 1 < recommendations.count {
-                                tile(recommendations[start + 1])
-                            } else {
-                                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                            }
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(rows.indices, id: \.self) { index in
+                    if index > 0 { Divider().padding(.leading, 56) }
+                    row(rows[index])
                 }
-            } else {
-                VStack(alignment: .leading, spacing: 0) {
-                    ForEach(recommendations.indices, id: \.self) { index in
-                        if index > 0 { Divider().padding(.leading, 56) }
-                        RecommendationRow(recommendation: recommendations[index])
-                    }
-                }
-                .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
     }
 
-    private func tile(_ recommendation: Recommendation) -> some View {
-        RecommendationRow(recommendation: recommendation)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    @ViewBuilder
+    private func row(_ row: ReportAdvice.Row) -> some View {
+        switch row {
+        case let .followUp(text, kind):
+            NoteRow(text: text, symbol: kind == .morning ? "sun.max" : "moon.stars", color: .orange)
+        case let .recommendation(recommendation, caption):
+            RecommendationRow(recommendation: recommendation, caption: caption)
+        case let .resources(text):
+            NoteRow(text: text, symbol: CardKind.resources.symbol, color: .secondary)
+        case let .tomorrow(text):
+            NoteRow(text: text, symbol: "calendar", color: .secondary)
+        }
+    }
+}
+
+/// A line of text beside an icon: a follow-up or a look back or ahead.
+private struct NoteRow: View {
+    let text: String
+    let symbol: String
+    let color: Color
+
+    var body: some View {
+        Label {
+            // Without fixedSize the list row cuts the text to two lines.
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(color)
+        }
+        .font(.subheadline)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 }
 

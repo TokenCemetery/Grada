@@ -53,10 +53,11 @@ struct JournalView: View {
                 }
                 Section {
                     VStack(spacing: 24) {
-                        ReportColumns(morning: morning, evening: evening, day: day) { openedRoute = $0 }
-                        if !recommendations.isEmpty {
-                            RecommendationsView(recommendations: recommendations)
+                        let advice = ReportAdvice.rows(morning: morning, evening: evening)
+                        if !advice.isEmpty {
+                            RecommendationsView(rows: advice)
                         }
+                        ReportColumns(morning: morning, evening: evening, day: day) { openedRoute = $0 }
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -122,14 +123,6 @@ struct JournalView: View {
                 if day == calendar.date(byAdding: .day, value: -1, to: today) { day = today }
             }
         }
-    }
-
-    /// Both reports' recommendations, each once (both take Strain's), daily ones first. A report's focus shows in
-    /// the report itself, so it isn't listed again.
-    private var recommendations: [Recommendation] {
-        let focuses = [morning?.focus, evening?.focus].compactMap { $0 }
-        return Recommendations.dailyFirst((morning?.recommendations ?? []) + (evening?.recommendations ?? []))
-            .filter { !focuses.contains($0) }
     }
 
     private struct ReportKey: Equatable {
