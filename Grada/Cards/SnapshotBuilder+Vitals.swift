@@ -147,8 +147,8 @@ nonisolated extension SnapshotBuilder {
               let latest = series[latestIndex].value
         else { return .noData(period: lastNightLabel) }
 
-        let toDisplay: (Double) -> Double = { usesMetric ? $0 : $0 * 1.8 + 32 }
-        let unit = usesMetric ? "°C" : "°F"
+        let toDisplay: (Double) -> Double = { Units.temperature($0, usesMetric: usesMetric) }
+        let unit = Units.temperatureUnit(usesMetric: usesMetric)
         let history = series[..<latestIndex].compactMap(\.value)
         let period = latestIndex == series.count - 1 ? lastNightLabel : dayLabel(series[latestIndex].day)
 

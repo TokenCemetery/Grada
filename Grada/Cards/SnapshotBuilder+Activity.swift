@@ -6,10 +6,10 @@ nonisolated extension SnapshotBuilder {
     func cumulative(_ metric: QuantityMetric, goal: GoalMetric? = nil, _ variant: CardVariant) async throws -> CardSnapshot {
         var series = try await source.daily(metric, days: 8)
         if metric == .distance, !usesMetric {
-            series = series.map { DayValue(day: $0.day, value: $0.value.map { $0 * 0.621_371 }) }
+            series = series.map { DayValue(day: $0.day, value: $0.value.map { Units.distance($0, usesMetric: false) }) }
         }
         let goalValue = goal.flatMap { goals.value($0, on: calendar.startOfDay(for: now)) }
-        var snapshot = totals(series, decimals: metric.decimals, unit: metric == .distance && !usesMetric ? String(localized: "mi", comment: "Unit: miles") : metric.unit,
+        var snapshot = totals(series, decimals: metric.decimals, unit: metric == .distance && !usesMetric ? Units.miles : metric.unit,
                               goal: goalValue, variant: variant)
         if metric == .steps, isToday, let goalValue, snapshot.value != nil {
             snapshot.recommendation = Recommendations.steps(today: series.last?.value ?? 0, goal: goalValue)

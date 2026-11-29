@@ -88,7 +88,7 @@ struct Trend {
 struct TrendBuilder {
     let source: HealthDataSource
     var calendar: Calendar = .current
-    var usesMetric: Bool = Locale.current.measurementSystem != .us
+    var usesMetric: Bool = Units.usesMetric
     /// The user's goals, for series that depend on them, e.g. sleep debt.
     var goals = GoalHistory()
 
@@ -109,8 +109,8 @@ struct TrendBuilder {
             var series = try await source.daily(metric, days: withLead)
             var unit = metric.unit
             if metric == .distance, !usesMetric {
-                series = series.map { DayValue(day: $0.day, value: $0.value.map { $0 * 0.621_371 }) }
-                unit = String(localized: "mi", comment: "Unit: miles")
+                series = series.map { DayValue(day: $0.day, value: $0.value.map { Units.distance($0, usesMetric: false) }) }
+                unit = Units.miles
             }
             return make(series, period, style: .bars, unit: unit, format: .number(decimals: metric.decimals), movingAverage: true,
                         dailyTotal: true)
@@ -223,8 +223,8 @@ struct TrendBuilder {
         var series = try await source.daily(metric, days: max(period.days, baselineDays + 1))
         var unit = metric.unit
         if metric == .wristTemperature, !usesMetric {
-            series = series.map { DayValue(day: $0.day, value: $0.value.map { $0 * 1.8 + 32 }) }
-            unit = "°F"
+            series = series.map { DayValue(day: $0.day, value: $0.value.map { Units.temperature($0, usesMetric: false) }) }
+            unit = Units.temperatureUnit(usesMetric: false)
         }
         // The card's history: the 30 days before its value, which is yesterday's until today's arrives (#208).
         let window = Array(series.suffix(baselineDays + 1))

@@ -5,7 +5,7 @@ nonisolated struct SnapshotBuilder {
     let source: HealthDataSource
     var calendar: Calendar = .current
     var now: Date = .now
-    var usesMetric: Bool = Locale.current.measurementSystem != .us
+    var usesMetric: Bool = Units.usesMetric
     /// The user's goals; cards for goal metrics compare with the goal in effect on the shown day.
     var goals = GoalHistory()
 

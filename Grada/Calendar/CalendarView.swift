@@ -310,10 +310,10 @@ private struct MonthView: View {
     /// measures in US units, like the Wrist Temperature card.
     @ViewBuilder
     private var temperatureLine: some View {
-        let usesMetric = Locale.current.measurementSystem != .us
-        let unit = usesMetric ? "°C" : "°F"
+        let usesMetric = Units.usesMetric
+        let unit = Units.temperatureUnit(usesMetric: usesMetric)
         let nights = days.compactMap { day in
-            model.wristTemperature[day].map { (day: day, value: usesMetric ? $0 : $0 * 1.8 + 32) }
+            model.wristTemperature[day].map { (day: day, value: Units.temperature($0, usesMetric: usesMetric)) }
         }
         if nights.count > 1 {
             Chart {
@@ -722,9 +722,9 @@ private struct DaySheet: View {
     private static func title(of kind: CycleSign.Kind) -> String {
         switch kind {
         case .basalTemperature(let celsius):
-            let usesMetric = Locale.current.measurementSystem != .us
-            let value = (usesMetric ? celsius : celsius * 1.8 + 32).formatted(.number.precision(.fractionLength(2)))
-            return String(localized: "Basal body temperature: \(value) \(usesMetric ? "°C" : "°F")")
+            let usesMetric = Units.usesMetric
+            let value = Units.temperature(celsius, usesMetric: usesMetric).formatted(.number.precision(.fractionLength(2)))
+            return String(localized: "Basal body temperature: \(value) \(Units.temperatureUnit(usesMetric: usesMetric))")
         case .ovulationTest(let result): return String(localized: "Ovulation test: \(result.title)")
         case .cervicalMucus(let quality): return String(localized: "Cervical mucus: \(quality.title)")
         }

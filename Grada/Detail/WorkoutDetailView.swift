@@ -122,7 +122,7 @@ struct WorkoutDetailView: View {
 struct DistanceUnits {
     /// The workout's SF Symbol, which names the sport in any language; stored names follow the import's language.
     let symbol: String
-    var isUS = Locale.current.measurementSystem == .us
+    var isUS = !Units.usesMetric
     private var isSwim: Bool { symbol == "figure.pool.swim" }
 
     /// One split, and the length pace is given for.
