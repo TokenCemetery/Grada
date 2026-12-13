@@ -812,16 +812,32 @@ struct IntensityMinutesTests {
     }
 }
 
-/// Sample data with exercise minutes on every third day only, as if the watch was worn a third of the time.
-private struct SparseExerciseSource: HealthDataSource {
+/// Sample data with 30 exercise minutes only every `every` days (third by default), counted by date. The other days
+/// have steps but no resting heart rate or stand hours, as if the watch was worn only on exercise days (#173); with
+/// `wornEveryDay` they keep both, as if Apple Health logged no exercise on worn rest days (#235).
+struct SparseExerciseSource: HealthDataSource {
     let base = SampleDataSource()
+    var wornEveryDay = false
+    var every = 3
+    private func onExerciseDays(_ series: [DayValue], value: (DayValue) -> Double?) -> [DayValue] {
+        series.map { day in
+            let ordinal = Calendar.current.ordinality(of: .day, in: .era, for: day.day) ?? 0
+            return DayValue(day: day.day, value: ordinal.isMultiple(of: every) ? value(day) : nil)
+        }
+    }
     func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
         let series = try await base.daily(metric, days: days)
-        guard metric == .exerciseMinutes else { return series }
-        return series.enumerated().map { DayValue(day: $0.element.day, value: $0.offset.isMultiple(of: 3) ? 30 : nil) }
+        switch metric {
+        case .exerciseMinutes: return onExerciseDays(series) { _ in 30 }
+        case .restingHeartRate where !wornEveryDay: return onExerciseDays(series, value: \.value)
+        default: return series
+        }
     }
     func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
-    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func standHours(days: Int) async throws -> [DayValue] {
+        let series = try await base.standHours(days: days)
+        return wornEveryDay ? series : onExerciseDays(series, value: \.value)
+    }
     func overnight(days: Int) async throws -> [OvernightVitals] { try await base.overnight(days: days) }
     func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await base.heartRate(in: interval) }
@@ -1170,6 +1186,27 @@ struct HealthAgeTests {
     @Test func exerciseCountsOnlyDaysWithData() async throws {
         let inputs = try await SnapshotBuilder(source: SparseExerciseSource()).healthAgeInputs(age: 40, count: 1)
         #expect(inputs.last?.input.exerciseMinutesPerWeek == 210)
+    }
+
+    /// Apple Health has no exercise samples on a worn day without exercise; it counts as 0, so 30 minutes every
+    /// third day is 70 a week, not 210 (#235).
+    @Test func wornDaysWithoutExerciseCountAsZero() async throws {
+        let inputs = try await SnapshotBuilder(source: SparseExerciseSource(wornEveryDay: true)).healthAgeInputs(age: 40, count: 1)
+        #expect(inputs.last?.input.exerciseMinutesPerWeek == 70)
+    }
+
+    /// A resting heart rate or a stand hour shows the watch was worn; steps don't, and 0 stand hours (Apple Health
+    /// fills them for unworn days) don't either (#173, #235).
+    @Test func exerciseDaysFillOnlyWornDays() {
+        let days = (0..<5).map { Date(timeIntervalSince1970: Double($0) * 86_400) }
+        let exercise = [DayValue(day: days[0], value: 25)] + days.dropFirst().map { DayValue(day: $0, value: nil) }
+        let resting = days.map { DayValue(day: $0, value: $0 == days[1] ? 55 : nil) }
+        let stand = days.map { DayValue(day: $0, value: $0 == days[2] ? 3 : $0 == days[3] ? 0 : nil) }
+        let filled = HealthAge.exerciseDays(exercise, restingHeartRate: resting, standHours: stand)
+        #expect(filled == [
+            DayValue(day: days[0], value: 25), DayValue(day: days[1], value: 0), DayValue(day: days[2], value: 0),
+            DayValue(day: days[3], value: nil), DayValue(day: days[4], value: nil),
+        ])
     }
 
     /// While today is under way, its near-empty steps and exercise are left out and the window ends yesterday;

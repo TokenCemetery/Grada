@@ -224,9 +224,11 @@ nonisolated extension SnapshotBuilder {
         // One day more than the windows need, so today's totals window still spans 30 finished days.
         let days = lastDays(count + window)
         let steps = try await source.daily(.steps, days: days.count).map(\.value)
-        let resting = try await source.daily(.restingHeartRate, days: days.count).map(\.value)
+        let restingDays = try await source.daily(.restingHeartRate, days: days.count)
+        let resting = restingDays.map(\.value)
         let vo2Max = try await source.daily(.vo2Max, days: days.count).map(\.value)
-        let exercise = try await source.daily(.exerciseMinutes, days: days.count).map(\.value)
+        let exercise = HealthAge.exerciseDays(try await source.daily(.exerciseMinutes, days: days.count), restingHeartRate: restingDays,
+                                              standHours: try await source.standHours(days: days.count)).map(\.value)
         let nights = try await source.sleepNights(days: days.count)
         let asleep = Dictionary(nights.map { ($0.wakeDay, $0.asleep) }, uniquingKeysWith: { first, _ in first })
         let sex = try await source.biologicalSex()
@@ -242,7 +244,7 @@ nonisolated extension SnapshotBuilder {
                 dailySteps: Baseline.average(steps[totals].compactMap { $0 }),
                 restingHeartRate: Baseline.average(resting[range].compactMap { $0 }),
                 vo2Max: vo2Max[range].compactMap { $0 }.last,
-                // Per day with data, like the other inputs: days the watch wasn't worn aren't days without exercise.
+                // Per day the watch was worn: worn days without exercise count as 0, unworn days are left out (#173, #235).
                 exerciseMinutesPerWeek: Baseline.average(minutes).map { $0 * 7 }
             ))
         }

@@ -60,4 +60,22 @@ struct MonthSummaryTests {
         #expect(heartRate.days == calendar.component(.day, from: .now))
         #expect(steps.previous != nil, "Last month is complete")
     }
+
+    /// Exercise on every other day: worn days without exercise count as 0, so last month's average is about 105 a
+    /// week (#235); days the watch wasn't worn are left out, so it's 210 (#173).
+    @Test func exerciseCountsWornDaysWithoutExerciseAsZero() async throws {
+        let calendar = Calendar.current
+        let previousMonth = try #require(calendar.date(byAdding: .month, value: -1, to: .now))
+        func previousExercise(wornEveryDay: Bool) async throws -> Double? {
+            let source = SparseExerciseSource(wornEveryDay: wornEveryDay, every: 2)
+            let summary = try await MonthSummary.load(month: .now, source: source, calendar: calendar)
+            return try #require(summary.rows.first { $0.metric == .exercise }).previous
+        }
+        let monthDays = try #require(calendar.range(of: .day, in: .month, for: previousMonth)).count
+        let exerciseDays = try await SparseExerciseSource(every: 2).daily(.exerciseMinutes, days: 70)
+            .filter { $0.value != nil && calendar.isDate($0.day, equalTo: previousMonth, toGranularity: .month) }.count
+
+        #expect(try await previousExercise(wornEveryDay: true) == 30 * Double(exerciseDays) / Double(monthDays) * 7)
+        #expect(try await previousExercise(wornEveryDay: false) == 210)
+    }
 }

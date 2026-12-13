@@ -81,13 +81,18 @@ nonisolated struct MonthSummary: Equatable {
         let days = (calendar.dateComponents([.day], from: previous.start, to: today).day ?? 0) + 1
         guard days > 0 else { return MonthSummary(month: month.start, rows: []) }
 
-        let daily = { (metric: QuantityMetric) in try await source.daily(metric, days: days).compactMap { day in day.value.map { (day.day, $0) } } }
+        let withData = { (values: [DayValue]) in values.compactMap { day in day.value.map { (day.day, $0) } } }
+        let daily = { (metric: QuantityMetric) in withData(try await source.daily(metric, days: days)) }
         // Today's steps and exercise are still adding up, so averaging them in would pull the month down.
-        let finished = { (metric: QuantityMetric) in try await daily(metric).filter { $0.0 < today } }
+        let finished = { (values: [(Date, Double)]) in values.filter { $0.0 < today } }
+        let resting = try await source.daily(.restingHeartRate, days: days)
+        // Worn days without exercise count as 0, unworn days are left out (#173, #235).
+        let exercise = HealthAge.exerciseDays(try await source.daily(.exerciseMinutes, days: days), restingHeartRate: resting,
+                                              standHours: try await source.standHours(days: days))
         let series: [Metric: [(Date, Double)]] = [
-            .steps: try await finished(.steps),
-            .exercise: try await finished(.exerciseMinutes),
-            .restingHeartRate: try await daily(.restingHeartRate),
+            .steps: finished(try await daily(.steps)),
+            .exercise: finished(withData(exercise)),
+            .restingHeartRate: withData(resting),
             .hrv: try await source.overnight(days: days).compactMap { night in night.hrv.map { (night.wakeDay, $0) } },
             .sleep: try await source.sleepNights(days: days).filter { $0.asleep > 0 }.map { ($0.wakeDay, $0.asleep) },
             .vo2Max: try await daily(.vo2Max),

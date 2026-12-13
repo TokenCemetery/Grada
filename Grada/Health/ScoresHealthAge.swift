@@ -67,6 +67,15 @@ nonisolated enum HealthAge {
         return Double(input.age) + impacts.reduce(0) { $0 + $1.years }
     }
 
+    /// Exercise minutes per day, with 0 on a day the watch was worn but logged none: Apple Health keeps no exercise
+    /// samples then, so the day reads as missing (#235). Worn means a resting heart rate or at least one stand hour,
+    /// which only a worn watch records; steps don't count, as the iPhone records them on its own. Other days stay
+    /// nil: a day without the watch isn't a day without exercise (#173).
+    static func exerciseDays(_ exercise: [DayValue], restingHeartRate: [DayValue], standHours: [DayValue]) -> [DayValue] {
+        let worn = Set(restingHeartRate.filter { $0.value != nil }.map(\.day) + standHours.filter { ($0.value ?? 0) > 0 }.map(\.day))
+        return exercise.map { DayValue(day: $0.day, value: $0.value ?? (worn.contains($0.day) ? 0 : nil)) }
+    }
+
     /// Median measured VO₂ max (ml/kg·min) for the age and sex: the 50th percentiles of the FRIEND registry's
     /// treadmill tests (Kaminsky et al. 2015, Mayo Clin Proc 90:1515, Table 3). Each decade's median is placed at
     /// its midpoint (25, 35, … 75) and interpolated linearly between them, Grada's choice so the reference doesn't
