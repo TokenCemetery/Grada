@@ -378,8 +378,11 @@ nonisolated enum Splits {
     private static let minimumLastShare = 0.1
 
     /// `track` is the distance covered so far, oldest first. Each split ends where the track crosses the
-    /// next whole length, interpolated between readings.
+    /// next whole length, interpolated between readings. A reading that repeats the distance before it (standing
+    /// still) moves the time the next crossing is interpolated from, so a pause stays in the split it happened in;
+    /// a reading that falls back is a GPS correction and is skipped (#250). A `length` of 0 or below gives no splits.
     static func make(track: [TimedValue], heartRate: [TimedValue], start: Date, length: Double = 1000) -> [Split] {
+        guard length > 0 else { return [] }
         var splits: [Split] = []
         var previous = TimedValue(date: start, value: 0)
         var splitStart = start
@@ -390,7 +393,7 @@ nonisolated enum Splits {
                                 averageHeartRate: readings.isEmpty ? nil : readings.reduce(0, +) / Double(readings.count)))
             splitStart = end
         }
-        for point in track where point.value > previous.value {
+        for point in track where point.value >= previous.value {
             while point.value >= mark {
                 let share = (mark - previous.value) / (point.value - previous.value)
                 split(meters: length, until: previous.date.addingTimeInterval(share * point.date.timeIntervalSince(previous.date)))

@@ -756,9 +756,13 @@ struct SplitsEdgeTests {
         let track = [reading(100, 900), reading(280, 900), reading(300, 1_100)]
         let splits = Splits.make(track: track, heartRate: [], start: origin)
         #expect(splits.map(\.meters) == [1_000, 100])
-        withKnownIssue("A repeated distance should still mark where the runner was; the kilometer is crossed at 290 s (#250)") {
-            #expect(splits.map(\.duration) == [290, 10])
-        }
+        #expect(splits.map(\.duration) == [290, 10])
+    }
+
+    /// A length of 0 or below has no whole lengths to cross, so there are no splits rather than an endless loop (#250).
+    @Test(arguments: [0.0, -500])
+    func nonPositiveLengthHasNoSplits(length: Double) {
+        #expect(Splits.make(track: steady(meters: 1_200), heartRate: [], start: origin, length: length).isEmpty)
     }
 
     /// Splits end at 300, 600 and 900 s. A reading exactly at a split's start is in it, one exactly at its end is
