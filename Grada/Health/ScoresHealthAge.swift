@@ -49,8 +49,8 @@ nonisolated enum HealthAge {
             impacts.append(Impact(name: String(localized: "Resting HR"), years: tens * years(riskRatio: 1.09)))
         }
         if let steps = input.dailySteps {
-            let reference = input.age < 60 ? 7_803.0 : 5_649.0
-            impacts.append(Impact(name: String(localized: "Steps"), years: years(riskRatio: stepsRisk(steps) / stepsRisk(reference))))
+            let ratio = stepsRisk(steps) / referenceStepsRisk(age: input.age)
+            impacts.append(Impact(name: String(localized: "Steps"), years: years(riskRatio: ratio)))
         }
         if let hours = input.sleepHours {
             impacts.append(Impact(name: String(localized: "Sleep"), years: years(riskRatio: sleepRisk(hours, age: input.age))))
@@ -99,43 +99,58 @@ nonisolated enum HealthAge {
 
     /// Mortality risk against the lowest quartile, from Paluch et al. 2022 (Lancet Public Health 7:e219): quartile
     /// medians of 3553, 5801, 7842 and 10 901 steps had HRs of 1, 0.60, 0.55 and 0.47. Between medians the
-    /// log-risk is interpolated; beyond them it stays flat. References are the median of the cohorts' median steps
-    /// for under-60s (7803) and 60 and over (5649), as reported in the paper.
+    /// log-risk is interpolated; beyond them it stays flat. The reference is `referenceStepsRisk(age:)`.
     static func stepsRisk(_ steps: Double) -> Double {
-        let points: [(steps: Double, risk: Double)] = [(3_553, 1), (5_801, 0.60), (7_842, 0.55), (10_901, 0.47)]
-        guard steps > points[0].steps else { return points[0].risk }
-        guard let upper = points.firstIndex(where: { $0.steps >= steps }) else { return points[points.count - 1].risk }
-        let (low, high) = (points[upper - 1], points[upper])
-        let share = (steps - low.steps) / (high.steps - low.steps)
-        return exp(log(low.risk) + share * (log(high.risk) - log(low.risk)))
+        interpolatedRisk(steps, [(3_553, 1), (5_801, 0.60), (7_842, 0.55), (10_901, 0.47)])
+    }
+
+    /// Risk of the reference steps for the age. Paluch et al. 2022 report the median of the cohorts' median steps
+    /// for under-60s (7803) and 60 and over (5649). Grada's choice: the reference's log-risk moves linearly in age
+    /// from 7803 steps' at 55 to 5649 steps' at 65, so no birthday changes it in one step (#251).
+    static func referenceStepsRisk(age: Int) -> Double {
+        let (younger, older) = (stepsRisk(7_803), stepsRisk(5_649))
+        guard age > 55 else { return younger }
+        guard age < 65 else { return older }
+        return exp(log(younger) + Double(age - 55) / 10 * (log(older) - log(younger)))
     }
 
     /// Cappuccio et al. 2010 (Sleep 33:585): RR 1.12 for short and 1.30 for long sleep against the studies'
     /// reference, mostly 7 or 7–8 hours. The meta-analysis gives one pooled ratio per side, and its studies drew the
     /// lines differently (short from ≤4 to <7 hours, long mostly ≥9), from self-report, which runs longer than
-    /// tracked sleep. So sleep inside `SleepNeed.range` (7–9 hours, 7–8 from 65) adds nothing, and long sleep starts
-    /// at the top of that range. Grada's choice: the log-risk ramps over the hour past each end, then stays flat,
-    /// so a minute across a boundary doesn't move the result by years.
+    /// tracked sleep. So sleep inside `sleepRange(age:)` adds nothing; the log-risk ramps over the hour past each
+    /// end, then stays flat, Grada's choice so a minute across a boundary doesn't move the result by years.
     static func sleepRisk(_ hours: Double, age: Int) -> Double {
-        let range = SleepNeed.range(age: age)
+        let range = sleepRange(age: age)
         let (low, high) = (range.lowerBound / 3600, range.upperBound / 3600)
         let (outside, risk) = hours < low ? (low - hours, 1.12) : (max(hours - high, 0), 1.30)
         return exp(min(outside, 1) * log(risk))
     }
 
+    /// Sleep that adds nothing to Health Age: the NSF's 7–9 hours, 7–8 from 65 (Hirshkowitz et al. 2015). Grada's
+    /// choice: the top falls linearly from 9 hours at 60 to 8 at 70, centred on the NSF's 65, so the 65th birthday
+    /// doesn't turn a night into long sleep in one step (#251). `SleepNeed.range` keeps the NSF's step.
+    static func sleepRange(age: Int) -> ClosedRange<TimeInterval> {
+        SleepNeed.baseline...(9 - Double(min(max(age, 60), 70) - 60) / 10) * 3600
+    }
+
     /// Arem et al. 2015 (JAMA Intern Med 175:959), as multiples of the 150-minute guideline against none:
-    /// below it HR 0.80, 1–2× 0.69, 2–3× 0.63, 3–5× 0.61, 5–10× 0.61, 10× and up
-    /// 0.69 (0.68 in the author manuscript). Returned against the guideline (1–2×), so meeting it adds nothing. Exercise minutes stand in for the study's moderate-intensity minutes.
+    /// below it HR 0.80, 1–2× 0.69, 2–3× 0.63, 3–5× 0.61, 5–10× 0.61. Each HR sits at the middle of its category
+    /// (75, 225, 375 and 975 minutes a week) and the log-risk is interpolated between them, Grada's choice so one
+    /// more minute doesn't move the result by years (#251). The study's top category, 10× and up (HR 0.69), had few
+    /// people and a wide interval and showed no harm, so Grada's choice is to keep 0.61 from 975 minutes on rather
+    /// than read more exercise as older. Returned against the interpolated risk at 150 minutes, so meeting the
+    /// guideline adds nothing. Exercise minutes stand in for the study's moderate-intensity minutes.
     static func exerciseRisk(_ minutesPerWeek: Double) -> Double {
-        let multiple = minutesPerWeek / 150
-        let risk = switch multiple {
-        case ..<0.001: 1.0
-        case ..<1: 0.80
-        case ..<2: 0.69
-        case ..<3: 0.63
-        case ..<10: 0.61
-        default: 0.69
-        }
-        return risk / 0.69
+        let points: [(amount: Double, risk: Double)] = [(0, 1), (75, 0.80), (225, 0.69), (375, 0.63), (975, 0.61)]
+        return interpolatedRisk(minutesPerWeek, points) / interpolatedRisk(150, points)
+    }
+
+    /// Risk whose log is interpolated linearly between points sorted by amount, flat beyond the first and last.
+    private static func interpolatedRisk(_ amount: Double, _ points: [(amount: Double, risk: Double)]) -> Double {
+        guard amount > points[0].amount else { return points[0].risk }
+        guard let upper = points.firstIndex(where: { $0.amount >= amount }) else { return points[points.count - 1].risk }
+        let (low, high) = (points[upper - 1], points[upper])
+        let share = (amount - low.amount) / (high.amount - low.amount)
+        return exp(log(low.risk) + share * (log(high.risk) - log(low.risk)))
     }
 }

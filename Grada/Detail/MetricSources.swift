@@ -192,7 +192,7 @@ extension CardKind {
         case .recovery: [.leMeur2013, .plews2012, .buchheit2014, .watson2015, .hirshkowitz2015]
         case .hrvStatus: [.plews2012, .leMeur2013, .buchheit2014, .kiviniemi2007]
         case .healthAge:
-            [.finch1990, .kodama2009, .kaminsky2015, .zhang2016, .ostchega2011, .paluch2022, .cappuccio2010, .arem2015]
+            [.finch1990, .kodama2009, .kaminsky2015, .zhang2016, .ostchega2011, .paluch2022, .cappuccio2010, .hirshkowitz2015, .arem2015]
         case .sleepNeed: [.watson2015, .hirshkowitz2015, .roenneberg2003, .vanDongen2003, .kitamura2016, .banks2010,
                           .depner2019, .wittmann2006, .roenneberg2012, .nikbakhtian2021, .chinoy2021]
         case .steps: [.tudorLocke2018, .paluch2022]
@@ -239,7 +239,7 @@ extension CardKind {
         case .heartRateRecovery:
             String(localized: "Without Apple Watch's own measurement, taking the reading closest to one minute after the end, at most 15 seconds off, is Grada's choice.")
         case .healthAge:
-            String(localized: "Sleep adds nothing within the range Sleep Need recommends: 7–9 hours, 7–8 from 65. The pooled sleep studies give one risk for short and one for long sleep and drew their lines differently; letting each risk build over the hour past either end of that range is Grada's choice, so a minute across it doesn't move the result by years. Exercise counts by the categories its study reports, so crossing an edge such as 150 minutes a week changes the result in one step.")
+            String(localized: "Sleep adds nothing within the NSF's recommended 7–9 hours. The NSF lowers the top to 8 hours from 65; lowering it gradually from 9 hours at 60 to 8 at 70 is Grada's choice, so that birthday doesn't change the result in one step. The pooled sleep studies give one risk for short and one for long sleep and drew their lines differently; letting each risk build over the hour past either end of that range is Grada's choice, so a minute across it doesn't move the result by years. Exercise uses its study's risk for each category at the middle of that category, changing gradually in between, Grada's choice, so one more minute a week doesn't move the result by years; from 975 minutes a week it stays at the lowest risk. The steps study compared people under 60 and from 60; shifting the reference gradually between 55 and 65 from the younger group's median (7803 steps) to the older group's (5649) is Grada's choice.")
         case .trainingReadiness:
             String(localized: "Garmin doesn't publish how it weighs these inputs and no study has tested a weighting, so each counts the same.")
         default: nil

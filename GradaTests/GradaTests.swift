@@ -1386,7 +1386,7 @@ struct HealthAgeTests {
     /// A typical adult who meets the guidelines is their own age.
     @Test func typicalAdultIsTheirOwnAge() async throws {
         let typical = HealthAge.Input(age: 45, sex: .female, sleepHours: 7.5, dailySteps: 7_803, restingHeartRate: 71,
-                                      vo2Max: 26.7, exerciseMinutesPerWeek: 200)
+                                      vo2Max: 26.7, exerciseMinutesPerWeek: 150)
         #expect(abs(try #require(HealthAge.age(typical)) - 45) < 0.001)
     }
 
@@ -2244,14 +2244,15 @@ struct PublishedReferenceTests {
         #expect(abs(HealthAge.sleepRisk(9.01, age: 40) - HealthAge.sleepRisk(9, age: 40)) < 0.003)
     }
 
-    /// Arem et al. 2015, against the 150-minute guideline (HR 0.69 vs none): none is 1/0.69, below it 0.80/0.69,
-    /// 2–3× the guideline 0.63/0.69.
+    /// Arem et al. 2015, with each category's HR at its middle and the log-risk interpolated between them (#251):
+    /// 150 minutes sits halfway between 75 (0.80) and 225 (0.69), so the guideline's risk is √(0.80 × 0.69).
     @Test func exerciseRiskFollowsArem() {
-        #expect(abs(HealthAge.exerciseRisk(0) - 1 / 0.69) < 1e-9)
-        #expect(abs(HealthAge.exerciseRisk(100) - 0.80 / 0.69) < 1e-9)
+        let guideline = (0.80 * 0.69).squareRoot()
+        #expect(abs(HealthAge.exerciseRisk(0) - 1 / guideline) < 1e-9)
+        #expect(abs(HealthAge.exerciseRisk(100) - 0.80 * pow(0.69 / 0.80, 25.0 / 150) / guideline) < 1e-9)
         #expect(HealthAge.exerciseRisk(150) == 1)
-        #expect(HealthAge.exerciseRisk(299) == 1)
-        #expect(abs(HealthAge.exerciseRisk(400) - 0.63 / 0.69) < 1e-9)
+        #expect(abs(HealthAge.exerciseRisk(299) - 0.69 * pow(0.63 / 0.69, 74.0 / 150) / guideline) < 1e-9)
+        #expect(abs(HealthAge.exerciseRisk(400) - 0.63 * pow(0.61 / 0.63, 25.0 / 600) / guideline) < 1e-9)
     }
 
     /// FRIEND registry (Kaminsky et al. 2015, Table 3): the 25th, 50th, 75th and 90th percentiles of measured

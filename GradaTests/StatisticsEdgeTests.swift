@@ -54,11 +54,11 @@ struct HealthAgeEdgeTests {
     }
 
     /// Every input at its published reference adds nothing: VO₂ max at the FRIEND median, resting HR at the NHANES
-    /// median, Paluch's reference steps for the age group (7803 under 60, 5649 from 60), 8 hours inside the NSF
-    /// range, and the 150-minute guideline.
-    @Test(arguments: [59, 60], [BiologicalSex.male, .female])
+    /// median, Paluch's reference steps (7803 up to 55, 5649 from 65), 8 hours inside the NSF range, and the
+    /// 150-minute guideline.
+    @Test(arguments: [40, 55, 65, 80], [BiologicalSex.male, .female])
     func everyInputAtItsReferenceIsTheAge(age: Int, sex: BiologicalSex) {
-        let reference = input(age: age, sex: sex, sleep: 8, steps: age < 60 ? 7_803 : 5_649,
+        let reference = input(age: age, sex: sex, sleep: 8, steps: age <= 55 ? 7_803 : 5_649,
                               restingHeartRate: HealthAge.expectedRestingHeartRate(age: age, sex: sex),
                               vo2Max: HealthAge.expectedVO2Max(age: age, sex: sex), exercise: 150)
         #expect(HealthAge.age(reference) == Double(age))
@@ -106,9 +106,7 @@ struct HealthAgeEdgeTests {
     /// One more exercise minute a week is never worth a quarter of a year.
     @Test func oneMoreExerciseMinuteMovesLittle() {
         let found = jumps((0...2_000).map(Double.init)) { input(exercise: $0) }
-        withKnownIssue("One more exercise minute a week should never move Health Age by more than 0.25 years (#251)") {
-            #expect(found.isEmpty, "\(found)")
-        }
+        #expect(found.isEmpty, "\(found)")
     }
 
     @Test func oneMoreStepMovesLittle() {
@@ -133,9 +131,7 @@ struct HealthAgeEdgeTests {
             guard let before = HealthAge.age(make(age)), let after = HealthAge.age(make(age + 1)) else { continue }
             if abs(after - before - 1) > 0.5 { found.append("\(age)→\(age + 1): \(after - before)") }
         }
-        withKnownIssue("One year of age should move Health Age by 1 ± 0.5 years; it jumps at 60 and 65 (#251)") {
-            #expect(found.isEmpty, "\(found)")
-        }
+        #expect(found.isEmpty, "\(found)")
     }
 
     @Test func moreStepsNeverMakeYouOlder() {
@@ -162,10 +158,33 @@ struct HealthAgeEdgeTests {
     }
 
     /// Arem et al. 2015's category HRs against none, at the middle of each category: none 1, under the guideline
-    /// (75 min) 0.80, 1–2× (225) 0.69, 2–3× (375) 0.63, 3–10× (975) 0.61; returned against the guideline's 0.69.
+    /// (75 min) 0.80, 1–2× (225) 0.69, 2–3× (375) 0.63, 3–10× (975) 0.61; returned against the guideline, which
+    /// sits halfway in log-risk between 75 and 225 minutes: √(0.80 × 0.69) (#251).
     @Test(arguments: [(0.0, 1.0), (75, 0.80), (225, 0.69), (375, 0.63), (975, 0.61)])
     func exerciseRiskMatchesAremAtCategoryMiddles(minutes: Double, hazard: Double) {
-        #expect(abs(HealthAge.exerciseRisk(minutes) - hazard / 0.69) < 1e-9)
+        #expect(abs(HealthAge.exerciseRisk(minutes) - hazard / (0.80 * 0.69).squareRoot()) < 1e-9)
+    }
+
+    /// Meeting the guideline adds nothing; below none counts as none; past 975 minutes the benefit stays at 0.61
+    /// rather than Arem's top category, so more exercise never reads as older (#251).
+    @Test func exerciseRiskIsOneAtTheGuidelineAndFlatBeyondTheEnds() {
+        #expect(HealthAge.exerciseRisk(150) == 1)
+        #expect(HealthAge.exerciseRisk(-30) == HealthAge.exerciseRisk(0))
+        #expect(HealthAge.exerciseRisk(1_500) == HealthAge.exerciseRisk(975))
+        #expect(HealthAge.exerciseRisk(10_000) == HealthAge.exerciseRisk(975))
+    }
+
+    /// Paluch's two cohort references, 7803 steps under 60 and 5649 from 60: their risks hold up to 55 and from 65,
+    /// with the geometric mean at 60, and the reference risk never rises with age (#251).
+    @Test func referenceStepsRiskMovesFromPaluchsYoungerToOlderGroup() {
+        let (younger, older) = (HealthAge.stepsRisk(7_803), HealthAge.stepsRisk(5_649))
+        #expect(HealthAge.referenceStepsRisk(age: 18) == younger)
+        #expect(HealthAge.referenceStepsRisk(age: 55) == younger)
+        #expect(abs(HealthAge.referenceStepsRisk(age: 60) - (younger * older).squareRoot()) < 1e-12)
+        #expect(HealthAge.referenceStepsRisk(age: 65) == older)
+        #expect(HealthAge.referenceStepsRisk(age: 99) == older)
+        let risks = (0...120).map { HealthAge.referenceStepsRisk(age: $0) }
+        #expect(zip(risks, risks.dropFirst()).allSatisfy { $1 >= $0 })
     }
 
     /// Paluch's lowest quartile median is 3553 steps; fewer steps can't be safer, and more than the top
@@ -181,10 +200,17 @@ struct HealthAgeEdgeTests {
         }
     }
 
-    /// Inside the NSF range (7–9 hours, 7–8 from 65) Cappuccio's reference applies: no added risk.
-    @Test(arguments: [(7.0, 40), (8, 40), (9, 40), (9, 64), (7, 65), (8, 65), (8, 80)])
+    /// Inside the NSF range (7–9 hours, 7–8 from 65) Cappuccio's reference applies: no added risk. For Health Age
+    /// the top falls from 9 hours at 60 to 8 at 70, so it's 8.5 at 65 (#251).
+    @Test(arguments: [(7.0, 40), (8, 40), (9, 40), (9, 60), (8.5, 64), (7, 65), (8, 65), (8.5, 65), (8, 70), (8, 80)])
     func sleepInsideTheNSFRangeAddsNothing(hours: Double, age: Int) {
         #expect(HealthAge.sleepRisk(hours, age: age) == 1)
+    }
+
+    /// Just past the top for the age, long sleep starts counting (#251).
+    @Test(arguments: [(9.1, 60), (8.7, 64), (8.6, 65), (8.1, 70)])
+    func sleepJustPastTheTopForTheAgeAddsRisk(hours: Double, age: Int) {
+        #expect(HealthAge.sleepRisk(hours, age: age) > 1)
     }
 
     /// Well outside the range, Cappuccio's pooled ratios: 1.12 for short and 1.30 for long sleep.
@@ -194,9 +220,9 @@ struct HealthAgeEdgeTests {
     }
 
     /// Between the range and "well outside" the risk stays between 1 and Cappuccio's ratio, rising away from the range.
-    @Test(arguments: [40, 65])
+    @Test(arguments: [40, 64, 65, 70])
     func sleepRiskRisesAwayFromTheRange(age: Int) {
-        let range = SleepNeed.range(age: age)
+        let range = HealthAge.sleepRange(age: age)
         let minutes = (0...(24 * 60)).map { Double($0) / 60 }
         for (shorter, longer) in zip(minutes, minutes.dropFirst()) {
             let (a, b) = (HealthAge.sleepRisk(shorter, age: age), HealthAge.sleepRisk(longer, age: age))
