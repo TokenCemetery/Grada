@@ -28,10 +28,12 @@ nonisolated enum Recovery {
         let reason: String
     }
 
-    /// The smallest worthwhile change: 0.5 SD of the baseline. On ln(HRV) one SD is about the coefficient of
-    /// variation, so this is the 0.5 × CV that Le Meur et al. 2013 used and Buchheit 2014 reviews; no study has
-    /// validated a particular fraction. Recovery only flags the direction that signals fatigue.
-    static let smallestWorthwhileChangeInSD = 0.5
+    /// How far one night must be from the baseline to count as off: a full SD. Le Meur et al. 2013's 0.5 × CV
+    /// (reviewed by Buchheit 2014, which notes no fraction has been validated) applies to a 7-day average, as
+    /// HRVStatus uses it; one night is noisier, and about 31% of ordinary nights fall past 0.5 SD by chance, against
+    /// about 16% past 1 SD. Using 1 SD for a single night is Grada's choice. Recovery only flags the direction that
+    /// signals fatigue.
+    static let singleNightThresholdInSD = 1.0
     /// AASM/SRS consensus: adults up to 60 need at least 7 hours (Watson et al. 2015), and the NSF's 7–8 hours
     /// from 65 keeps the same minimum for older adults (Hirshkowitz et al. 2015, Sleep Health 1:40).
     static let minimumSleep = SleepNeed.baseline
@@ -67,16 +69,18 @@ nonisolated enum Recovery {
     /// rate are both missing or still calibrating.
     static func checks(_ input: Input) -> [Check]? {
         var checks: [Check] = []
-        // A z-score of −0.5 on the log scale, back in ms.
+        // A z-score of −1 on the log scale, back in ms.
         if let hrv = input.hrv, hrv > 0,
            let spread = Baseline.spread(history: input.hrvHistory.filter { $0 > 0 }.map(log), minimumSD: minimumLogHRVSD) {
-            checks.append(Check(kind: .hrv, value: hrv, limit: exp(spread.mean - smallestWorthwhileChangeInSD * spread.sd),
+            checks.append(Check(kind: .hrv, value: hrv, limit: exp(spread.mean - singleNightThresholdInSD * spread.sd),
                                 higherIsBetter: true, reason: String(localized: "HRV below normal")))
         }
+        // The SD floor is 3 bpm, so a night must be at least 3 bpm above the mean to count: the same minimum
+        // distance the Resting Heart Rate card's normal range uses.
         if let rhr = input.restingHeartRate,
            let spread = Baseline.spread(history: input.restingHeartRateHistory,
-                                        minimumSD: QuantityMetric.restingHeartRate.minimumHalfWidth / 2) {
-            checks.append(Check(kind: .restingHeartRate, value: rhr, limit: spread.mean + smallestWorthwhileChangeInSD * spread.sd,
+                                        minimumSD: QuantityMetric.restingHeartRate.minimumHalfWidth) {
+            checks.append(Check(kind: .restingHeartRate, value: rhr, limit: spread.mean + singleNightThresholdInSD * spread.sd,
                                 higherIsBetter: false, reason: String(localized: "Resting HR high")))
         }
         guard !checks.isEmpty else { return nil }

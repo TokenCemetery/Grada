@@ -360,18 +360,18 @@ struct LoadFocusTests {
 }
 
 struct ScoreBreakdownTests {
-    /// The thresholds Recovery rates against, as RecoveryTests derives them: HRV off below ≈59.46 ms,
-    /// resting HR above 54.75 bpm, sleep under 7 hours, breathing above 15.5.
+    /// The thresholds Recovery rates against, as RecoveryTests derives them: HRV off below ≈57.99 ms,
+    /// resting HR above 57 bpm, sleep under 7 hours, breathing above 15.5.
     @Test func recoveryChecksShowEachThreshold() throws {
-        let input = Recovery.Input(hrv: 59.3, hrvHistory: [58, 62, 60, 64, 60, 58, 62, 60, 64, 62],
+        let input = Recovery.Input(hrv: 57.9, hrvHistory: [58, 62, 60, 64, 60, 58, 62, 60, 64, 62],
                                    restingHeartRate: 54, restingHeartRateHistory: [54, 55, 53, 54, 55, 53, 54, 54, 55, 53],
                                    asleep: 8 * 3600, respiratoryRate: 14.6,
                                    respiratoryRateHistory: [14.2, 14.6, 14.4, 14.8, 14.5, 14.3, 14.7, 14.5])
         let checks = try #require(Recovery.checks(input))
         #expect(checks.map(\.kind) == [.hrv, .restingHeartRate, .sleep, .breathing])
-        #expect(abs(checks[0].limit - 59.46) < 0.01)
+        #expect(abs(checks[0].limit - 57.99) < 0.01)
         #expect(checks[0].isOff)
-        #expect(checks[1].limit == 54.75)
+        #expect(checks[1].limit == 57)
         #expect(checks[2].limit == 7 * 3600)
         #expect(abs(checks[3].limit - 15.5) < 0.000_1)
         #expect(checks.filter(\.isOff).map(\.reason) == ["HRV below normal"])

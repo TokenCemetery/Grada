@@ -890,9 +890,9 @@ struct HRVStatusTests {
 
 @MainActor
 struct RecoveryTests {
-    /// ln SD ≈ 0.035, below the 0.05 floor, so HRV is off below the geometric mean × e^−0.025 ≈ 59.46 ms.
+    /// ln SD ≈ 0.035, below the 0.05 floor, so HRV is off below the geometric mean × e^−0.05 ≈ 57.99 ms.
     private let hrvHistory: [Double] = [58, 62, 60, 64, 60, 58, 62, 60, 64, 62]
-    /// Mean 54, SD ≈ 0.82 → 1.5 bpm floor, so resting HR is off above 54.75.
+    /// Mean 54, SD ≈ 0.82 → 3 bpm floor, so resting HR is off above 57.
     private let rhrHistory: [Double] = [54, 55, 53, 54, 55, 53, 54, 54, 55, 53]
     /// Mean 14.5, SD ≈ 0.2 → 1 breath floor, so breathing is off above 15.5.
     private let breathingHistory: [Double] = [14.2, 14.6, 14.4, 14.8, 14.5, 14.3, 14.7, 14.5]
@@ -914,14 +914,26 @@ struct RecoveryTests {
         #expect(result == Recovery.Result(rating: .good, measured: 4, inRange: 4, reason: "Close to your normal"))
     }
 
-    /// HRV and resting HR flag at the smallest worthwhile change, 0.5 SD, and only in the direction of fatigue.
-    @Test func hrvAndRestingHeartRateFlagAtHalfASD() async throws {
-        #expect(try #require(Recovery.status(input(hrv: 59.6))).rating == .good)
-        #expect(try #require(Recovery.status(input(hrv: 59.3))).reason == "HRV below normal")
+    /// One night's HRV and resting HR flag a full SD from the baseline, and only in the direction of fatigue.
+    @Test func hrvAndRestingHeartRateFlagAtOneSD() async throws {
+        #expect(try #require(Recovery.status(input(hrv: 58.1))).rating == .good)
+        #expect(try #require(Recovery.status(input(hrv: 59.3))).rating == .good, "Past 0.5 SD but within 1 SD")
+        #expect(try #require(Recovery.status(input(hrv: 57.9))).reason == "HRV below normal")
         #expect(try #require(Recovery.status(input(hrv: 80))).rating == .good, "High HRV isn't a fatigue sign")
-        #expect(try #require(Recovery.status(input(rhr: 54.7))).rating == .good)
-        #expect(try #require(Recovery.status(input(rhr: 55))).reason == "Resting HR high")
+        #expect(try #require(Recovery.status(input(rhr: 56.9))).rating == .good)
+        #expect(try #require(Recovery.status(input(rhr: 57.1))).reason == "Resting HR high")
         #expect(try #require(Recovery.status(input(rhr: 48))).rating == .good, "Low resting HR isn't a fatigue sign")
+    }
+
+    /// The 3 bpm floor, the Resting Heart Rate card's minimum distance: a very steady baseline doesn't flag
+    /// a couple of beats.
+    @Test func restingHeartRateNeedsThreeBeatsAboveASteadyBaseline() async throws {
+        func status(_ rhr: Double) -> Recovery.Result? {
+            Recovery.status(Recovery.Input(hrv: nil, hrvHistory: [], restingHeartRate: rhr,
+                                           restingHeartRateHistory: Array(repeating: 54, count: 10), asleep: nil))
+        }
+        #expect(try #require(status(56)).rating == .good)
+        #expect(try #require(status(58)).reason == "Resting HR high")
     }
 
     /// AASM/SRS: at least 7 hours.

@@ -221,7 +221,7 @@ extension CardKind {
         case .healthStatus:
             String(localized: "Your normal range is your 30-day average ± 2 standard deviations. How many vitals out of range make Fair or Poor is Grada's choice; no study has set it.")
         case .recovery:
-            String(localized: "Each threshold comes from the studies above. Counting inputs off into Good, Fair and Poor is Grada's choice.")
+            String(localized: "The studies above flag HRV half a standard deviation off in a 7-day average. One night varies more, so flagging HRV and resting heart rate one standard deviation from your baseline is Grada's choice, as is counting inputs off into Good, Fair and Poor.")
         case .resources:
             String(localized: "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's own, and the colour bands are borrowed from WHOOP.")
         case .sleepScore:

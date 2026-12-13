@@ -15973,54 +15973,54 @@
         }
       }
     },
-    "Each threshold comes from the studies above. Counting inputs off into Good, Fair and Poor is Grada's choice." : {
+    "The studies above flag HRV half a standard deviation off in a 7-day average. One night varies more, so flagging HRV and resting heart rate one standard deviation from your baseline is Grada's choice, as is counting inputs off into Good, Fair and Poor." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jeder Schwellenwert stammt aus den oben genannten Studien. Dass nicht erfüllte Indikatoren in Gut, Mittel und Schlecht zusammengezählt werden, ist die Entscheidung von Grada."
+            "value" : "Die oben genannten Studien werten eine HRV, die im 7-Tage-Durchschnitt eine halbe Standardabweichung abweicht, als auffällig. Eine einzelne Nacht schwankt stärker, daher ist es die Entscheidung von Grada, HRV und Ruhepuls ab einer Standardabweichung von deinem Basiswert als auffällig zu werten, ebenso wie das Zusammenzählen auffälliger Eingangsgrößen zu Gut, Mittel und Schlecht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada umbral procede de los estudios anteriores. Contar las entradas fuera de rango como Bueno, Regular y Malo es decisión de Grada."
+            "value" : "Los estudios anteriores marcan el HRV cuando su media de 7 días se aleja media desviación estándar. Una sola noche varía más, así que marcar el HRV y la frecuencia cardíaca en reposo a una desviación estándar de tu referencia es decisión de Grada, igual que contar las entradas fuera de rango como Bueno, Regular y Malo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque seuil provient des études ci-dessus. Compter les entrées hors plage en Bon, Moyen et Mauvais est un choix de Grada."
+            "value" : "Les études ci-dessus signalent la VFC quand sa moyenne sur 7 jours s’écarte d’un demi-écart type. Une seule nuit varie davantage : signaler la VFC et la fréquence cardiaque au repos à un écart type de votre base est donc un choix de Grada, tout comme compter les entrées hors plage en Bon, Moyen et Mauvais."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "हर सीमा ऊपर दिए अध्ययनों से आती है। सीमा से बाहर इनपुट को अच्छा, ठीक और खराब में गिनना Grada का चुनाव है।"
+            "value" : "ऊपर दिए अध्ययन HRV को तब चिह्नित करते हैं जब उसका 7-दिन का औसत आधे मानक विचलन से हटता है। एक रात में उतार-चढ़ाव ज़्यादा होता है, इसलिए HRV और विश्राम हृदय गति को आपकी बेसलाइन से एक मानक विचलन पर चिह्नित करना Grada का चुनाव है, और सीमा से बाहर इनपुट को अच्छा, ठीक और खराब में गिनना भी।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni soglia deriva dagli studi sopra citati. Tradurre i parametri fuori norma in Buono, Discreto e Scarso è una scelta di Grada."
+            "value" : "Gli studi sopra citati segnalano l’HRV quando la sua media di 7 giorni si scosta di mezza deviazione standard. Una singola notte varia di più, quindi segnalare HRV e frequenza cardiaca a riposo a una deviazione standard dalla tua base è una scelta di Grada, come tradurre i parametri fuori norma in Buono, Discreto e Scarso."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada limite vem dos estudos acima. Classificar os critérios em Bom, Regular e Ruim é uma escolha do Grada."
+            "value" : "Os estudos acima sinalizam a VFC quando sua média de 7 dias se afasta meio desvio-padrão. Uma única noite varia mais, então sinalizar a VFC e a frequência cardíaca em repouso a um desvio-padrão da sua referência é uma escolha do Grada, assim como classificar os critérios em Bom, Regular e Ruim."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Каждый порог взят из перечисленных выше исследований. То, как отклонения превращаются в «Хорошо», «Нормально» и «Плохо», — выбор Grada."
+            "value" : "В перечисленных выше исследованиях HRV отмечается, когда её среднее за 7 дней отклоняется на полстандартного отклонения. Одна ночь колеблется сильнее, поэтому отмечать HRV и пульс покоя при отклонении на одно стандартное отклонение от базового уровня — выбор Grada, как и то, как отклонения превращаются в «Хорошо», «Нормально» и «Плохо»."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "每个阈值均来自上述研究。将输入项划分为良好、一般和较差是 Grada 的选择。"
+            "value" : "上述研究在 HRV 的 7 天平均值偏离半个标准差时予以标记。单晚波动更大，因此在 HRV 和静息心率偏离你的基线一个标准差时予以标记是 Grada 的选择，将输入项划分为良好、一般和较差也是。"
           }
         }
       }
@@ -21216,54 +21216,54 @@
         }
       }
     },
-    "How ready your body is for strain today. Each input is checked against a published threshold: overnight HRV more than half a standard deviation below your baseline, resting heart rate more than half a standard deviation above it, under 7 hours of sleep, or breathing rate above your normal range. Good: nothing off, a good day to push. Fair: one input off. Poor: two or more; favour easy training and rest." : {
+    "How ready your body is for strain today. Each input is checked against a threshold: overnight HRV more than one standard deviation below your baseline, resting heart rate more than one standard deviation above it, under 7 hours of sleep, or breathing rate above your normal range. Good: nothing off, a good day to push. Fair: one input off. Poor: two or more; favour easy training and rest." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie bereit dein Körper heute für Belastung ist. Jede Eingangsgröße wird an einem veröffentlichten Schwellenwert geprüft: nächtliche HRV mehr als eine halbe Standardabweichung unter deinem Basiswert, Ruhepuls mehr als eine halbe Standardabweichung darüber, weniger als 7 Stunden Schlaf oder Atemfrequenz über deinem Normbereich. Gut: nichts auffällig, ein guter Tag zum Pushen. Mittel: eine Eingangsgröße auffällig. Schlecht: zwei oder mehr; bevorzuge leichtes Training und Ruhe."
+            "value" : "Wie bereit dein Körper heute für Belastung ist. Jede Eingangsgröße wird an einem Schwellenwert geprüft: nächtliche HRV mehr als eine Standardabweichung unter deinem Basiswert, Ruhepuls mehr als eine Standardabweichung darüber, weniger als 7 Stunden Schlaf oder Atemfrequenz über deinem Normbereich. Gut: nichts auffällig, ein guter Tag zum Pushen. Mittel: eine Eingangsgröße auffällig. Schlecht: zwei oder mehr; bevorzuge leichtes Training und Ruhe."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Qué tan preparado está tu cuerpo para el esfuerzo hoy. Cada entrada se compara con un umbral publicado: HRV nocturno a más de media desviación estándar por debajo de tu referencia, frecuencia cardíaca en reposo a más de media desviación estándar por encima, menos de 7 horas de sueño o frecuencia respiratoria por encima de tu rango normal. Bueno: nada fuera de lugar, buen día para exigirte. Regular: una entrada fuera. Malo: dos o más; prioriza el entrenamiento suave y el descanso."
+            "value" : "Qué tan preparado está tu cuerpo para el esfuerzo hoy. Cada entrada se compara con un umbral: HRV nocturno a más de una desviación estándar por debajo de tu referencia, frecuencia cardíaca en reposo a más de una desviación estándar por encima, menos de 7 horas de sueño o frecuencia respiratoria por encima de tu rango normal. Bueno: nada fuera de lugar, buen día para exigirte. Regular: una entrada fuera. Malo: dos o más; prioriza el entrenamiento suave y el descanso."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À quel point votre corps est prêt pour l’effort aujourd’hui. Chaque entrée est comparée à un seuil publié : VFC nocturne de plus d’un demi-écart type sous votre base, fréquence cardiaque au repos de plus d’un demi-écart type au-dessus, moins de 7 heures de sommeil, ou fréquence respiratoire au-dessus de votre plage normale. Bon : rien d’anormal, bon jour pour se dépasser. Moyen : une entrée hors norme. Mauvais : deux ou plus ; privilégiez un entraînement facile et du repos."
+            "value" : "À quel point votre corps est prêt pour l’effort aujourd’hui. Chaque entrée est comparée à un seuil : VFC nocturne de plus d’un écart type sous votre base, fréquence cardiaque au repos de plus d’un écart type au-dessus, moins de 7 heures de sommeil, ou fréquence respiratoire au-dessus de votre plage normale. Bon : rien d’anormal, bon jour pour se dépasser. Moyen : une entrée hors norme. Mauvais : deux ou plus ; privilégiez un entraînement facile et du repos."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपका शरीर आज स्ट्रेन के लिए कितना तैयार है। हर इनपुट को प्रकाशित सीमा से जाँचा जाता है: रात का HRV आपकी बेसलाइन से आधे मानक विचलन से ज़्यादा नीचे, विश्राम हृदय गति उससे आधे मानक विचलन से ज़्यादा ऊपर, 7 घंटे से कम नींद, या साँस की दर आपकी सामान्य सीमा से ऊपर। अच्छा: कुछ गड़बड़ नहीं, ज़ोर लगाने का अच्छा दिन। ठीक: एक इनपुट गड़बड़। खराब: दो या ज़्यादा; हल्की ट्रेनिंग और आराम चुनें।"
+            "value" : "आपका शरीर आज स्ट्रेन के लिए कितना तैयार है। हर इनपुट को एक सीमा से जाँचा जाता है: रात का HRV आपकी बेसलाइन से एक मानक विचलन से ज़्यादा नीचे, विश्राम हृदय गति उससे एक मानक विचलन से ज़्यादा ऊपर, 7 घंटे से कम नींद, या साँस की दर आपकी सामान्य सीमा से ऊपर। अच्छा: कुछ गड़बड़ नहीं, ज़ोर लगाने का अच्छा दिन। ठीक: एक इनपुट गड़बड़। खराब: दो या ज़्यादा; हल्की ट्रेनिंग और आराम चुनें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quanto è pronto il tuo corpo per lo sforzo oggi. Ogni parametro viene confrontato con una soglia pubblicata: HRV notturno oltre mezza deviazione standard sotto la tua base, frequenza cardiaca a riposo oltre mezza deviazione standard sopra la base, meno di 7 ore di sonno o frequenza respiratoria sopra il tuo intervallo normale. Buono: nessun parametro fuori norma, giornata adatta a spingere. Discreto: un parametro fuori norma. Scarso: due o più; meglio allenamento leggero e riposo."
+            "value" : "Quanto è pronto il tuo corpo per lo sforzo oggi. Ogni parametro viene confrontato con una soglia: HRV notturno oltre una deviazione standard sotto la tua base, frequenza cardiaca a riposo oltre una deviazione standard sopra la base, meno di 7 ore di sonno o frequenza respiratoria sopra il tuo intervallo normale. Buono: nessun parametro fuori norma, giornata adatta a spingere. Discreto: un parametro fuori norma. Scarso: due o più; meglio allenamento leggero e riposo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quão preparado seu corpo está para o esforço hoje. Cada critério é verificado em relação a um limite publicado: VFC noturna mais de meio desvio-padrão abaixo da sua referência, frequência cardíaca em repouso mais de meio desvio-padrão acima dela, menos de 7 horas de sono ou frequência respiratória acima da sua faixa normal. Bom: nada fora do normal, um bom dia para puxar. Regular: um critério fora. Ruim: dois ou mais; prefira treino leve e descanso."
+            "value" : "Quão preparado seu corpo está para o esforço hoje. Cada critério é verificado em relação a um limite: VFC noturna mais de um desvio-padrão abaixo da sua referência, frequência cardíaca em repouso mais de um desvio-padrão acima dela, menos de 7 horas de sono ou frequência respiratória acima da sua faixa normal. Bom: nada fora do normal, um bom dia para puxar. Regular: um critério fora. Ruim: dois ou mais; prefira treino leve e descanso."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Насколько ваш организм готов к нагрузке сегодня. Каждый показатель проверяется по опубликованному порогу: ночная HRV более чем на полстандартного отклонения ниже вашего базового уровня, пульс покоя более чем на полстандартного отклонения выше него, сон менее 7 часов или частота дыхания выше вашей нормы. Хорошо: всё в норме, хороший день, чтобы выложиться. Нормально: один показатель вне нормы. Плохо: два и больше; выбирайте лёгкие тренировки и отдых."
+            "value" : "Насколько ваш организм готов к нагрузке сегодня. Каждый показатель проверяется по порогу: ночная HRV более чем на одно стандартное отклонение ниже вашего базового уровня, пульс покоя более чем на одно стандартное отклонение выше него, сон менее 7 часов или частота дыхания выше вашей нормы. Хорошо: всё в норме, хороший день, чтобы выложиться. Нормально: один показатель вне нормы. Плохо: два и больше; выбирайте лёгкие тренировки и отдых."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的身体今天对负荷的准备程度。每个输入项都对照已发表的阈值检查：夜间 HRV 比你的基线低超过半个标准差，静息心率比基线高超过半个标准差，睡眠不足 7 小时，或呼吸频率高于你的正常范围。良好：一切正常，适合发力的一天。一般：一项异常。较差：两项或更多；建议轻松训练和休息。"
+            "value" : "你的身体今天对负荷的准备程度。每个输入项都对照一个阈值检查：夜间 HRV 比你的基线低超过一个标准差，静息心率比基线高超过一个标准差，睡眠不足 7 小时，或呼吸频率高于你的正常范围。良好：一切正常，适合发力的一天。一般：一项异常。较差：两项或更多；建议轻松训练和休息。"
           }
         }
       }
