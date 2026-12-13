@@ -166,17 +166,21 @@ struct RecoveryEdgeTests {
     @Test func mostlyZeroRestingHeartRateHistoryGivesNoLimit() {
         let history: [Double] = Array(repeating: 0, count: 8) + [50, 52]
         let rhr = check(.restingHeartRate, in: input(rhr: 51, rhrHistory: history))
-        withKnownIssue("A resting heart rate history of mostly zeros (no reading) should still be calibrating, with no limit (#246)") {
-            #expect(rhr == nil, "limit \(String(describing: rhr?.limit))")
-        }
+        #expect(rhr == nil, "limit \(String(describing: rhr?.limit))")
     }
 
     @Test func mostlyZeroBreathingHistoryGivesNoLimit() {
         let history: [Double] = Array(repeating: 0, count: 8) + [14, 15]
         let breathing = check(.breathing, in: input(rhr: 50, rhrHistory: steadyRHR, breathing: 14.5, breathingHistory: history))
-        withKnownIssue("A breathing history of mostly zeros (no reading) should still be calibrating, with no limit (#246)") {
-            #expect(breathing == nil, "limit \(String(describing: breathing?.limit))")
-        }
+        #expect(breathing == nil, "limit \(String(describing: breathing?.limit))")
+    }
+
+    /// Tonight's 0 is "no reading" too, as for HRV (#246).
+    @Test func zeroRestingHeartRateAndBreathingAddNoCheck() throws {
+        #expect(Recovery.checks(input(rhr: 0, rhrHistory: steadyRHR)) == nil)
+        let checks = try #require(Recovery.checks(input(hrv: 60, hrvHistory: steadyHRV, rhr: 0, rhrHistory: steadyRHR,
+                                                        breathing: 0, breathingHistory: steadyBreathing)))
+        #expect(checks.map(\.kind) == [.hrv])
     }
 
     /// A night exactly at the history's mean is the most normal night there is.

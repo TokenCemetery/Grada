@@ -66,7 +66,9 @@ nonisolated enum Recovery {
     }
 
     /// Each measured input against its threshold, in the order they're named. Nil while HRV and resting heart
-    /// rate are both missing or still calibrating.
+    /// rate are both missing or still calibrating. A value of 0 or below is a source's "no reading", not a
+    /// measurement: it's left out of the HRV, resting heart rate and breathing histories, and tonight's adds no
+    /// check (#246).
     static func checks(_ input: Input) -> [Check]? {
         var checks: [Check] = []
         // A z-score of −1 on the log scale, back in ms.
@@ -77,8 +79,8 @@ nonisolated enum Recovery {
         }
         // The SD floor is 3 bpm, so a night must be at least 3 bpm above the mean to count: the same minimum
         // distance the Resting Heart Rate card's normal range uses.
-        if let rhr = input.restingHeartRate,
-           let spread = Baseline.spread(history: input.restingHeartRateHistory,
+        if let rhr = input.restingHeartRate, rhr > 0,
+           let spread = Baseline.spread(history: input.restingHeartRateHistory.filter { $0 > 0 },
                                         minimumSD: QuantityMetric.restingHeartRate.minimumHalfWidth) {
             checks.append(Check(kind: .restingHeartRate, value: rhr, limit: spread.mean + singleNightThresholdInSD * spread.sd,
                                 higherIsBetter: false, reason: String(localized: "Resting HR high")))
@@ -88,8 +90,8 @@ nonisolated enum Recovery {
             checks.append(Check(kind: .sleep, value: asleep, limit: minimumSleep, higherIsBetter: true, reason: String(localized: "Short sleep")))
         }
         // Breathing uses the same ±2 SD normal range as the Respiratory Rate card; only a rise counts.
-        if let rate = input.respiratoryRate,
-           let normal = Baseline.normalRange(history: input.respiratoryRateHistory,
+        if let rate = input.respiratoryRate, rate > 0,
+           let normal = Baseline.normalRange(history: input.respiratoryRateHistory.filter { $0 > 0 },
                                              minimumHalfWidth: QuantityMetric.respiratoryRate.minimumHalfWidth) {
             checks.append(Check(kind: .breathing, value: rate, limit: normal.upperBound, higherIsBetter: false,
                                 reason: String(localized: "Breathing rate up")))
