@@ -27,6 +27,31 @@ private func dayKey(_ date: Date, _ calendar: Calendar) -> String {
     return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
 }
 
+/// The first 2026 daylight-saving change in `calendar`'s zone that moves clocks `forward` (or back), read from the
+/// system time zone database and required to fall at midnight: 00:00 → 01:00 forward, 24:00 → 23:00 back (#254).
+private func midnightChange(_ calendar: Calendar, forward: Bool) throws -> Date {
+    let zone = calendar.timeZone
+    var after = calendar.date(from: DateComponents(year: 2026, month: 1, day: 1))!
+    var change: Date?
+    while change == nil, let next = zone.nextDaylightSavingTimeTransition(after: after), calendar.component(.year, from: next) == 2026 {
+        let gained = zone.daylightSavingTimeOffset(for: next) > zone.daylightSavingTimeOffset(for: next.addingTimeInterval(-1))
+        if gained == forward { change = next }
+        after = next
+    }
+    let found = try #require(change, "No 2026 change \(forward ? "forward" : "back") in \(zone.identifier)")
+    let before = calendar.dateComponents([.day, .hour, .minute], from: found.addingTimeInterval(-60))
+    let at = calendar.dateComponents([.day, .hour, .minute], from: found)
+    try #require(before.hour == 23 && before.minute == 59, "\(before)")
+    try #require(forward ? at.hour == 1 && at.minute == 0 && at.day != before.day : at.hour == 23 && at.minute == 0 && at.day == before.day,
+                 "\(at)")
+    return found
+}
+
+/// Noon on the day a `midnightChange` happens: the day that starts at 01:00, or the day with 23:00 twice.
+private func midnightChangeDayNoon(_ calendar: Calendar, forward: Bool) throws -> Date {
+    calendar.date(bySettingHour: 12, minute: 0, second: 0, of: try midnightChange(calendar, forward: forward))!
+}
+
 // MARK: - Health Age
 
 struct HealthAgeEdgeTests {
@@ -526,13 +551,24 @@ struct TagEffectEdgeTests {
     @Test(arguments: [("America/New_York", 793_731_600.0), ("America/New_York", 814_377_600), ("America/Santiago", 809_539_200)])
     func daysPairWithNightsAcrossDaylightSaving(zone: String, firstNoon: Double) throws {
         let row = try pairsAcrossTheChange(gregorian(zone), firstNoon: Date(timeIntervalSinceReferenceDate: firstNoon))
-        withKnownIssue("A day should pair with its night when the next day starts at 01:00 (DST at midnight) (#254)") {
-            #expect(row.nightsWith == 6, "\(row.nightsWith) nights with")
-            #expect(row.nightsWithout == 6)
-            #expect(row.with == 40.5, "\(String(describing: row.with))")
-            #expect(row.without == 60.5)
-        } when: {
-            zone == "America/Santiago"
+        #expect(row.nightsWith == 6, "\(row.nightsWith) nights with")
+        #expect(row.nightsWithout == 6)
+        #expect(row.with == 40.5, "\(String(describing: row.with))")
+        #expect(row.without == 60.5)
+    }
+
+    /// Santiago's two 2026 changes, both at midnight: forward on 6 September (that day starts at 01:00), back at the
+    /// end of 4 April (23:00 comes twice). Opened on the day of the change and the 3 days after, every day still
+    /// pairs with its night (#254).
+    @Test(arguments: [true, false])
+    func daysPairWithNightsWhenOpenedAroundAMidnightChange(forward: Bool) throws {
+        let calendar = gregorian("America/Santiago")
+        let changeDayNoon = try midnightChangeDayNoon(calendar, forward: forward)
+        for daysAfter in 0...3 {
+            let firstNoon = changeDayNoon.addingTimeInterval(Double(daysAfter - 12) * 86_400)
+            let row = try pairsAcrossTheChange(calendar, firstNoon: firstNoon)
+            #expect(row.nightsWith == 6 && row.nightsWithout == 6, "\(daysAfter) days after: \(row.nightsWith) with, \(row.nightsWithout) without")
+            #expect(row.with == 40.5 && row.without == 60.5, "\(daysAfter) days after")
         }
     }
 
@@ -787,5 +823,26 @@ struct MonthSummaryEdgeTests {
         #expect(try row(summary, .restingHeartRate).days == 29)
         #expect(try row(summary, .steps).days == 29)
         #expect(try row(summary, .steps).previous == 50)
+    }
+}
+
+// MARK: - Days stepped across a midnight daylight-saving change
+
+/// Same defect as #254 outside the journal: a goal's week judged from a week start that begins at 01:00.
+struct MidnightDaylightSavingTests {
+    /// A week of steps above the goal, ending the day before Santiago's change, raises the goal from the next week
+    /// start. The calendar's week starts on the day the change starts (forward) or ends (back).
+    @Test(arguments: [true, false])
+    func goalWeekBeforeAMidnightChangeIsMeasured(forward: Bool) throws {
+        var calendar = gregorian("America/Santiago")
+        let change = try midnightChange(calendar, forward: forward)
+        let boundary = calendar.startOfDay(for: change.addingTimeInterval(3_600))
+        calendar.firstWeekday = calendar.component(.weekday, from: boundary)
+        let boundaryNoon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: boundary)!
+        let dayStart = { (offset: Int) in calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: boundaryNoon)!) }
+        let history = GoalHistory([GoalEntry(metric: .steps, value: 8_000, effectiveFrom: dayStart(-7), reason: .preset)], calendar: calendar)
+        let daily = Dictionary(uniqueKeysWithValues: (1...7).map { (dayStart(-$0), 9_000.0) })
+        let adjustments = Goals.adjustments(.steps, history: history, daily: daily, today: boundaryNoon, calendar: calendar)
+        #expect(adjustments == [GoalEntry(metric: .steps, value: 8_500, effectiveFrom: boundary, reason: .automatic)])
     }
 }

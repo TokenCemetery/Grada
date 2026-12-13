@@ -203,10 +203,13 @@ nonisolated enum Goals {
         return result
     }
 
-    /// +1 to raise, −1 to lower, nil to keep, judged on the 7 days before `weekEnding`.
+    /// +1 to raise, −1 to lower, nil to keep, judged on the 7 days before `weekEnding`. Days are stepped from noon:
+    /// a week that starts on a day where daylight saving starts at midnight starts at 01:00, and days stepped from
+    /// it would keep 01:00 and miss `daily`'s day starts (#254).
     private static func direction(_ metric: GoalMetric, history: GoalHistory, daily: [Date: Double],
                                   weekEnding: Date, calendar: Calendar) -> Double? {
-        let days = (1...7).reversed().map { calendar.date(byAdding: .day, value: -$0, to: weekEnding)! }
+        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: weekEnding)!
+        let days = (1...7).reversed().map { calendar.startOfDay(for: calendar.date(byAdding: .day, value: -$0, to: noon)!) }
         let measured = days.compactMap { day in daily[day].map { (day, $0) } }
         if metric.isWeekly {
             guard !measured.isEmpty, let goal = history.value(metric, on: days.last!) else { return nil }

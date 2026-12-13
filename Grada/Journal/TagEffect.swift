@@ -118,12 +118,18 @@ nonisolated struct TagEffect: Equatable {
     /// Each compared tag's rows. `logged` holds each journaled day key's tags; `nights` holds each night's values
     /// by the day it ended. A tag on day D pairs with the night ending on D + 1. A day with no key wasn't journaled,
     /// so nothing is known about it and its night counts on neither side (#239).
+    ///
+    /// Days are stepped from noon and the night's key is the start of the next calendar day: where daylight saving
+    /// starts at midnight, a day starts at 01:00, and a day stepped from midnight keeps 01:00 after it, missing the
+    /// nights' `startOfDay` keys (#254).
     static func effects(logged: [String: Set<JournalTag>], nights: [Date: [Metric: Double]],
                         calendar: Calendar, now: Date = .now) -> [JournalTag: [Row]] {
-        let today = calendar.startOfDay(for: now)
+        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: now)!
         let pairs: [(tags: Set<JournalTag>, night: [Metric: Double])] = (1...windowDays).compactMap { offset in
-            let day = calendar.date(byAdding: .day, value: -offset, to: today)!
-            guard let tags = logged[DayKey.make(day, calendar: calendar)], excluding.isDisjoint(with: tags), let night = nights[calendar.date(byAdding: .day, value: 1, to: day)!]
+            let dayNoon = calendar.date(byAdding: .day, value: -offset, to: noon)!
+            let day = calendar.startOfDay(for: dayNoon)
+            let nightKey = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: dayNoon)!)
+            guard let tags = logged[DayKey.make(day, calendar: calendar)], excluding.isDisjoint(with: tags), let night = nights[nightKey]
             else { return nil }
             return (tags, night)
         }
