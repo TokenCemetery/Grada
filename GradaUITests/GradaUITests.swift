@@ -19,6 +19,12 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["All in range"].waitForExistence(timeout: 5))
         attachScreenshot("Home top")
 
+        // A vital's tile opens that vital's card, not Health Status (#256).
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "SpO₂:")).firstMatch.tap()
+        XCTAssertTrue(app.navigationBars["Blood Oxygen"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
+
         app.swipeUp()
         // The Last Workout card is titled by its sport, so look for its Duration stat.
         XCTAssertTrue(app.staticTexts["Duration"].waitForExistence(timeout: 5))

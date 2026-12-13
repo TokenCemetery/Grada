@@ -4,6 +4,8 @@ import SwiftUI
 struct CardView: View {
     let kind: CardKind
     let snapshot: CardSnapshot?
+    /// The day the card shows, for the screens its vital tiles open; nil for today.
+    var day: Date?
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
 
     static let squareHeight: CGFloat = 176
@@ -27,7 +29,7 @@ struct CardView: View {
                         .fixedSize()
                     Image(systemName: kind.symbol).foregroundStyle(color)
                 }
-                CardDetailView(detail: snapshot.detail, color: color)
+                CardDetailView(detail: snapshot.detail, color: color, day: day)
                     .padding(.top, 8)
             } else if case .workout(let workout)? = snapshot?.detail, let snapshot {
                 // The sport leads the title row, like Suunto's Latest activity; the stats run underneath.
@@ -43,7 +45,7 @@ struct CardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: kind.symbol).foregroundStyle(color)
                 }
-                CardDetailView(detail: snapshot.detail, color: color)
+                CardDetailView(detail: snapshot.detail, color: color, day: day)
                     .padding(.top, 10)
             } else {
                 header
@@ -87,7 +89,7 @@ struct CardView: View {
             valueBlock(snapshot)
             Spacer(minLength: 8)
             MiniChart(chart: snapshot.chart, color: chartColor(snapshot))
-            CardDetailView(detail: snapshot.detail, color: color)
+            CardDetailView(detail: snapshot.detail, color: color, day: day)
         case .wide, .big:
             if case .days = snapshot.detail {
                 // The workout count is already the period line; the calendar takes the space.
@@ -100,7 +102,7 @@ struct CardView: View {
             } else {
                 valueBlock(snapshot)
             }
-            CardDetailView(detail: snapshot.detail, color: color)
+            CardDetailView(detail: snapshot.detail, color: color, day: day)
                 .padding(.top, 8)
         }
     }
@@ -196,6 +198,7 @@ private struct ValueText: View {
 private struct CardDetailView: View {
     let detail: CardSnapshot.Detail
     let color: Color
+    let day: Date?
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
 
     var body: some View {
@@ -204,7 +207,11 @@ private struct CardDetailView: View {
             EmptyView()
         case .vitals(let vitals):
             HStack(spacing: 6) {
-                ForEach(vitals, id: \.name) { VitalChip(vital: $0) }
+                // Each tile opens its vital's card; the rest of the card opens Health Status (#256).
+                ForEach(vitals, id: \.name) { vital in
+                    NavigationLink(value: MetricRoute(kind: vital.card, day: day)) { VitalChip(vital: vital) }
+                        .buttonStyle(.plain)
+                }
             }
         case .sleepStages(let stages):
             SleepStagesBar(stages: stages, color: color)
@@ -258,6 +265,7 @@ private struct VitalChip: View {
                         in: RoundedRectangle(cornerRadius: 8, style: .continuous))
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(vital.name): \(stateLabel)")
+            .accessibilityHint(Text("Opens \(vital.card.title)"))
     }
 
     private var stateLabel: String {
@@ -511,10 +519,10 @@ struct CardLink: View {
             Button { openCalendar(kind.calendarMetric) } label: { CardView(kind: kind, snapshot: snapshot) }
                 .buttonStyle(.plain)
         } else if case .workout(let workout) = snapshot?.detail {
-            NavigationLink(value: WorkoutRoute(workout: workout)) { CardView(kind: kind, snapshot: snapshot) }
+            NavigationLink(value: WorkoutRoute(workout: workout)) { CardView(kind: kind, snapshot: snapshot, day: day) }
                 .buttonStyle(.plain)
         } else {
-            NavigationLink(value: MetricRoute(kind: kind, day: day)) { CardView(kind: kind, snapshot: snapshot) }
+            NavigationLink(value: MetricRoute(kind: kind, day: day)) { CardView(kind: kind, snapshot: snapshot, day: day) }
                 .buttonStyle(.plain)
         }
     }

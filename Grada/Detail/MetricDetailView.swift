@@ -28,7 +28,7 @@ struct MetricDetailView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                CardView(kind: kind, snapshot: snapshot)
+                CardView(kind: kind, snapshot: snapshot, day: route.day)
                 if let recommendation = snapshot?.recommendation {
                     DetailSection(title: String(localized: "Recommendation")) {
                         VStack(alignment: .leading, spacing: 4) {

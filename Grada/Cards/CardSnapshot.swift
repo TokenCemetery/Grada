@@ -144,4 +144,25 @@ nonisolated struct VitalStatus: Equatable {
     let state: State
     /// Green, yellow or red for a measured vital; nil while calibrating or without data.
     var rating: DayRating?
+    /// The card that tapping the vital's tile opens.
+    var card: CardKind
+
+    init(name: String, state: State, rating: DayRating? = nil, card: CardKind) {
+        self.name = name
+        self.state = state
+        self.rating = rating
+        self.card = card
+    }
+
+    /// The card that shows a vital: HRV for nightly HRV, and Heart Rate, which charts resting heart rate, for RHR.
+    static func card(for metric: QuantityMetric) -> CardKind {
+        switch metric {
+        case .hrv: .hrvStatus
+        case .restingHeartRate: .heartRate
+        case .respiratoryRate: .respiratoryRate
+        case .oxygenSaturation: .oxygenSaturation
+        case .wristTemperature: .wristTemperature
+        default: .healthStatus
+        }
+    }
 }

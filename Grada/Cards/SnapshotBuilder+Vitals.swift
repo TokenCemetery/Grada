@@ -44,7 +44,7 @@ nonisolated extension SnapshotBuilder {
             } else {
                 state = .noData
             }
-            statuses.append(VitalStatus(name: name, state: state, rating: rating))
+            statuses.append(VitalStatus(name: name, state: state, rating: rating, card: VitalStatus.card(for: metric)))
         }
 
         let measured = statuses.filter { $0.state != .noData }

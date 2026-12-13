@@ -730,6 +730,14 @@ struct AfterMidnightTests {
         }
     }
 
+    /// Each vital's tile opens a card the user can add, not a retired one or Health Status itself (#256).
+    @Test func healthStatusTilesOpenTheirVitalsCards() async throws {
+        let snapshot = try await builder.snapshot(for: .healthStatus)
+        guard case .vitals(let vitals) = snapshot.detail else { Issue.record("\(snapshot.detail)"); return }
+        #expect(vitals.map(\.card) == [.hrvStatus, .heartRate, .respiratoryRate, .oxygenSaturation, .wristTemperature])
+        #expect(vitals.allSatisfy { CardKind.gallery.contains($0.card) })
+    }
+
     @Test func todaysNightWinsOnceRecorded() async throws {
         let snapshot = try await SnapshotBuilder(source: SampleDataSource()).snapshot(for: .sleepStages)
         #expect(snapshot.period == "Last night")
