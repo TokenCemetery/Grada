@@ -34,7 +34,7 @@ nonisolated enum SleepSchedule {
             : defaults.object(forKey: bedtimeMinutesKey) as? Int ?? defaultBedtimeMinutes
         // A bedtime before noon is after midnight, so on the next calendar day.
         let start = calendar.startOfDay(for: day)
-        let evening = minutes < 12 * 60 ? calendar.date(byAdding: .day, value: 1, to: start)! : start
+        let evening = minutes < 12 * 60 ? calendar.dayStart(byAdding: 1, to: start) : start
         return time(minutes, on: evening, calendar: calendar)
     }
 

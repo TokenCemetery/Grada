@@ -510,7 +510,7 @@ struct WeekdayLabels: View {
         let letters = calendar.veryShortStandaloneWeekdaySymbols
         let today = calendar.startOfDay(for: last)
         return (0..<count).reversed().map {
-            let day = calendar.date(byAdding: .day, value: -$0, to: today)!
+            let day = calendar.dayStart(byAdding: -$0, to: today)
             return letters[calendar.component(.weekday, from: day) - 1]
         }
     }

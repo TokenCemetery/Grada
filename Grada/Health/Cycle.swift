@@ -62,7 +62,7 @@ nonisolated enum Cycle {
         var starts: [Date] = []
         var lastBleeding: Date?
         for day in days.sorted(by: { $0.day < $1.day }) where day.flow.isBleeding {
-            let gap = lastBleeding.map { calendar.dateComponents([.day], from: $0, to: day.day).day! }
+            let gap = lastBleeding.map { calendar.days(from: $0, to: day.day) }
             if day.isCycleStart || gap.map({ $0 > gapDays }) ?? true {
                 starts.append(day.day)
             }
@@ -75,7 +75,7 @@ nonisolated enum Cycle {
     /// `maximumCycleDay` days.
     static func day(_ day: Date, starts: [Date], calendar: Calendar) -> Int? {
         guard let start = starts.last(where: { $0 <= day }) else { return nil }
-        let number = calendar.dateComponents([.day], from: start, to: day).day! + 1
+        let number = calendar.days(from: start, to: day) + 1
         return number <= maximumCycleDay ? number : nil
     }
 
@@ -88,7 +88,7 @@ nonisolated enum Cycle {
     static func day(on day: Date, source: HealthDataSource, calendar: Calendar) async -> Int? {
         guard await isShown(source: source) else { return nil }
         let today = calendar.startOfDay(for: .now)
-        let back = (calendar.dateComponents([.day], from: day, to: today).day ?? 0) + lookbackDays
+        let back = calendar.days(from: day, to: today) + lookbackDays
         guard let flow = try? await source.menstrualFlow(days: back + 1) else { return nil }
         return Cycle.day(day, starts: starts(flow.filter { $0.day <= day }, calendar: calendar), calendar: calendar)
     }
@@ -151,7 +151,7 @@ nonisolated extension Cycle {
     /// `maximumCycleDay` days probably hides an unlogged period, so it's left out.
     static func lengths(_ starts: [Date], calendar: Calendar) -> [Int] {
         zip(starts, starts.dropFirst())
-            .map { calendar.dateComponents([.day], from: $0, to: $1).day! }
+            .map { calendar.days(from: $0, to: $1) }
             .filter { $0 <= maximumCycleDay }
     }
 
@@ -170,8 +170,8 @@ nonisolated extension Cycle {
         guard lengths.count >= minimumCycles, let last = starts.last else { return nil }
         let mean = lengths.reduce(0, +) / Double(lengths.count)
         let sd = (lengths.map { ($0 - mean) * ($0 - mean) }.reduce(0, +) / Double(lengths.count - 1)).squareRoot()
-        let earliest = calendar.date(byAdding: .day, value: Int((mean - sd).rounded()), to: last)!
-        let latest = calendar.date(byAdding: .day, value: Int((mean + sd).rounded()), to: last)!
+        let earliest = calendar.dayStart(byAdding: Int((mean - sd).rounded()), to: last)
+        let latest = calendar.dayStart(byAdding: Int((mean + sd).rounded()), to: last)
         return latest >= today ? Prediction(earliest: earliest, latest: latest) : nil
     }
 
@@ -214,7 +214,7 @@ nonisolated extension Cycle {
         for end in span...nights.count {
             let window = nights[(end - span)..<end]
             let first = window.first!.day, last = window.last!.day
-            guard calendar.dateComponents([.day], from: first, to: last).day == span - 1 else { continue }
+            guard calendar.days(from: first, to: last) == span - 1 else { continue }
             let low = window.prefix(lowNights).map(\.value).max()!
             if window.suffix(highNights).allSatisfy({ $0.value > low }), window.last!.value >= low + riseMargin {
                 return window[window.startIndex + lowNights - 1].day
@@ -237,7 +237,7 @@ nonisolated extension Cycle {
         let cycles = Set(basal.map { cycle(of: $0.day) } + tests.map { cycle(of: $0.day) } + wrist.map { cycle(of: $0.day) })
         return cycles.sorted().compactMap { index in
             if let test = tests.first(where: { cycle(of: $0.day) == index }) {
-                let days = (1...2).map { calendar.date(byAdding: .day, value: $0, to: test.day)! }
+                let days = (1...2).map { calendar.dayStart(byAdding: $0, to: test.day) }
                 return Ovulation(days: days, evidence: .lhTest, origin: test.origin)
             }
             let ofCycle = basal.filter { cycle(of: $0.day) == index }

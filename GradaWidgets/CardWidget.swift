@@ -72,7 +72,7 @@ struct CardProvider: AppIntentTimelineProvider {
     /// The app reloads the timeline after each import; the midnight entry clears values that said "Today".
     func timeline(for configuration: SelectCardIntent, in context: Context) async -> Timeline<CardEntry> {
         let now = Date.now
-        let midnight = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: now))!
+        let midnight = Calendar.current.dayStart(byAdding: 1, to: now)
         return Timeline(entries: [entry(configuration, on: now), entry(configuration, on: midnight)], policy: .never)
     }
 

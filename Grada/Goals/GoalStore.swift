@@ -69,7 +69,7 @@ struct GoalStore {
     /// The last 7 days per metric, for "From your last 7 days". Nil with less than a week of history.
     func lastWeek() async throws -> [GoalMetric: [Double?]]? {
         guard let earliest = try await source.earliestDay(),
-              calendar.startOfDay(for: earliest) <= calendar.date(byAdding: .day, value: -7, to: today)!
+              calendar.startOfDay(for: earliest) <= calendar.dayStart(byAdding: -7, to: today)
         else { return nil }
         // The 7 full days before today, so a day that has just started doesn't drag the median down.
         let values = try await dailyValues(days: 8)

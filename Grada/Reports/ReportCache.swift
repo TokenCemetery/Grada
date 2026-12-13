@@ -31,7 +31,7 @@ final class ReportCache {
 
         let state = Self.signposter.beginInterval("Report", "\(kind == .morning ? "morning" : "evening") \(day)")
         defer { Self.signposter.endInterval("Report", state) }
-        let daysAgo = calendar.dateComponents([.day], from: day, to: inputs.today).day ?? 0
+        let daysAgo = calendar.days(from: day, to: inputs.today)
         let stored = await loadedSource(days: daysAgo + HomeModel.cardDays, base: source)
         var builder = SnapshotBuilder.forDay(day, source: stored, calendar: calendar)
         builder.goals = inputs.goals

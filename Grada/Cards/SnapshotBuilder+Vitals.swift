@@ -272,7 +272,7 @@ nonisolated extension SnapshotBuilder {
         let category = BloodPressure.Category(systolic: latest.systolic, diastolic: latest.diastolic)
         let average = BloodPressure.reading(systolic: readings.map(\.systolic).reduce(0, +) / Double(readings.count),
                                             diastolic: readings.map(\.diastolic).reduce(0, +) / Double(readings.count))
-        let isFresh = calendar.dateComponents([.day], from: latest.day, to: calendar.startOfDay(for: now)).day! <= BloodPressure.freshDays
+        let isFresh = calendar.days(from: latest.day, to: now) <= BloodPressure.freshDays
         return CardSnapshot(
             period: dayLabel(latest.day),
             value: BloodPressure.reading(systolic: latest.systolic, diastolic: latest.diastolic),

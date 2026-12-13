@@ -14,8 +14,8 @@ actor HealthStoreWriter {
         let start = batch.days.start, end = batch.days.end
         // A day stored in another time zone starts at a different instant, so look a day either side and match
         // rows by `dayKey`; otherwise an edge day after travel gets a second row (#118).
-        let fetchStart = calendar.date(byAdding: .day, value: -1, to: start)!
-        let fetchEnd = calendar.date(byAdding: .day, value: 1, to: end)!
+        let fetchStart = calendar.dayStart(byAdding: -1, to: start)
+        let fetchEnd = calendar.dayStart(byAdding: 1, to: end)
 
         var summaries: [String: DaySummary] = [:]
         let summaryDescriptor = FetchDescriptor<DaySummary>(
@@ -58,7 +58,7 @@ actor HealthStoreWriter {
                 summary.origins = merging ? summary.origins.merging(origins) { Array(Set($0 + $1)).sorted() } : origins
                 summary.updatedAt = .now
             }
-            day = calendar.date(byAdding: .day, value: 1, to: day)!
+            day = calendar.dayStart(byAdding: 1, to: day)
         }
 
         let fetched = Dictionary(batch.workouts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

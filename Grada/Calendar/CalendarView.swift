@@ -265,7 +265,7 @@ private struct MonthView: View {
 
     private var days: [Date] {
         let range = calendar.range(of: .day, in: .month, for: month)!
-        return range.map { calendar.date(byAdding: .day, value: $0 - 1, to: month)! }
+        return range.map { calendar.dayStart(byAdding: $0 - 1, to: month) }
     }
 
     /// Empty cells before the 1st, so it lands under its weekday.

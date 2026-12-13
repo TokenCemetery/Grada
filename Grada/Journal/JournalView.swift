@@ -126,7 +126,7 @@ struct JournalView: View {
             // Posted at midnight, or on wake if the phone slept through it. Left on the day that was today, the view
             // would log the new day's tags on yesterday (#160).
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-                if day == calendar.date(byAdding: .day, value: -1, to: today) { day = today }
+                if day == calendar.dayStart(byAdding: -1, to: today) { day = today }
             }
         }
     }
@@ -155,7 +155,8 @@ struct JournalView: View {
                 }
             }
         }
-        guard !Task.isCancelled, let previous = calendar.date(byAdding: .day, value: -1, to: day) else { return }
+        guard !Task.isCancelled else { return }
+        let previous = calendar.dayStart(byAdding: -1, to: day)
         for kind in [DailyReport.Kind.morning, .evening] {
             _ = await reportCache.report(kind, day: previous, inputs: inputs, source: healthSource, calendar: calendar)
         }
@@ -175,7 +176,7 @@ struct JournalView: View {
     }
 
     private var alcoholDayBefore: Bool {
-        let key = DayKey.make(calendar.date(byAdding: .day, value: -1, to: day)!, calendar: calendar)
+        let key = DayKey.make(calendar.dayStart(byAdding: -1, to: day), calendar: calendar)
         return allEntries.contains { $0.dayKey == key && $0.tag == .alcohol }
     }
 
@@ -316,7 +317,7 @@ private struct DayPicker: View {
     }
 
     private func move(_ days: Int) {
-        day = min(calendar.date(byAdding: .day, value: days, to: day)!, today)
+        day = min(calendar.dayStart(byAdding: days, to: day), today)
     }
 }
 

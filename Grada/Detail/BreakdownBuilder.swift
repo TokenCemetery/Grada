@@ -44,7 +44,7 @@ enum Breakdown {
             return readings.isEmpty ? nil : .bloodPressure(readings.reversed())
         case .vital:
             guard kind == .heartRate else { return nil }
-            let interval = DateInterval(start: day, end: min(.now, calendar.date(byAdding: .day, value: 1, to: day)!))
+            let interval = DateInterval(start: day, end: min(.now, calendar.dayStart(byAdding: 1, to: day)))
             let values = try await source.heartRate(in: interval)
             return values.isEmpty ? nil : .heartRate(values)
         case .sleep:
@@ -52,7 +52,7 @@ enum Breakdown {
             builder.goals = goals
             // The card's night: the shown day's, or yesterday's until it arrives.
             let nights = try await source.sleepNights(days: 2)
-            let yesterday = calendar.date(byAdding: .day, value: -1, to: day)!
+            let yesterday = calendar.dayStart(byAdding: -1, to: day)
             let shown: (night: SleepNight, title: String, index: Int)
             if let night = nights.last(where: { $0.wakeDay == day && $0.asleep > 0 }) {
                 shown = (night, builder.lastNightLabel, 1)

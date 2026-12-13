@@ -34,7 +34,7 @@ nonisolated enum SourceMerge {
     /// most first; ties by name so the order is stable. Using the same app every day keeps baselines from
     /// jumping between devices that measure differently, as HRV does.
     static func rankByCoverage(_ values: [String: [DayValue]], endingBefore end: Date, calendar: Calendar) -> [String] {
-        let start = calendar.date(byAdding: .day, value: -coverageDays, to: end)!
+        let start = calendar.dayStart(byAdding: -coverageDays, to: end)
         let counts = values.mapValues { days in days.filter { $0.value != nil && $0.day >= start && $0.day < end }.count }
         return counts.keys.sorted { (counts[$0]!, $1) > (counts[$1]!, $0) }
     }

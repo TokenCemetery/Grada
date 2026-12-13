@@ -55,7 +55,7 @@ nonisolated struct JournalSuggestion: Equatable {
     static func nap(_ periods: [SleepPeriod], day: Date, calendar: Calendar) -> JournalSuggestion? {
         let main = Dictionary(grouping: periods) { SleepNight.wakeDay(forEnd: $0.end, calendar: calendar) }
             .values.flatMap { SleepNight.mainSleep($0, start: \.start, end: \.end) }
-        let dayEnd = calendar.date(byAdding: .day, value: 1, to: day)!
+        let dayEnd = calendar.dayStart(byAdding: 1, to: day)
         let naps = periods.filter { $0.stage != .awake && $0.start >= day && $0.start < dayEnd && !main.contains($0) }
         let asleep = naps.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) }
         guard asleep >= 10 * 60, let amount = JournalTag.nap.amount else { return nil }
@@ -112,7 +112,7 @@ nonisolated struct JournalSuggestion: Equatable {
             vitals.append(Vital(kind: kind, value: series.last?.value, history: series.dropLast().compactMap(\.value)))
         }
         let periods = try await source.sleepPeriods(in: DateInterval(start: day.addingTimeInterval(-12 * 3600),
-                                                                     end: calendar.date(byAdding: .day, value: 2, to: day)!))
+                                                                     end: calendar.dayStart(byAdding: 2, to: day)))
         let suggestions = [
             illness(vitals, alcoholDayBefore: alcoholDayBefore),
             nap(periods, day: day, calendar: calendar),

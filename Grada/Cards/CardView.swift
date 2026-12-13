@@ -382,7 +382,7 @@ private struct DaysGrid: View {
     var body: some View {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
-        let first = calendar.date(byAdding: .day, value: -(days.count - 1), to: today)!
+        let first = calendar.dayStart(byAdding: -(days.count - 1), to: today)
         let leadingBlanks = (calendar.component(.weekday, from: first) - calendar.firstWeekday + 7) % 7
         let cells: [WorkoutDay?] = Array(repeating: nil, count: leadingBlanks) + days.map { $0 }
         let letters = calendar.veryShortStandaloneWeekdaySymbols

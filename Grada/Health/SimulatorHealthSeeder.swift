@@ -28,7 +28,7 @@ final class SimulatorHealthSeeder {
         var pending: [HKObject] = []
 
         for offset in (0..<days).reversed() {
-            let day = calendar.date(byAdding: .day, value: -offset, to: today)!
+            let day = calendar.dayStart(byAdding: -offset, to: today)
             var random = SeededRandom(seed: UInt64(day.timeIntervalSince1970))
             pending += dailySamples(day: day, random: &random)
             pending += sleepSamples(wakeDay: day, random: &random)

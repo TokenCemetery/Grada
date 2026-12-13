@@ -96,7 +96,7 @@ nonisolated struct MonthSummary: Equatable {
         let month = calendar.dateInterval(of: .month, for: day)!
         let previous = calendar.dateInterval(of: .month, for: month.start.addingTimeInterval(-1))!
         let today = calendar.startOfDay(for: now)
-        let days = (calendar.dateComponents([.day], from: previous.start, to: today).day ?? 0) + 1
+        let days = calendar.days(from: previous.start, to: today) + 1
         guard days > 0 else { return MonthSummary(month: month.start, rows: []) }
 
         let withData = { (values: [DayValue]) in values.compactMap { day in day.value.map { (day.day, $0) } } }

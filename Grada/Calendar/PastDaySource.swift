@@ -101,9 +101,9 @@ nonisolated extension PastDaySource {
     /// `base` as it looked at the end of `day`; `base` itself for today.
     static func asOf(_ day: Date, base: HealthDataSource, calendar: Calendar) -> HealthDataSource {
         let start = calendar.startOfDay(for: day)
-        let daysAgo = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: .now)).day ?? 0
+        let daysAgo = calendar.days(from: start, to: .now)
         guard daysAgo > 0 else { return base }
-        return PastDaySource(base: base, daysAgo: daysAgo, dayEnd: calendar.date(byAdding: .day, value: 1, to: start)!)
+        return PastDaySource(base: base, daysAgo: daysAgo, dayEnd: calendar.dayStart(byAdding: 1, to: start))
     }
 }
 
@@ -113,7 +113,7 @@ nonisolated extension SnapshotBuilder {
         var builder = SnapshotBuilder(source: PastDaySource.asOf(day, base: source, calendar: calendar))
         builder.calendar = calendar
         if !calendar.isDateInToday(day) {
-            let dayEnd = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: day))!
+            let dayEnd = calendar.dayStart(byAdding: 1, to: day)
             builder.now = dayEnd.addingTimeInterval(-1)
         }
         return builder

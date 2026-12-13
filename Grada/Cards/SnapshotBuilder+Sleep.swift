@@ -91,7 +91,7 @@ nonisolated extension SnapshotBuilder {
             guard let start = night.bedtime, let end = night.wakeTime, let slept = asleep[night.wakeDay], slept > 0 else { return nil }
             return Bedtime.Night(wakeDay: night.wakeDay, start: start, end: end)
         }
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))!
+        let tomorrow = calendar.dayStart(byAdding: 1, to: now)
         let payback = debt > 0 ? SleepNeed.payback(debt: debt, need: need, age: try await source.age()) : 0
         return Bedtime.plan(nights: nights, need: need, payback: payback, debt: debt, wakeDay: wakeDay ?? tomorrow,
                             calendar: calendar)
@@ -123,7 +123,7 @@ nonisolated extension SnapshotBuilder {
     /// Today's week ends now. `hasData` is false without any sleep record in that week.
     func sleepRegularity(_ count: Int) async throws -> [(day: Date, hasData: Bool, index: Double?)] {
         let days = lastDays(count)
-        let noon = { (day: Date) in self.calendar.date(byAdding: .hour, value: 12, to: day)! }
+        let noon = { (day: Date) in self.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)! }
         let first = calendar.date(byAdding: .day, value: -SleepConsistency.days, to: noon(days[0]))!
         let sleep = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))
         return days.map { day in
@@ -163,7 +163,7 @@ nonisolated extension SnapshotBuilder {
 
     private func computeSleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
         let days = lastDays(count)
-        let first = calendar.date(byAdding: .day, value: -1, to: days[0])!
+        let first = calendar.dayStart(byAdding: -1, to: days[0])
         let periods = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))
         let byNight = Dictionary(grouping: periods) { SleepNight.wakeDay(forEnd: $0.end, calendar: calendar) }
             .mapValues { SleepNight.mainSleep($0, start: \.start, end: \.end) }

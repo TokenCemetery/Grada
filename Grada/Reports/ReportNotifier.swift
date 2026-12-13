@@ -61,7 +61,7 @@ final class ReportNotifier {
         let calendar = Calendar.current
         let now = Date.now
         let today = calendar.startOfDay(for: now)
-        let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+        let tomorrow = calendar.dayStart(byAdding: 1, to: today)
         do {
             var builder = SnapshotBuilder(source: source)
             builder.goals = try GoalHistory(context: context)

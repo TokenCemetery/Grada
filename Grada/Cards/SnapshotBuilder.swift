@@ -62,8 +62,7 @@ nonisolated struct SnapshotBuilder {
 
     /// Start of each of the last `count` days, oldest first, ending today.
     func lastDays(_ count: Int) -> [Date] {
-        let today = calendar.startOfDay(for: now)
-        return (0..<count).reversed().map { calendar.date(byAdding: .day, value: -$0, to: today)! }
+        calendar.dayStarts(count, endingOn: now)
     }
 
     /// False when building a past day's cards for the calendar, where "Today" would be wrong.

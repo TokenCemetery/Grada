@@ -109,18 +109,18 @@ final class GarminSource: HealthSource {
         var end = calendar.startOfDay(for: .now)
         var earliest: Date?
         for _ in 0..<Self.maxHistoryYears {
-            let start = calendar.date(byAdding: .day, value: -(Self.dailyChunk - 1), to: end)!
+            let start = calendar.dayStart(byAdding: -(Self.dailyChunk - 1), to: end)
             let days = try await call("Daily summaries") { try await dailies(from: start, to: end) }
             guard let first = days.filter(\.hasData).compactMap({ GarminData.parseDay($0.calendarDate, calendar: calendar) }).min() else { break }
             earliest = first
-            end = calendar.date(byAdding: .day, value: -1, to: start)!
+            end = calendar.dayStart(byAdding: -1, to: start)
         }
         return earliest
     }
 
     func batch(for days: DateInterval) async throws -> HealthBatch {
         let first = days.start
-        let last = calendar.date(byAdding: .day, value: -1, to: days.end)!
+        let last = calendar.dayStart(byAdding: -1, to: days.end)
         var dailies: [GarminData.Daily] = [], sleep: [GarminData.Sleep] = [], hrv: [GarminData.HRV] = []
         for (start, end) in chunks(from: first, to: last, days: Self.dailyChunk) {
             dailies += try await call("Daily summaries") { try await self.dailies(from: start, to: end) }
@@ -146,7 +146,7 @@ final class GarminSource: HealthSource {
         var day = calendar.startOfDay(for: interval.start)
         while day < interval.end, day <= .now {
             days.append(heartRate(on: day))
-            day = calendar.date(byAdding: .day, value: 1, to: day)!
+            day = calendar.dayStart(byAdding: 1, to: day)
         }
         var values: [TimedValue] = []
         for day in days { values += await day.value ?? [] }
@@ -179,16 +179,16 @@ final class GarminSource: HealthSource {
         // A night that overlaps the interval ends on its first day through the day after its last.
         var days: [Date] = []
         var day = calendar.startOfDay(for: interval.start)
-        let last = min(calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: interval.end))!, calendar.startOfDay(for: now))
+        let last = min(calendar.dayStart(byAdding: 1, to: calendar.startOfDay(for: interval.end)), calendar.startOfDay(for: now))
         while day <= last {
             days.append(day)
-            day = calendar.date(byAdding: .day, value: 1, to: day)!
+            day = calendar.dayStart(byAdding: 1, to: day)
         }
         let stale = days.filter { day in sleepDays[day].map { !isCurrent($0, day: day, now: now) } ?? true }
         // Only runs of consecutive stale days are requested, so a failed request can't replace a day still current.
         var runs: [[Date]] = []
         for day in stale {
-            if let previous = runs.last?.last, calendar.date(byAdding: .day, value: 1, to: previous) == day {
+            if let previous = runs.last?.last, calendar.dayStart(byAdding: 1, to: previous) == day {
                 runs[runs.count - 1].append(day)
             } else {
                 runs.append([day])
@@ -221,7 +221,7 @@ final class GarminSource: HealthSource {
     /// after `refreshInterval`, and after a failure after `failureRetry`.
     private func isCurrent<Value>(_ cached: CachedDay<Value>, day: Date, now: Date) -> Bool {
         let age = now.timeIntervalSince(cached.fetched)
-        let final = cached.fetched >= calendar.date(byAdding: .day, value: 2, to: day)!
+        let final = cached.fetched >= calendar.dayStart(byAdding: 2, to: day)
         return cached.failed ? age < Self.failureRetry : final || age < refreshInterval
     }
 
@@ -296,9 +296,9 @@ final class GarminSource: HealthSource {
         var chunks: [(Date, Date)] = []
         var start = first
         while start <= last {
-            let end = min(last, calendar.date(byAdding: .day, value: days - 1, to: start)!)
+            let end = min(last, calendar.dayStart(byAdding: days - 1, to: start))
             chunks.append((start, end))
-            start = calendar.date(byAdding: .day, value: 1, to: end)!
+            start = calendar.dayStart(byAdding: 1, to: end)
         }
         return chunks
     }

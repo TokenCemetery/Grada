@@ -191,7 +191,7 @@ final class HealthKitReader: HealthSource {
     /// Daily averages of a reading (the day's last one for body measurements), from the app with the most days of it
     /// lately; other apps fill only the days it missed. Averaging apps together would blend devices that measure differently.
     private func readings(_ metric: QuantityMetric, in days: DateInterval) async throws -> ([DayValue], [Date: [String]]) {
-        let start = min(days.start, calendar.date(byAdding: .day, value: -SourceMerge.coverageDays, to: days.end)!)
+        let start = min(days.start, calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: days.end))
         var (bySource, names) = try await readingsBySource(metric, from: start, to: days.end)
         if let partner = metric.bloodPressurePartner {
             // A day's systolic and diastolic come from the same app: keep each app's days that have both, so both
@@ -203,7 +203,7 @@ final class HealthKitReader: HealthSource {
             }
         }
         let order = SourceMerge.rankByCoverage(bySource, endingBefore: days.end, calendar: calendar)
-        let dayStarts = dayStarts(in: days)
+        let dayStarts = calendar.dayStarts(in: days)
         let daysBySource = bySource.mapValues { Set($0.map(\.day)) }
         let origins = dayStarts.reduce(into: [Date: [String]]()) { origins, day in
             if let id = order.first(where: { daysBySource[$0]!.contains(day) }) { origins[day] = [names[id]!] }
@@ -270,7 +270,7 @@ final class HealthKitReader: HealthSource {
             sortDescriptors: []
         )
         let samples = try await descriptor.result(for: store)
-        let dayStarts = self.dayStarts(in: days)
+        let dayStarts = calendar.dayStarts(in: days)
         guard !samples.isEmpty else { return (dayStarts.map { DayValue(day: $0, value: nil) }, [:]) }
         let byDay = Dictionary(grouping: samples) { calendar.startOfDay(for: $0.startDate) }
         let counts = byDay.mapValues { samples in
@@ -342,7 +342,7 @@ final class HealthKitReader: HealthSource {
         let window = DateInterval(start: calendar.date(byAdding: .hour, value: -12, to: days.start)!, end: days.end)
         let sleep = try await sleepPeriods(in: window)
         guard !sleep.isEmpty else { return ([], [:]) }
-        let coverageStart = min(window.start, calendar.date(byAdding: .day, value: -SourceMerge.coverageDays, to: days.end)!)
+        let coverageStart = min(window.start, calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: days.end))
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(
                 type: HKQuantityType(.heartRateVariabilitySDNN),
@@ -709,16 +709,6 @@ final class HealthKitReader: HealthSource {
             limit: 1
         )
         return try await descriptor.result(for: store).first?.startDate
-    }
-
-    private func dayStarts(in days: DateInterval) -> [Date] {
-        var result: [Date] = []
-        var day = days.start
-        while day < days.end {
-            result.append(day)
-            day = calendar.date(byAdding: .day, value: 1, to: day)!
-        }
-        return result
     }
 
     /// Several apps and watches can record the same night. Using one source avoids double counting:

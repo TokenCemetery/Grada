@@ -227,17 +227,12 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// Each day from the first source with heart rate that day, as daily values are; later sources are asked only
     /// for the span of days still empty (#97).
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
-        var missing: [Date] = []
-        var day = calendar.startOfDay(for: interval.start)
-        while day < interval.end {
-            missing.append(day)
-            day = calendar.date(byAdding: .day, value: 1, to: day)!
-        }
+        var missing = calendar.dayStarts(in: interval)
         var values: [TimedValue] = []
         for source in sources {
             guard let first = missing.first, let last = missing.last else { break }
             let span = DateInterval(start: max(first, interval.start),
-                                    end: min(calendar.date(byAdding: .day, value: 1, to: last)!, interval.end))
+                                    end: min(calendar.dayStart(byAdding: 1, to: last), interval.end))
             let byDay = Dictionary(grouping: try await source.heartRate(in: span)) { calendar.startOfDay(for: $0.date) }
             for day in missing where byDay[day] != nil { values += byDay[day]! }
             missing.removeAll { byDay[$0] != nil }
@@ -248,7 +243,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// From the first source with any record of it that day; read live, since only journal suggestions use it.
     func time(in activity: TimedActivity, on day: Date) async throws -> TimeInterval? {
         let start = calendar.startOfDay(for: day)
-        let interval = DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start)!)
+        let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start))
         for source in sources {
             if let time = try await source.time(in: activity, during: interval) { return time }
         }
@@ -258,7 +253,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// From the first source with any record of it that day; read live, since only journal suggestions use it.
     func intake(_ intake: Intake, on day: Date) async throws -> Double? {
         let start = calendar.startOfDay(for: day)
-        let interval = DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start)!)
+        let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start))
         for source in sources {
             if let amount = try await source.intake(intake, during: interval) { return amount }
         }
@@ -268,7 +263,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// From the first source with any record of it, read live and never stored: cycle data stays in Apple Health (#137).
     func menstrualFlow(days: Int) async throws -> [FlowDay] {
         let start = lastDays(days).first!
-        let interval = DateInterval(start: start, end: calendar.date(byAdding: .day, value: days, to: start)!)
+        let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: days, to: start))
         for source in sources {
             if let flow = try await source.menstrualFlow(during: interval) { return flow }
         }
@@ -278,7 +273,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// Like `menstrualFlow(days:)`: from the first source with any, read live and never stored (#138).
     func cycleSigns(days: Int) async throws -> [CycleSign] {
         let start = lastDays(days).first!
-        let interval = DateInterval(start: start, end: calendar.date(byAdding: .day, value: days, to: start)!)
+        let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: days, to: start))
         for source in sources {
             if let signs = try await source.cycleSigns(during: interval) { return signs }
         }
@@ -457,7 +452,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] {
         let start = calendar.startOfDay(for: day)
-        let interval = DateInterval(start: start, end: calendar.date(byAdding: .day, value: 1, to: start)!)
+        let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start))
         for source in sources {
             let values = try await source.hourly(metric, in: interval)
             if !values.isEmpty { return values }
@@ -494,7 +489,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     private func rows(since start: Date) throws -> [String: [StoredDay]] {
         // A day stored in a time zone further east starts before `start` as an instant (#118).
-        let from = calendar.date(byAdding: .day, value: -1, to: start)!
+        let from = calendar.dayStart(byAdding: -1, to: start)
         let fetched = try ModelContext(container).fetch(FetchDescriptor<DaySummary>(predicate: #Predicate { $0.day >= from })).map(StoredDay.init)
         let rank = rank(Set(fetched.map(\.source)))
         var seen = Set<[String]>()
@@ -510,7 +505,6 @@ nonisolated struct StoredHealthData: HealthDataSource {
     }
 
     private func lastDays(_ count: Int) -> [Date] {
-        let today = calendar.startOfDay(for: .now)
-        return (0..<count).reversed().map { calendar.date(byAdding: .day, value: -$0, to: today)! }
+        calendar.dayStarts(count, endingOn: .now)
     }
 }

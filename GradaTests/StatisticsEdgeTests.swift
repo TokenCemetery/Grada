@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 @testable import Grada
 
@@ -826,7 +827,8 @@ struct MonthSummaryEdgeTests {
 
 // MARK: - Days stepped across a midnight daylight-saving change
 
-/// Same defect as #254 outside the journal: a goal's week judged from a week start that begins at 01:00.
+/// Same defect as #254 outside the journal (#255): day lists, day loops, stored heart rate by day and goal weeks that
+/// step from a day start that is 01:00.
 struct MidnightDaylightSavingTests {
     /// A week of steps above the goal, ending the day before Santiago's change, raises the goal from the next week
     /// start. The calendar's week starts on the day the change starts (forward) or ends (back).
@@ -843,4 +845,114 @@ struct MidnightDaylightSavingTests {
         let adjustments = Goals.adjustments(.steps, history: history, daily: daily, today: boundaryNoon, calendar: calendar)
         #expect(adjustments == [GoalEntry(metric: .steps, value: 8_500, effectiveFrom: boundary, reason: .automatic)])
     }
+
+    /// Lists of the last days, as the cards, stored data and trends build them, opened at the start, at noon and at
+    /// the end of Santiago's change day and the 3 days after: each entry is its day's start, ending on the open day.
+    @Test(arguments: [true, false])
+    func lastDaysStartEachDayAroundAMidnightChange(forward: Bool) throws {
+        let calendar = gregorian("America/Santiago")
+        let changeDayNoon = try midnightChangeDayNoon(calendar, forward: forward)
+        for daysAfter in 0...3 {
+            let noon = changeDayNoon.addingTimeInterval(Double(daysAfter) * 86_400)
+            let expected = (0..<10).reversed().map { dayStartFromNoon(-$0, noon, calendar) }
+            for now in [calendar.startOfDay(for: noon), noon, dayStartFromNoon(1, noon, calendar).addingTimeInterval(-1)] {
+                #expect(calendar.dayStarts(10, endingOn: now) == expected, "\(daysAfter) days after, at \(now)")
+                var builder = SnapshotBuilder(source: SampleDataSource())
+                builder.calendar = calendar
+                builder.now = now
+                #expect(builder.lastDays(10) == expected, "\(daysAfter) days after, at \(now)")
+            }
+        }
+    }
+
+    /// A past day's cards and trends end at the start of the next day: Santiago's forward change day runs 23 hours,
+    /// its change back 25. Its distance from today counts every day, though from 01:00 each later midnight is less
+    /// than whole days away, so the past day's series end on it rather than the day after.
+    @Test(arguments: [true, false])
+    func pastChangeDayEndsAtTheNextDayStart(forward: Bool) throws {
+        let calendar = gregorian("America/Santiago")
+        let changeDayNoon = try midnightChangeDayNoon(calendar, forward: forward)
+        let start = calendar.startOfDay(for: changeDayNoon), end = dayStartFromNoon(1, changeDayNoon, calendar)
+        #expect(end.timeIntervalSince(start) == (forward ? 23 : 25) * 3_600)
+        for offset in -3...3 {
+            #expect(calendar.days(from: start, to: dayStartFromNoon(offset, changeDayNoon, calendar)) == offset, "\(offset) days on")
+            #expect(calendar.days(from: dayStartFromNoon(offset, changeDayNoon, calendar), to: start) == -offset, "\(offset) days on")
+        }
+        let todayNoon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: .now)!
+        let daysAgo = Int((todayNoon.timeIntervalSince(changeDayNoon) / 86_400).rounded())
+        let past = try #require(PastDaySource.asOf(changeDayNoon, base: SampleDataSource(), calendar: calendar) as? PastDaySource)
+        #expect(past.daysAgo == daysAgo)
+        #expect(past.dayEnd == end)
+        #expect(SnapshotBuilder.forDay(changeDayNoon, source: SampleDataSource(), calendar: calendar).now == end.addingTimeInterval(-1))
+    }
+
+    /// Heart rate by day across the change: the first source has the 2 days before it, the second every day. Each
+    /// later day still comes from the second source instead of being dropped.
+    @Test(arguments: [true, false])
+    func storedHeartRateKeepsEachDayAroundAMidnightChange(forward: Bool) async throws {
+        let calendar = gregorian("America/Santiago")
+        let changeDayNoon = try midnightChangeDayNoon(calendar, forward: forward)
+        let days = (-2...2).map { dayStartFromNoon($0, changeDayNoon, calendar) }
+        let interval = DateInterval(start: days[0], end: dayStartFromNoon(3, changeDayNoon, calendar))
+        #expect(calendar.dayStarts(in: interval) == days)
+
+        let first = HeartRateSource(id: "first"), second = HeartRateSource(id: "second")
+        first.values = days.prefix(2).map { TimedValue(date: $0.addingTimeInterval(10 * 3_600), value: 1) }
+        second.values = days.map { TimedValue(date: $0.addingTimeInterval(10 * 3_600), value: 2) }
+        let container = try ModelContainer(for: HomeCard.self, DaySummary.self, WorkoutRecord.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        var stored = StoredHealthData(container: container, sources: [first, second])
+        stored.calendar = calendar
+        let values = try await stored.heartRate(in: interval)
+        #expect(values.map(\.value) == [1, 1, 2, 2, 2])
+        #expect(values.map { calendar.startOfDay(for: $0.date) } == days)
+    }
+
+    /// Goals adjust on week starts. Set from the day before the week the change starts (forward) or ends (back)
+    /// through 3 days after, a goal next adjusts on the first week start a full week on; with every day far above
+    /// the goal, it rises on each week start before and after the change, whichever of the next 4 days it's opened.
+    @Test(arguments: [true, false])
+    func goalAdjustmentsStayOnWeekStartsAroundAMidnightChange(forward: Bool) throws {
+        var calendar = gregorian("America/Santiago")
+        let change = try midnightChange(calendar, forward: forward)
+        let boundary = calendar.startOfDay(for: change.addingTimeInterval(3_600))
+        calendar.firstWeekday = calendar.component(.weekday, from: boundary)
+        let boundaryNoon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: boundary)!
+        let day = { (offset: Int) in dayStartFromNoon(offset, boundaryNoon, calendar) }
+        for offset in -1...3 {
+            #expect(Goals.adjustmentDate(after: day(offset), calendar: calendar) == day(offset <= 0 ? 7 : 14), "set \(offset) days on")
+        }
+
+        let history = GoalHistory([GoalEntry(metric: .steps, value: 8_000, effectiveFrom: day(-14), reason: .preset)], calendar: calendar)
+        let daily = Dictionary(uniqueKeysWithValues: (-21...17).map { (day($0), 50_000.0) })
+        for daysAfter in 0...3 {
+            let adjustments = Goals.adjustments(.steps, history: history, daily: daily, today: day(14 + daysAfter), calendar: calendar)
+            #expect(adjustments.map(\.effectiveFrom) == [-7, 0, 7, 14].map(day), "opened \(daysAfter) days after")
+        }
+    }
+}
+
+/// Start of the day `offset` days from `noon`'s, found by elapsed time rather than calendar steps: noon plus whole
+/// days of seconds stays within an hour of noon whatever the clock changes in between.
+private func dayStartFromNoon(_ offset: Int, _ noon: Date, _ calendar: Calendar) -> Date {
+    calendar.startOfDay(for: noon.addingTimeInterval(Double(offset) * 86_400))
+}
+
+/// A live source with fixed heart rate, to see which source each day's heart rate comes from.
+private final class HeartRateSource: HealthSource {
+    let id: String
+    var values: [TimedValue] = []
+    init(id: String) { self.id = id }
+    var name: String { id }
+    var isAvailable: Bool { true }
+    func requestAuthorization() async throws {}
+    func earliestSampleDate() async throws -> Date? { nil }
+    func batch(for days: DateInterval) async throws -> HealthBatch { HealthBatch(days: days) }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { values.filter { interval.contains($0.date) } }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
+    func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
+    func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
+    func highestHeartRate(days: Int) async throws -> Double? { nil }
+    func age() -> Int? { nil }
+    func biologicalSex() -> BiologicalSex? { nil }
 }

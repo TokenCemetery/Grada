@@ -124,10 +124,10 @@ final class HealthImporter {
     private func importHistory(of source: any HealthSource, progress: (Double) -> Void) async {
         do {
             let today = calendar.startOfDay(for: .now)
-            let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+            let tomorrow = calendar.dayStart(byAdding: 1, to: today)
             // The recent days are left to `importRecent`: a year-long read can take minutes, and saving it would
             // overwrite anything newer a refresh saved for those days meanwhile.
-            let recentStart = calendar.date(byAdding: .day, value: -(Self.recentDays - 1), to: today)!
+            let recentStart = calendar.dayStart(byAdding: -(Self.recentDays - 1), to: today)
             // Nothing readable also means access was denied or not yet granted, so it's asked again next launch rather
             // than marked done; otherwise allowing access later in Settings would never bring in the history.
             guard let earliestSample = try await source.earliestSampleDate() else { return }
@@ -202,9 +202,9 @@ final class HealthImporter {
     private func importRecentDays() async {
         await authorize()
         let today = calendar.startOfDay(for: .now)
-        let recentStart = calendar.date(byAdding: .day, value: -(Self.recentDays - 1), to: today)!
-        let earliestCatchUp = calendar.date(byAdding: .day, value: -(Self.maximumCatchUpDays - 1), to: today)!
-        let end = calendar.date(byAdding: .day, value: 1, to: today)!
+        let recentStart = calendar.dayStart(byAdding: -(Self.recentDays - 1), to: today)
+        let earliestCatchUp = calendar.dayStart(byAdding: -(Self.maximumCatchUpDays - 1), to: today)
+        let end = calendar.dayStart(byAdding: 1, to: today)
         for source in availableSources {
             if let last = lastRecentImport[source.id], Date.now.timeIntervalSince(last) < source.refreshInterval { continue }
             startImporting(source.name)

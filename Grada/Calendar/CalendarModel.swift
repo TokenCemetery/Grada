@@ -108,11 +108,11 @@ final class CalendarModel {
                                          calendar: Calendar, baselineDays: Int, fallbackDays: Int) async throws -> Loaded {
         let today = calendar.startOfDay(for: .now)
         let earliest = try await source.earliestDay().map { calendar.startOfDay(for: $0) }
-            ?? calendar.date(byAdding: .day, value: -fallbackDays + 1, to: today)!
+            ?? calendar.dayStart(byAdding: -fallbackDays + 1, to: today)
         let currentMonth = calendar.dateInterval(of: .month, for: today)!.start
         let loadedMonth = calendar.date(byAdding: .month, value: -(months - 1), to: currentMonth)!
         let start = max(earliest, loadedMonth)
-        let days = (calendar.dateComponents([.day], from: start, to: today).day ?? 0) + 1
+        let days = calendar.days(from: start, to: today) + 1
 
         // Rating reads the same days once per metric, plus the baseline before them.
         let source = metric.isRated ? try await source.withDaysLoaded(days + baselineDays) : source
@@ -126,10 +126,10 @@ final class CalendarModel {
             let flow = try await source.menstrualFlow(days: max(days + Cycle.lookbackDays, Cycle.predictionDays))
             let starts = Cycle.starts(flow, calendar: calendar)
             // A period running into the start of what was read looks like a start but may not be one.
-            let readStart = calendar.date(byAdding: .day, value: 1 - max(days + Cycle.lookbackDays, Cycle.predictionDays), to: today)!
+            let readStart = calendar.dayStart(byAdding: 1 - max(days + Cycle.lookbackDays, Cycle.predictionDays), to: today)
             var knownStarts = starts
             if let first = starts.first, flow.first(where: { $0.day == first })?.isCycleStart != true,
-               calendar.dateComponents([.day], from: readStart, to: first).day! <= Cycle.gapDays {
+               calendar.days(from: readStart, to: first) <= Cycle.gapDays {
                 knownStarts.removeFirst()
             }
             loaded.prediction = Cycle.prediction(starts: knownStarts, today: today, calendar: calendar)
@@ -140,7 +140,7 @@ final class CalendarModel {
             }
             loaded.flow = flow.filter { $0.day >= start }
             for offset in 0..<days {
-                let day = calendar.date(byAdding: .day, value: offset, to: start)!
+                let day = calendar.dayStart(byAdding: offset, to: start)
                 loaded.cycleDays[day] = Cycle.day(day, starts: starts, calendar: calendar)
             }
             // Ovulation in the first shown cycle can rest on nights before the shown months.

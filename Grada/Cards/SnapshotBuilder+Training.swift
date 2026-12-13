@@ -12,7 +12,7 @@ nonisolated extension SnapshotBuilder {
             RacePredictor.time(meters: distance.meters, vo2Max: vo2Max).map { (value: Self.raceTime($0), label: distance.name) }
         }
         guard times.count == RacePredictor.distances.count else { return .noData(period: String(localized: "Latest")) }
-        let monthBefore = calendar.date(byAdding: .day, value: -28, to: latest.day)!
+        let monthBefore = calendar.dayStart(byAdding: -28, to: latest.day)
         let earlier = readings.last(where: { $0.day <= monthBefore }) ?? (readings.count > 1 ? readings.first : nil)
         return CardSnapshot(
             period: dayLabel(latest.day),
@@ -60,7 +60,7 @@ nonisolated extension SnapshotBuilder {
         let heartRate = try await source.heartRate(in: DateInterval(start: days[0], end: max(now, days[0])))
         let byDay = Dictionary(grouping: heartRate) { calendar.startOfDay(for: $0.date) }
         let loads = days.map { day in
-            byDay[day].map { Strain.load(heartRate: $0, end: min(now, calendar.date(byAdding: .day, value: 1, to: day)!),
+            byDay[day].map { Strain.load(heartRate: $0, end: min(now, calendar.dayStart(byAdding: 1, to: day)),
                                          maxHeartRate: maxHeartRate) }
         }
         return (days.count - count..<days.count).map {

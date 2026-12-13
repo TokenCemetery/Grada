@@ -67,7 +67,7 @@ nonisolated extension SnapshotBuilder {
     /// Resources now, simulated from three days back so the starting guess no longer matters.
     func resources() async throws -> CardSnapshot {
         let today = calendar.startOfDay(for: now)
-        let interval = DateInterval(start: calendar.date(byAdding: .day, value: -3, to: today)!, end: now)
+        let interval = DateInterval(start: calendar.dayStart(byAdding: -3, to: today), end: now)
         let heartRate = try await source.heartRate(in: interval)
         guard heartRate.contains(where: { $0.date >= today }) else { return .noData(period: nowLabel) }
 
@@ -142,7 +142,7 @@ nonisolated extension SnapshotBuilder {
         }
 
         return days.indices.map { index in
-            let at = min(now, calendar.date(byAdding: .day, value: 1, to: days[index])!)
+            let at = min(now, calendar.dayStart(byAdding: 1, to: days[index]))
             let night = overnight.count - count + index
             var input = TrainingReadiness.Input()
             input.sleepScore = sleepScores[index].result?.rating
@@ -170,7 +170,7 @@ nonisolated extension SnapshotBuilder {
                                                   highestRecorded: try await source.highestHeartRate(days: 365))
         guard let restingHeartRate, let maxHeartRate, maxHeartRate > restingHeartRate + 20 else { return nil }
         let sleep = try await source.sleepPeriods(in: interval)
-        let workoutDays = calendar.dateComponents([.day], from: interval.start, to: now).day! + 1
+        let workoutDays = calendar.days(from: interval.start, to: now) + 1
         let workouts = try await source.workouts(days: workoutDays).map { DateInterval(start: $0.start, duration: $0.duration) }
         return (Resources.steps(interval: interval, heartRate: heartRate, sleep: sleep,
                                 unstagedCharges: try await unstagedSleepCharges(sleep, days: workoutDays), workouts: workouts,
@@ -199,7 +199,7 @@ nonisolated extension SnapshotBuilder {
     /// three days before the first, like the card. Days without heart rate get nil. Nil while calibrating.
     func resourcesPeaks(_ count: Int) async throws -> [DayValue]? {
         let days = lastDays(count)
-        let interval = DateInterval(start: calendar.date(byAdding: .day, value: -3, to: days[0])!, end: now)
+        let interval = DateInterval(start: calendar.dayStart(byAdding: -3, to: days[0]), end: now)
         let heartRate = try await source.heartRate(in: interval)
         guard let steps = try await resourcesSteps(interval: interval, heartRate: heartRate)?.steps else { return nil }
         let measured = Set(heartRate.map { calendar.startOfDay(for: $0.date) })
@@ -211,7 +211,7 @@ nonisolated extension SnapshotBuilder {
     /// heart rate today or while calibrating.
     func resourcesContributions() async throws -> (midnight: Double, now: Double, amounts: [Resources.Cause: Double])? {
         let today = calendar.startOfDay(for: now)
-        let interval = DateInterval(start: calendar.date(byAdding: .day, value: -3, to: today)!, end: now)
+        let interval = DateInterval(start: calendar.dayStart(byAdding: -3, to: today), end: now)
         let heartRate = try await source.heartRate(in: interval)
         guard heartRate.contains(where: { $0.date >= today }),
               let steps = try await resourcesSteps(interval: interval, heartRate: heartRate)?.steps,

@@ -29,7 +29,7 @@ nonisolated struct FITImport {
         let days = workouts.map { calendar.startOfDay(for: $0.start) } + sleepNights.map(\.wakeDay)
             + overnight.map(\.wakeDay) + restingHeartRate.map(\.day)
         guard let first = days.min(), let last = days.max() else { return nil }
-        var batch = HealthBatch(days: DateInterval(start: first, end: calendar.date(byAdding: .day, value: 1, to: last)!))
+        var batch = HealthBatch(days: DateInterval(start: first, end: calendar.dayStart(byAdding: 1, to: last)))
         batch.workouts = workouts
         batch.sleepNights = sleepNights
         batch.overnight = overnight

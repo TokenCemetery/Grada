@@ -318,7 +318,7 @@ struct TrendBuilder {
         for index in trend.points.indices {
             // A weekly point is dated its week's start but holds the total at the week's end, so take that day's goal.
             let date = trend.points[index].date
-            let day = period.isWeekly ? min(calendar.date(byAdding: .day, value: 6, to: date)!, lastDay) : date
+            let day = period.isWeekly ? min(calendar.dayStart(byAdding: 6, to: date), lastDay) : date
             trend.points[index].goal = goals.value(.intensityMinutes, on: day) ?? IntensityMinutes.weeklyTarget
         }
         return trend
@@ -550,7 +550,7 @@ struct TrendBuilder {
         let index = Dictionary(series.indices.map { (series[$0].day, $0) }, uniquingKeysWith: { first, _ in first })
         let scale = period.isWeekly && weeklyTotals ? 7.0 : 1
         for i in points.indices {
-            let end = period.isWeekly ? min(calendar.date(byAdding: .day, value: 6, to: points[i].date)!, last) : points[i].date
+            let end = period.isWeekly ? min(calendar.dayStart(byAdding: 6, to: points[i].date), last) : points[i].date
             guard var endIndex = index[end] else { continue }
             // Today's unfinished total would pull the line down, so its window ends yesterday instead.
             if skipLast, endIndex == values.count - 1 { endIndex -= 1 }
@@ -595,8 +595,7 @@ struct TrendBuilder {
     /// The last `count` days ending on the shown day. The source's day series always end there,
     /// so read the end from one of them.
     private func lastDays(_ count: Int) -> [Date] {
-        let end = shownDay
-        return (0..<count).reversed().map { calendar.date(byAdding: .day, value: -$0, to: end)! }
+        calendar.dayStarts(count, endingOn: shownDay)
     }
 
     /// For series the cards already calculate, ending on the shown day.
@@ -605,13 +604,13 @@ struct TrendBuilder {
         builder.calendar = calendar
         builder.goals = goals
         if !calendar.isDateInToday(shownDay) {
-            builder.now = calendar.date(byAdding: .day, value: 1, to: shownDay)!.addingTimeInterval(-1)
+            builder.now = calendar.dayStart(byAdding: 1, to: shownDay).addingTimeInterval(-1)
         }
         return builder
     }
 
     private var shownDay: Date {
-        (source as? PastDaySource).map { calendar.date(byAdding: .day, value: -1, to: $0.dayEnd)! }
+        (source as? PastDaySource).map { calendar.dayStart(byAdding: -1, to: $0.dayEnd) }
             ?? calendar.startOfDay(for: .now)
     }
 }

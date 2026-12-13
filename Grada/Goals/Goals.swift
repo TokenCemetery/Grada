@@ -157,9 +157,9 @@ nonisolated enum Goals {
 
     /// The first week start on or after a full week from `date`: a new or edited goal holds at least a week.
     static func adjustmentDate(after date: Date, calendar: Calendar) -> Date {
-        let weekLater = calendar.date(byAdding: .day, value: 7, to: calendar.startOfDay(for: date))!
+        let weekLater = calendar.dayStart(byAdding: 7, to: date)
         let weekStart = calendar.dateInterval(of: .weekOfYear, for: weekLater)!.start
-        return weekStart == weekLater ? weekStart : calendar.date(byAdding: .weekOfYear, value: 1, to: weekStart)!
+        return weekStart == weekLater ? weekStart : calendar.dayStart(byAdding: 7, to: weekStart)
     }
 
     /// Goals from the last 7 days: the median for daily goals, the total for weekly goals. Metrics
@@ -183,14 +183,14 @@ nonisolated enum Goals {
         let ownEntries = history.entries.filter { $0.metric == metric }
         guard let latest = ownEntries.last else { return [] }
 
-        let earliestCatchUp = calendar.date(byAdding: .weekOfYear, value: -maximumCatchUpWeeks, to: today)!
+        let earliestCatchUp = calendar.dayStart(byAdding: -7 * maximumCatchUpWeeks, to: today)
         var history = history
         var result: [GoalEntry] = []
         var boundary = adjustmentDate(after: latest.effectiveFrom, calendar: calendar)
         while boundary <= today {
-            defer { boundary = calendar.date(byAdding: .weekOfYear, value: 1, to: boundary)! }
+            defer { boundary = calendar.dayStart(byAdding: 7, to: boundary) }
             guard boundary >= earliestCatchUp,
-                  let current = history.value(metric, on: calendar.date(byAdding: .day, value: -1, to: boundary)!),
+                  let current = history.value(metric, on: calendar.dayStart(byAdding: -1, to: boundary)),
                   let direction = direction(metric, history: history, daily: daily, weekEnding: boundary, calendar: calendar)
             else { continue }
             var next = metric.rounded(current * (1 + direction * change))
@@ -203,13 +203,10 @@ nonisolated enum Goals {
         return result
     }
 
-    /// +1 to raise, −1 to lower, nil to keep, judged on the 7 days before `weekEnding`. Days are stepped from noon:
-    /// a week that starts on a day where daylight saving starts at midnight starts at 01:00, and days stepped from
-    /// it would keep 01:00 and miss `daily`'s day starts (#254).
+    /// +1 to raise, −1 to lower, nil to keep, judged on the 7 days before `weekEnding`.
     private static func direction(_ metric: GoalMetric, history: GoalHistory, daily: [Date: Double],
                                   weekEnding: Date, calendar: Calendar) -> Double? {
-        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: weekEnding)!
-        let days = (1...7).reversed().map { calendar.startOfDay(for: calendar.date(byAdding: .day, value: -$0, to: noon)!) }
+        let days = calendar.dayStarts(7, endingOn: calendar.dayStart(byAdding: -1, to: weekEnding))
         let measured = days.compactMap { day in daily[day].map { (day, $0) } }
         if metric.isWeekly {
             guard !measured.isEmpty, let goal = history.value(metric, on: days.last!) else { return nil }

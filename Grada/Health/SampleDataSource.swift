@@ -158,8 +158,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
     /// About 50 bpm asleep, 70 awake, and workout effort during the sample workouts: runs at threshold, the rest easy.
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         let asleep = try await sleepPeriods(in: interval)
-        let daysBack = calendar.dateComponents([.day], from: calendar.startOfDay(for: interval.start),
-                                               to: calendar.startOfDay(for: .now)).day ?? 0
+        let daysBack = calendar.days(from: interval.start, to: .now)
         let workouts = try await workouts(days: max(daysBack + 1, 1))
         var random = SeededRandom(seed: 3)
         var values: [TimedValue] = []
@@ -188,8 +187,8 @@ nonisolated struct SampleDataSource: HealthDataSource {
         var periods: [SleepPeriod] = []
         // Every night whose wake-up falls in the interval, so long windows (e.g. sleep regularity) have data too.
         let first = calendar.startOfDay(for: interval.start)
-        let days = (calendar.dateComponents([.day], from: first, to: calendar.startOfDay(for: min(interval.end, .now))).day ?? 0) + 1
-        for day in (0..<max(days, 1)).map({ calendar.date(byAdding: .day, value: $0, to: first)! }) {
+        let days = calendar.days(from: first, to: min(interval.end, .now)) + 1
+        for day in (0..<max(days, 1)).map({ calendar.dayStart(byAdding: $0, to: first) }) {
             var time = calendar.date(byAdding: .hour, value: -1, to: day)!
             let wake = calendar.date(byAdding: .hour, value: 7, to: day)!
             var index = 0
@@ -248,7 +247,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
     /// Spreads the day's total over waking hours, busiest around lunch and early evening.
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] {
         let start = calendar.startOfDay(for: day)
-        let daysAgo = calendar.dateComponents([.day], from: start, to: calendar.startOfDay(for: .now)).day ?? 0
+        let daysAgo = calendar.days(from: start, to: .now)
         guard let total = try await daily(metric, days: daysAgo + 1).first?.value else { return [] }
         let weights: [Double] = [0, 0, 0, 0, 0, 0, 0.5, 1, 1.5, 1, 1, 1, 2, 1.5, 1, 1, 1, 1.5, 2, 1.5, 1, 0.5, 0.2, 0]
         let lastHour = calendar.isDateInToday(day) ? calendar.component(.hour, from: .now) : 23
@@ -269,13 +268,12 @@ nonisolated struct SampleDataSource: HealthDataSource {
         let today = calendar.startOfDay(for: .now)
         var origins = Dictionary(uniqueKeysWithValues: DataKind.allCases.map { ($0, [DataOrigin(name: "Apple Watch", lastDay: today)]) })
         for kind in [DataKind.steps, .distance, .floors] { origins[kind]!.append(DataOrigin(name: "iPhone", lastDay: today)) }
-        origins[.hrv]!.append(DataOrigin(name: "Oura", lastDay: calendar.date(byAdding: .day, value: -7, to: today)!))
+        origins[.hrv]!.append(DataOrigin(name: "Oura", lastDay: calendar.dayStart(byAdding: -7, to: today)))
         return origins
     }
 
     private func lastDays(_ count: Int) -> [Date] {
-        let today = calendar.startOfDay(for: .now)
-        return (0..<count).reversed().map { calendar.date(byAdding: .day, value: -$0, to: today)! }
+        calendar.dayStarts(count, endingOn: .now)
     }
 }
 

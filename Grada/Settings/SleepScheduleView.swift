@@ -65,7 +65,7 @@ struct SleepScheduleView: View {
         }
         .task {
             notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
-            let next = (1...7).map { calendar.date(byAdding: .day, value: $0, to: today)! }
+            let next = (1...7).map { calendar.dayStart(byAdding: $0, to: today) }
             let weekday = await plan(next.first { !calendar.isDateInWeekend($0) })
             let weekend = await plan(next.first { calendar.isDateInWeekend($0) })
             // A plan that mixed both kinds of night isn't either's usual time.

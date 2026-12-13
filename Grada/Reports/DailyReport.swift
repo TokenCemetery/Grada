@@ -119,7 +119,7 @@ struct DailyReport {
         }
         bodyWarning = plan.bodyWarning == true
 
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: day)!
+        let yesterday = calendar.dayStart(byAdding: -1, to: day)
         guard let past = DayPlanStore.plan(for: yesterday, defaults: defaults, calendar: calendar) else { return }
         let lastNight = try await builder.source.overnight(days: 1).last.flatMap { $0.wakeDay == day ? $0.bedtime : nil }
         let checks = try await DayChecks(builder, day: yesterday)
