@@ -24,8 +24,10 @@ final class HealthImporter {
     private(set) var historyProgress: Double?
     /// The `HealthSource.name` whose history is importing now, while `historyProgress` is set.
     private(set) var historySource: String?
-    /// Changes whenever new data is saved, so screens know to reload.
+    /// Changes whenever new data is saved, so screens know to reload. Bump it only through `dataChanged()`.
     private(set) var revision = 0
+    /// Reads every screen shares, dropped on each save before screens hear of it (#258).
+    @ObservationIgnored let readCache = ReadCache()
 
     /// In order of preference, which is also the order cards merge them in.
     @ObservationIgnored let sources: [any HealthSource]
@@ -314,7 +316,7 @@ final class HealthImporter {
             defaults.removeObject(forKey: Self.historyDoneKey(source))
             defaults.removeObject(forKey: Self.monthTotalsKey(source))
         }
-        revision += 1
+        dataChanged()
         await importHistoryIfNeeded()
     }
 #endif
@@ -335,6 +337,12 @@ final class HealthImporter {
     func save(_ batch: HealthBatch, from source: String, merging: Bool = false) async throws {
         let calendar = calendar
         try await withWriter { try await $0.save(batch, from: source, merging: merging, calendar: calendar) }
+        dataChanged()
+    }
+
+    /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
+    private func dataChanged() {
+        readCache.clear()
         revision += 1
     }
 

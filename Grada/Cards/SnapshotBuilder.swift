@@ -3,11 +3,14 @@ import Foundation
 /// Turns raw Apple Health data into card snapshots. All calculations run on the device.
 nonisolated struct SnapshotBuilder {
     let source: HealthDataSource
-    var calendar: Calendar = .current
-    var now: Date = .now
+    var calendar: Calendar = .current { didSet { memo = ReadCache() } }
+    var now: Date = .now { didSet { memo = ReadCache() } }
     var usesMetric: Bool = Units.usesMetric
     /// The user's goals; cards for goal metrics compare with the goal in effect on the shown day.
-    var goals = GoalHistory()
+    var goals = GoalHistory() { didSet { memo = ReadCache() } }
+    /// Days worked out once and shared by every card asking for them: the morning report worked out sleep, recovery
+    /// and strain three times over for Training Readiness alone (#258). Starts empty again when the inputs above change.
+    var memo = ReadCache()
 
     /// History used for personal normal ranges.
     let baselineDays = 30

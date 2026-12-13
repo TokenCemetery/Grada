@@ -38,6 +38,11 @@ nonisolated extension SnapshotBuilder {
     /// without overnight HRV or heart rate; `result` is also nil while calibrating, and `checks` empty.
     func recoveryDays(_ count: Int) async throws
         -> [(day: Date, hasData: Bool, result: Recovery.Result?, checks: [Recovery.Check])] {
+        try await memo.value("recoveryDays|\(count)") { try await computeRecoveryDays(count) }
+    }
+
+    private func computeRecoveryDays(_ count: Int) async throws
+        -> [(day: Date, hasData: Bool, result: Recovery.Result?, checks: [Recovery.Check])] {
         let overnight = try await source.overnight(days: baselineDays + count)
         let breathing = try await source.daily(.respiratoryRate, days: overnight.count)
         let nights = try await source.sleepNights(days: overnight.count)
@@ -115,6 +120,10 @@ nonisolated extension SnapshotBuilder {
     /// Training readiness on each of the last `count` days, oldest first: today as of now, earlier days as of
     /// their end. Nil while fewer than `TrainingReadiness.minimumInputs` inputs are measured.
     func readinessDays(_ count: Int) async throws -> [(day: Date, result: TrainingReadiness.Result?)] {
+        try await memo.value("readinessDays|\(count)") { try await computeReadinessDays(count) }
+    }
+
+    private func computeReadinessDays(_ count: Int) async throws -> [(day: Date, result: TrainingReadiness.Result?)] {
         let days = lastDays(count)
         let history = TrainingReadiness.historyDays
         let sleepScores = try await sleepScoreDays(count)

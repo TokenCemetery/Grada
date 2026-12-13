@@ -40,6 +40,8 @@ final class HomeModel {
     /// Pulls the latest days from Apple Health, then rebuilds the cards.
     func refresh(_ cards: [CardID], goals: GoalHistory) async {
         await importer?.importRecent()
+        // Pulled to refresh or back in the app: fresh reads, even when the import found nothing new (#258).
+        importer?.readCache.clear()
         await reload(cards, goals: goals)
     }
 

@@ -158,6 +158,10 @@ nonisolated extension SnapshotBuilder {
     /// without any sleep that night; `result` is also nil while the regularity index calibrates or without stages,
     /// from either a timeline or totals.
     func sleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
+        try await memo.value("sleepScoreDays|\(count)") { try await computeSleepScoreDays(count) }
+    }
+
+    private func computeSleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
         let days = lastDays(count)
         let first = calendar.date(byAdding: .day, value: -1, to: days[0])!
         let periods = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))

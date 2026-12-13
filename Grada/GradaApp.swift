@@ -75,7 +75,9 @@ struct GradaApp: App {
                                       defaults: importProgressDefaults(container: container))
         // Started here, not from a view: iOS may relaunch the app in the background with no UI.
         Task { await importer.startBackgroundUpdates() }
-        let source = StoredHealthData(container: container, sources: importer.liveSources)
+        // One cache for every screen, the notifications and the widgets, so each read is made once (#258).
+        let source = CachedHealthSource(base: StoredHealthData(container: container, sources: importer.liveSources),
+                                        cache: importer.readCache)
         let notifier = ReportNotifier(source: source, context: container.mainContext)
         let widgets = WidgetPublisher(source: source, context: container.mainContext)
         importer.onRecentImport = {
