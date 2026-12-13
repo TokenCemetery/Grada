@@ -831,6 +831,31 @@ private struct SparseExerciseSource: HealthDataSource {
     func highestHeartRate(days: Int) async throws -> Double? { try await base.highestHeartRate(days: days) }
 }
 
+/// Sample data with steady steps (8,000) and exercise (30 minutes) each day, except 100 steps and 1 minute on the
+/// last day asked for, like a morning.
+private struct MorningSource: HealthDataSource {
+    let base = SampleDataSource()
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
+        let series = try await base.daily(metric, days: days)
+        let (steady, last): (Double, Double)
+        switch metric {
+        case .steps: (steady, last) = (8_000, 100)
+        case .exerciseMinutes: (steady, last) = (30, 1)
+        default: return series
+        }
+        return series.enumerated().map { DayValue(day: $0.element.day, value: $0.offset == days - 1 ? last : steady) }
+    }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
+    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func overnight(days: Int) async throws -> [OvernightVitals] { try await base.overnight(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await base.heartRate(in: interval) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
+    func age() async throws -> Int? { try await base.age() }
+    func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
+    func highestHeartRate(days: Int) async throws -> Double? { try await base.highestHeartRate(days: days) }
+}
+
 /// Sample data (resting about 54) with no age and a highest heart rate of 70, too close to resting to set zones.
 private struct LowMaxSource: HealthDataSource {
     let base = SampleDataSource()
@@ -1145,6 +1170,21 @@ struct HealthAgeTests {
     @Test func exerciseCountsOnlyDaysWithData() async throws {
         let inputs = try await SnapshotBuilder(source: SparseExerciseSource()).healthAgeInputs(age: 40, count: 1)
         #expect(inputs.last?.input.exerciseMinutesPerWeek == 210)
+    }
+
+    /// While today is under way, its near-empty steps and exercise are left out and the window ends yesterday;
+    /// a finished past day still counts its own totals (#240).
+    @Test func todaysUnfinishedTotalsAreLeftOut() async throws {
+        let morning = try await SnapshotBuilder(source: MorningSource()).healthAgeInputs(age: 40, count: 1)
+        #expect(morning.last?.input.dailySteps == 8_000)
+        #expect(morning.last?.input.exerciseMinutesPerWeek == 210)
+
+        var past = SnapshotBuilder(source: MorningSource())
+        past.now = Calendar.current.date(byAdding: .day, value: -3, to: .now)!
+        let finished = try await past.healthAgeInputs(age: 40, count: 1)
+        let steps: Double = 29 * 8_000 + 100, minutes: Double = 29 * 30 + 1
+        #expect(finished.last?.input.dailySteps == steps / 30)
+        #expect(finished.last?.input.exerciseMinutesPerWeek == minutes / 30 * 7)
     }
 
     @Test func fitHabitsLowerHealthAge() async throws {

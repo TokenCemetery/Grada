@@ -217,10 +217,12 @@ nonisolated extension SnapshotBuilder {
     }
 
     /// Health age's inputs for each of the last `count` days, oldest first, each from the 30 days ending on it.
+    /// Today's steps and exercise end yesterday: totals still adding up would drag the averages down (#240).
     /// One read of each daily series, then a sliding window, so a year of points stays cheap.
     func healthAgeInputs(age: Int, count: Int) async throws -> [(day: Date, input: HealthAge.Input)] {
         let window = HealthAge.windowDays
-        let days = lastDays(count + window - 1)
+        // One day more than the windows need, so today's totals window still spans 30 finished days.
+        let days = lastDays(count + window)
         let steps = try await source.daily(.steps, days: days.count).map(\.value)
         let resting = try await source.daily(.restingHeartRate, days: days.count).map(\.value)
         let vo2Max = try await source.daily(.vo2Max, days: days.count).map(\.value)
@@ -228,14 +230,16 @@ nonisolated extension SnapshotBuilder {
         let nights = try await source.sleepNights(days: days.count)
         let asleep = Dictionary(nights.map { ($0.wakeDay, $0.asleep) }, uniquingKeysWith: { first, _ in first })
         let sex = try await source.biologicalSex()
-        return (window - 1..<days.count).map { end in
+        return (window..<days.count).map { end in
             let range = (end - window + 1)...end
-            let minutes = exercise[range].compactMap { $0 }
+            let totalsEnd = calendar.isDateInToday(days[end]) ? end - 1 : end
+            let totals = (totalsEnd - window + 1)...totalsEnd
+            let minutes = exercise[totals].compactMap { $0 }
             return (days[end], HealthAge.Input(
                 age: age,
                 sex: sex,
                 sleepHours: Baseline.average(range.compactMap { asleep[days[$0]] }.filter { $0 > 0 }).map { $0 / 3600 },
-                dailySteps: Baseline.average(steps[range].compactMap { $0 }),
+                dailySteps: Baseline.average(steps[totals].compactMap { $0 }),
                 restingHeartRate: Baseline.average(resting[range].compactMap { $0 }),
                 vo2Max: vo2Max[range].compactMap { $0 }.last,
                 // Per day with data, like the other inputs: days the watch wasn't worn aren't days without exercise.
