@@ -53,7 +53,7 @@ nonisolated enum HealthAge {
             impacts.append(Impact(name: String(localized: "Steps"), years: years(riskRatio: stepsRisk(steps) / stepsRisk(reference))))
         }
         if let hours = input.sleepHours {
-            impacts.append(Impact(name: String(localized: "Sleep"), years: years(riskRatio: sleepRisk(hours))))
+            impacts.append(Impact(name: String(localized: "Sleep"), years: years(riskRatio: sleepRisk(hours, age: input.age))))
         }
         if let minutes = input.exerciseMinutesPerWeek {
             impacts.append(Impact(name: String(localized: "Exercise"), years: years(riskRatio: exerciseRisk(minutes))))
@@ -96,11 +96,16 @@ nonisolated enum HealthAge {
     }
 
     /// Cappuccio et al. 2010 (Sleep 33:585): RR 1.12 for short and 1.30 for long sleep against the studies'
-    /// reference, mostly 7 or 7–8 hours. The pooled studies drew the lines differently (short from ≤4 to <7 hours,
-    /// long from >8 to ≥12), so under 7 and over 8 hours is the nearest single reading of their reference.
-    static func sleepRisk(_ hours: Double) -> Double {
-        if hours < 7 { return 1.12 }
-        return hours > 8 ? 1.30 : 1
+    /// reference, mostly 7 or 7–8 hours. The meta-analysis gives one pooled ratio per side, and its studies drew the
+    /// lines differently (short from ≤4 to <7 hours, long mostly ≥9), from self-report, which runs longer than
+    /// tracked sleep. So sleep inside `SleepNeed.range` (7–9 hours, 7–8 from 65) adds nothing, and long sleep starts
+    /// at the top of that range. Grada's choice: the log-risk ramps over the hour past each end, then stays flat,
+    /// so a minute across a boundary doesn't move the result by years.
+    static func sleepRisk(_ hours: Double, age: Int) -> Double {
+        let range = SleepNeed.range(age: age)
+        let (low, high) = (range.lowerBound / 3600, range.upperBound / 3600)
+        let (outside, risk) = hours < low ? (low - hours, 1.12) : (max(hours - high, 0), 1.30)
+        return exp(min(outside, 1) * log(risk))
     }
 
     /// Arem et al. 2015 (JAMA Intern Med 175:959), as multiples of the 150-minute guideline against none:

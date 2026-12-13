@@ -239,7 +239,7 @@ extension CardKind {
         case .heartRateRecovery:
             String(localized: "Without Apple Watch's own measurement, taking the reading closest to one minute after the end, at most 15 seconds off, is Grada's choice.")
         case .healthAge:
-            String(localized: "Sleep and exercise count by the categories the studies report, so crossing an edge such as 7 hours of sleep or 150 minutes of exercise a week changes the result in one step. The pooled sleep studies drew their lines differently; under 7 and over 8 hours is Grada's reading of their reference.")
+            String(localized: "Sleep adds nothing within the range Sleep Need recommends: 7–9 hours, 7–8 from 65. The pooled sleep studies give one risk for short and one for long sleep and drew their lines differently; letting each risk build over the hour past either end of that range is Grada's choice, so a minute across it doesn't move the result by years. Exercise counts by the categories its study reports, so crossing an edge such as 150 minutes a week changes the result in one step.")
         case .trainingReadiness:
             String(localized: "Garmin doesn't publish how it weighs these inputs and no study has tested a weighting, so each counts the same.")
         default: nil

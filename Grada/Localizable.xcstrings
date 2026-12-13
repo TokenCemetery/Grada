@@ -35795,54 +35795,54 @@
         }
       }
     },
-    "Sleep and exercise count by the categories the studies report, so crossing an edge such as 7 hours of sleep or 150 minutes of exercise a week changes the result in one step. The pooled sleep studies drew their lines differently; under 7 and over 8 hours is Grada's reading of their reference." : {
+    "Sleep adds nothing within the range Sleep Need recommends: 7–9 hours, 7–8 from 65. The pooled sleep studies give one risk for short and one for long sleep and drew their lines differently; letting each risk build over the hour past either end of that range is Grada's choice, so a minute across it doesn't move the result by years. Exercise counts by the categories its study reports, so crossing an edge such as 150 minutes a week changes the result in one step." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Schlaf und Bewegung zählen nach den Kategorien, die die Studien angeben, daher ändert das Überschreiten einer Grenze wie 7 Stunden Schlaf oder 150 Minuten Bewegung pro Woche das Ergebnis in einem Schritt. Die zusammengefassten Schlafstudien zogen ihre Grenzen unterschiedlich; unter 7 und über 8 Stunden ist Gradas Lesart ihrer Referenz."
+            "value" : "Schlaf fügt innerhalb des Bereichs, den Schlafbedarf empfiehlt, nichts hinzu: 7–9 Stunden, ab 65 7–8. Die zusammengefassten Schlafstudien geben ein Risiko für kurzen und eines für langen Schlaf an und zogen ihre Grenzen unterschiedlich; dass jedes Risiko über die Stunde jenseits beider Enden dieses Bereichs ansteigt, ist Gradas Wahl, damit eine Minute über die Grenze das Ergebnis nicht um Jahre verschiebt. Bewegung zählt nach den Kategorien, die ihre Studie angibt, daher ändert das Überschreiten einer Grenze wie 150 Minuten pro Woche das Ergebnis in einem Schritt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El sueño y el ejercicio cuentan por las categorías que dan los estudios, así que cruzar un límite como 7 horas de sueño o 150 minutos de ejercicio a la semana cambia el resultado de golpe. Los estudios de sueño agrupados trazaron sus límites de forma distinta; menos de 7 y más de 8 horas es la lectura que hace Grada de su referencia."
+            "value" : "El sueño no suma nada dentro del rango que recomienda Sueño necesario: 7–9 horas, 7–8 desde los 65. Los estudios de sueño agrupados dan un riesgo para el sueño corto y otro para el largo, y trazaron sus límites de forma distinta; que cada riesgo crezca a lo largo de la hora más allá de cada extremo de ese rango es una elección de Grada, para que un minuto de más o de menos no mueva el resultado en años. El ejercicio cuenta por las categorías que da su estudio, así que cruzar un límite como 150 minutos a la semana cambia el resultado de golpe."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le sommeil et l’exercice comptent selon les catégories des études, donc franchir une limite comme 7 heures de sommeil ou 150 minutes d’exercice par semaine change le résultat d’un coup. Les études sur le sommeil regroupées ont tracé leurs limites différemment ; moins de 7 et plus de 8 heures est la lecture que fait Grada de leur référence."
+            "value" : "Le sommeil n’ajoute rien dans la plage que recommande Besoin de sommeil : 7 à 9 heures, 7 à 8 dès 65 ans. Les études sur le sommeil regroupées donnent un risque pour le sommeil court et un pour le sommeil long, et ont tracé leurs limites différemment ; faire monter chaque risque sur l’heure au-delà de chaque bord de cette plage est un choix de Grada, pour qu’une minute de part ou d’autre ne déplace pas le résultat de plusieurs années. L’exercice compte selon les catégories de son étude, donc franchir une limite comme 150 minutes par semaine change le résultat d’un coup."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "नींद और व्यायाम अध्ययनों में दी गई श्रेणियों के हिसाब से गिने जाते हैं, इसलिए 7 घंटे की नींद या हफ़्ते में 150 मिनट व्यायाम जैसी किसी सीमा को पार करने से नतीजा एक ही बार में बदल जाता है। जोड़े गए नींद अध्ययनों ने अपनी सीमाएँ अलग-अलग तय कीं; 7 घंटे से कम और 8 घंटे से ज़्यादा उनके संदर्भ को Grada का पढ़ना है।"
+            "value" : "नींद की ज़रूरत जिस दायरे की सलाह देती है, उसके भीतर नींद कुछ नहीं जोड़ती: 7–9 घंटे, 65 से 7–8। जोड़े गए नींद अध्ययन कम नींद के लिए एक और लंबी नींद के लिए एक जोखिम देते हैं और उन्होंने अपनी सीमाएँ अलग-अलग तय कीं; हर जोखिम को उस दायरे के किसी भी छोर के बाद के एक घंटे में धीरे-धीरे बढ़ाना Grada का चुनाव है, ताकि सीमा के पार एक मिनट नतीजे को सालों से न बदले। व्यायाम अपने अध्ययन की श्रेणियों के हिसाब से गिना जाता है, इसलिए हफ़्ते में 150 मिनट जैसी किसी सीमा को पार करने से नतीजा एक ही बार में बदल जाता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sonno ed esercizio contano per le categorie riportate dagli studi, quindi superare un limite come 7 ore di sonno o 150 minuti di esercizio a settimana cambia il risultato di colpo. Gli studi sul sonno raggruppati hanno tracciato i limiti in modo diverso; meno di 7 e più di 8 ore è la lettura di Grada del loro riferimento."
+            "value" : "Il sonno non aggiunge nulla entro l’intervallo che Sonno necessario consiglia: 7–9 ore, 7–8 dai 65 anni. Gli studi sul sonno raggruppati danno un rischio per il sonno breve e uno per quello lungo, e hanno tracciato i limiti in modo diverso; far crescere ogni rischio nell’ora oltre ciascun estremo di quell’intervallo è una scelta di Grada, così un minuto in più o in meno non sposta il risultato di anni. L’esercizio conta per le categorie riportate dal suo studio, quindi superare un limite come 150 minuti a settimana cambia il risultato di colpo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sono e exercício contam pelas categorias que os estudos relatam, então cruzar um limite como 7 horas de sono ou 150 minutos de exercício por semana muda o resultado de uma vez. Os estudos de sono reunidos traçaram seus limites de formas diferentes; menos de 7 e mais de 8 horas é a leitura do Grada da referência deles."
+            "value" : "O sono não acrescenta nada dentro da faixa que Sono necessário recomenda: 7–9 horas, 7–8 a partir dos 65. Os estudos de sono reunidos dão um risco para o sono curto e outro para o longo, e traçaram seus limites de formas diferentes; fazer cada risco crescer ao longo da hora além de cada ponta dessa faixa é uma escolha do Grada, para que um minuto a mais ou a menos não mude o resultado em anos. O exercício conta pelas categorias que seu estudo relata, então cruzar um limite como 150 minutos por semana muda o resultado de uma vez."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Сон и нагрузка учитываются по категориям из исследований, поэтому переход через границу, например 7 часов сна или 150 минут нагрузки в неделю, меняет результат скачком. Объединённые исследования сна проводили границы по-разному; меньше 7 и больше 8 часов — так Grada понимает их референс."
+            "value" : "Сон ничего не добавляет в пределах диапазона, который рекомендует «Нужно сна»: 7–9 часов, с 65 лет — 7–8. Объединённые исследования сна дают один риск для короткого и один для долгого сна и проводили границы по-разному; нарастание каждого риска в течение часа за каждым краем этого диапазона — выбор Grada, чтобы минута по ту сторону границы не сдвигала результат на годы. Нагрузка учитывается по категориям из её исследования, поэтому переход через границу, например 150 минут в неделю, меняет результат скачком."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "睡眠和运动按研究报告的类别计算，因此跨过某个界限（如睡眠 7 小时或每周运动 150 分钟）会让结果一下子改变。汇总的睡眠研究划线方式不同；少于 7 小时和多于 8 小时是 Grada 对其参照的理解。"
+            "value" : "在睡眠需求建议的范围内，睡眠不增加年数：7–9 小时，65 岁起 7–8 小时。汇总的睡眠研究对睡眠过短和过长各给出一个风险，且划线方式不同；让每项风险在该范围两端之外的一小时内逐渐增加是 Grada 的选择，这样跨过界限一分钟不会让结果变动数年。运动按其研究报告的类别计算，因此跨过某个界限（如每周 150 分钟）会让结果一下子改变。"
           }
         }
       }
@@ -38842,54 +38842,54 @@
         }
       }
     },
-    "The age your fitness and habits over the last 30 days point to. Each input is compared with a typical adult of your age and sex, or with the guideline, and its link with lifespan from large studies is turned into years: the risk of dying doubles about every 8 years of age. Inputs: VO₂ max and resting heart rate (need your sex in Apple Health), steps, sleep (7–8 hours is the reference) and exercise (150 minutes a week is the reference). Fit people also tend to walk and exercise more, so the inputs overlap and the total is an estimate." : {
+    "The age your fitness and habits over the last 30 days point to. Each input is compared with a typical adult of your age and sex, or with the guideline, and its link with lifespan from large studies is turned into years: the risk of dying doubles about every 8 years of age. Inputs: VO₂ max and resting heart rate (need your sex in Apple Health), steps, sleep (7–9 hours is the reference, 7–8 from 65) and exercise (150 minutes a week is the reference). Fit people also tend to walk and exercise more, so the inputs overlap and the total is an estimate." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Das Alter, auf das deine Fitness und Gewohnheiten der letzten 30 Tage hindeuten. Jede Eingangsgröße wird mit einem typischen Erwachsenen deines Alters und Geschlechts oder mit der Leitlinie verglichen, und ihr Zusammenhang mit der Lebenserwartung aus großen Studien wird in Jahre umgerechnet: Das Sterberisiko verdoppelt sich etwa alle 8 Lebensjahre. Eingangsgrößen: VO₂ max und Ruhepuls (benötigen dein Geschlecht in Apple Health), Schritte, Schlaf (7–8 Stunden sind die Referenz) und Training (150 Minuten pro Woche sind die Referenz). Fitte Menschen gehen und trainieren tendenziell auch mehr, die Eingangsgrößen überschneiden sich also und die Summe ist eine Schätzung."
+            "value" : "Das Alter, auf das deine Fitness und Gewohnheiten der letzten 30 Tage hindeuten. Jede Eingangsgröße wird mit einem typischen Erwachsenen deines Alters und Geschlechts oder mit der Leitlinie verglichen, und ihr Zusammenhang mit der Lebenserwartung aus großen Studien wird in Jahre umgerechnet: Das Sterberisiko verdoppelt sich etwa alle 8 Lebensjahre. Eingangsgrößen: VO₂ max und Ruhepuls (benötigen dein Geschlecht in Apple Health), Schritte, Schlaf (7–9 Stunden sind die Referenz, ab 65 7–8) und Training (150 Minuten pro Woche sind die Referenz). Fitte Menschen gehen und trainieren tendenziell auch mehr, die Eingangsgrößen überschneiden sich also und die Summe ist eine Schätzung."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La edad a la que apuntan tu forma física y tus hábitos de los últimos 30 días. Cada entrada se compara con un adulto típico de tu edad y sexo, o con la guía, y su relación con la esperanza de vida en grandes estudios se convierte en años: el riesgo de muerte se duplica aproximadamente cada 8 años de edad. Entradas: VO₂ max y frecuencia cardíaca en reposo (necesitan tu sexo en la app Salud), pasos, sueño (7–8 horas es la referencia) y ejercicio (150 minutos a la semana es la referencia). Las personas en forma también tienden a caminar y hacer más ejercicio, así que las entradas se solapan y el total es una estimación."
+            "value" : "La edad a la que apuntan tu forma física y tus hábitos de los últimos 30 días. Cada entrada se compara con un adulto típico de tu edad y sexo, o con la guía, y su relación con la esperanza de vida en grandes estudios se convierte en años: el riesgo de muerte se duplica aproximadamente cada 8 años de edad. Entradas: VO₂ max y frecuencia cardíaca en reposo (necesitan tu sexo en la app Salud), pasos, sueño (7–9 horas es la referencia, 7–8 desde los 65) y ejercicio (150 minutos a la semana es la referencia). Las personas en forma también tienden a caminar y hacer más ejercicio, así que las entradas se solapan y el total es una estimación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’âge que vos capacités physiques et vos habitudes des 30 derniers jours laissent supposer. Chaque entrée est comparée à un adulte type de votre âge et de votre sexe, ou à la recommandation, et son lien avec la durée de vie, issu de grandes études, est converti en années : le risque de décès double environ tous les 8 ans d’âge. Entrées : VO₂ max et fréquence cardiaque au repos (nécessitent votre sexe dans l’app Santé), pas, sommeil (7 à 8 heures sont la référence) et exercice (150 minutes par semaine sont la référence). Les personnes en forme marchent et s’exercent aussi plus souvent : les entrées se recoupent et le total est une estimation."
+            "value" : "L’âge que vos capacités physiques et vos habitudes des 30 derniers jours laissent supposer. Chaque entrée est comparée à un adulte type de votre âge et de votre sexe, ou à la recommandation, et son lien avec la durée de vie, issu de grandes études, est converti en années : le risque de décès double environ tous les 8 ans d’âge. Entrées : VO₂ max et fréquence cardiaque au repos (nécessitent votre sexe dans l’app Santé), pas, sommeil (7 à 9 heures sont la référence, 7 à 8 dès 65 ans) et exercice (150 minutes par semaine sont la référence). Les personnes en forme marchent et s’exercent aussi plus souvent : les entrées se recoupent et le total est une estimation."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "वह आयु जिसकी ओर पिछले 30 दिनों की आपकी फ़िटनेस और आदतें इशारा करती हैं। हर इनपुट की तुलना आपकी आयु और लिंग के एक सामान्य वयस्क से, या दिशानिर्देश से की जाती है, और बड़े अध्ययनों से जीवनकाल के साथ उसका संबंध सालों में बदला जाता है: मृत्यु का जोखिम लगभग हर 8 साल की उम्र पर दोगुना होता है। इनपुट: VO₂ max और विश्राम हृदय गति (Apple Health में आपका लिंग चाहिए), कदम, नींद (7–8 घंटे संदर्भ हैं) और कसरत (सप्ताह में 150 मिनट संदर्भ है)। फिट लोग ज़्यादा चलते और कसरत करते भी हैं, इसलिए इनपुट आपस में मिलते हैं और कुल एक अनुमान है।"
+            "value" : "वह आयु जिसकी ओर पिछले 30 दिनों की आपकी फ़िटनेस और आदतें इशारा करती हैं। हर इनपुट की तुलना आपकी आयु और लिंग के एक सामान्य वयस्क से, या दिशानिर्देश से की जाती है, और बड़े अध्ययनों से जीवनकाल के साथ उसका संबंध सालों में बदला जाता है: मृत्यु का जोखिम लगभग हर 8 साल की उम्र पर दोगुना होता है। इनपुट: VO₂ max और विश्राम हृदय गति (Apple Health में आपका लिंग चाहिए), कदम, नींद (7–9 घंटे संदर्भ हैं, 65 से 7–8) और कसरत (सप्ताह में 150 मिनट संदर्भ है)। फिट लोग ज़्यादा चलते और कसरत करते भी हैं, इसलिए इनपुट आपस में मिलते हैं और कुल एक अनुमान है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’età a cui puntano la tua forma fisica e le tue abitudini degli ultimi 30 giorni. Ogni parametro viene confrontato con un adulto tipico della tua età e del tuo sesso, o con le linee guida, e il suo legame con la longevità, ricavato da grandi studi, viene convertito in anni: il rischio di morte raddoppia circa ogni 8 anni di età. Parametri: VO₂ max e frequenza cardiaca a riposo (richiedono il tuo sesso nell’app Salute), passi, sonno (7–8 ore sono il riferimento) ed esercizio (150 minuti a settimana sono il riferimento). Chi è in forma tende anche a camminare e ad allenarsi di più, quindi i parametri si sovrappongono e il totale è una stima."
+            "value" : "L’età a cui puntano la tua forma fisica e le tue abitudini degli ultimi 30 giorni. Ogni parametro viene confrontato con un adulto tipico della tua età e del tuo sesso, o con le linee guida, e il suo legame con la longevità, ricavato da grandi studi, viene convertito in anni: il rischio di morte raddoppia circa ogni 8 anni di età. Parametri: VO₂ max e frequenza cardiaca a riposo (richiedono il tuo sesso nell’app Salute), passi, sonno (7–9 ore sono il riferimento, 7–8 dai 65 anni) ed esercizio (150 minuti a settimana sono il riferimento). Chi è in forma tende anche a camminare e ad allenarsi di più, quindi i parametri si sovrappongono e il totale è una stima."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "A idade para a qual seu condicionamento e seus hábitos dos últimos 30 dias apontam. Cada critério é comparado com um adulto típico da sua idade e sexo, ou com a diretriz, e sua relação com a expectativa de vida, vinda de grandes estudos, é convertida em anos: o risco de morte dobra a cada 8 anos de idade, aproximadamente. Critérios: VO₂ max e frequência cardíaca em repouso (precisam do seu sexo no app Saúde), passos, sono (7–8 horas é a referência) e exercício (150 minutos por semana é a referência). Pessoas em forma também tendem a caminhar e se exercitar mais, então os critérios se sobrepõem e o total é uma estimativa."
+            "value" : "A idade para a qual seu condicionamento e seus hábitos dos últimos 30 dias apontam. Cada critério é comparado com um adulto típico da sua idade e sexo, ou com a diretriz, e sua relação com a expectativa de vida, vinda de grandes estudos, é convertida em anos: o risco de morte dobra a cada 8 anos de idade, aproximadamente. Critérios: VO₂ max e frequência cardíaca em repouso (precisam do seu sexo no app Saúde), passos, sono (7–9 horas é a referência, 7–8 a partir dos 65) e exercício (150 minutos por semana é a referência). Pessoas em forma também tendem a caminhar e se exercitar mais, então os critérios se sobrepõem e o total é uma estimativa."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Возраст, на который указывают ваша форма и привычки за последние 30 дней. Каждый показатель сравнивается с типичным взрослым вашего возраста и пола или с рекомендацией, а его связь с продолжительностью жизни по крупным исследованиям переводится в годы: риск смерти удваивается примерно каждые 8 лет возраста. Показатели: VO₂ max и пульс покоя (нужен ваш пол в приложении «Здоровье»), шаги, сон (ориентир — 7–8 часов) и упражнения (ориентир — 150 минут в неделю). Тренированные люди обычно больше ходят и занимаются, поэтому показатели пересекаются, а итог — оценка."
+            "value" : "Возраст, на который указывают ваша форма и привычки за последние 30 дней. Каждый показатель сравнивается с типичным взрослым вашего возраста и пола или с рекомендацией, а его связь с продолжительностью жизни по крупным исследованиям переводится в годы: риск смерти удваивается примерно каждые 8 лет возраста. Показатели: VO₂ max и пульс покоя (нужен ваш пол в приложении «Здоровье»), шаги, сон (ориентир — 7–9 часов, с 65 лет — 7–8) и упражнения (ориентир — 150 минут в неделю). Тренированные люди обычно больше ходят и занимаются, поэтому показатели пересекаются, а итог — оценка."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据你过去 30 天的体能和习惯推算出的年龄。每个输入项都与同年龄、同性别的典型成年人或与指南进行比较，再根据大型研究中它与寿命的关联换算成年数：年龄每增加约 8 岁，死亡风险约翻一番。输入项：VO₂ max 和静息心率（需要你在“健康”App 中填写性别）、步数、睡眠（以 7–8 小时为参考）和锻炼（以每周 150 分钟为参考）。体能好的人往往也走得更多、练得更多，因此各输入项会有重叠，总数只是一个估算。"
+            "value" : "根据你过去 30 天的体能和习惯推算出的年龄。每个输入项都与同年龄、同性别的典型成年人或与指南进行比较，再根据大型研究中它与寿命的关联换算成年数：年龄每增加约 8 岁，死亡风险约翻一番。输入项：VO₂ max 和静息心率（需要你在“健康”App 中填写性别）、步数、睡眠（以 7–9 小时为参考，65 岁起为 7–8 小时）和锻炼（以每周 150 分钟为参考）。体能好的人往往也走得更多、练得更多，因此各输入项会有重叠，总数只是一个估算。"
           }
         }
       }

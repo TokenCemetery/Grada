@@ -1946,12 +1946,31 @@ struct PublishedReferenceTests {
         #expect(between < 0.60 && between > 0.55)
     }
 
-    /// Cappuccio et al. 2010: short sleep RR 1.12, long sleep RR 1.30, against 7–8 hours.
+    /// Cappuccio et al. 2010: short sleep RR 1.12, long sleep RR 1.30. Nothing inside Sleep Need's range; the
+    /// log-risk ramps over the hour past each end.
     @Test func sleepRiskFollowsCappuccio() {
-        #expect(HealthAge.sleepRisk(6.5) == 1.12)
-        #expect(HealthAge.sleepRisk(7) == 1)
-        #expect(HealthAge.sleepRisk(8) == 1)
-        #expect(HealthAge.sleepRisk(9) == 1.30)
+        for hours in [7.0, 8.0, 8.25, 9.0] {
+            #expect(HealthAge.sleepRisk(hours, age: 40) == 1, "\(hours) hours")
+        }
+        #expect(abs(HealthAge.sleepRisk(6.5, age: 40) - 1.12.squareRoot()) < 1e-9, "Halfway in log-risk")
+        #expect(abs(HealthAge.sleepRisk(6, age: 40) - 1.12) < 1e-9)
+        #expect(abs(HealthAge.sleepRisk(5, age: 40) - 1.12) < 1e-9)
+        #expect(abs(HealthAge.sleepRisk(9.5, age: 40) - 1.30.squareRoot()) < 1e-9, "Halfway in log-risk")
+        #expect(abs(HealthAge.sleepRisk(10, age: 40) - 1.30) < 1e-9)
+        #expect(abs(HealthAge.sleepRisk(11, age: 40) - 1.30) < 1e-9)
+    }
+
+    /// From 65 the range tops out at 8 hours, so the long-sleep ramp runs 8 to 9.
+    @Test func sleepRiskLongRampFollowsAge() {
+        #expect(HealthAge.sleepRisk(8, age: 70) == 1)
+        #expect(abs(HealthAge.sleepRisk(8.5, age: 70) - 1.30.squareRoot()) < 1e-9)
+        #expect(abs(HealthAge.sleepRisk(9, age: 70) - 1.30) < 1e-9)
+    }
+
+    /// A minute across either end of the range barely moves the risk.
+    @Test func sleepRiskHasNoStep() {
+        #expect(abs(HealthAge.sleepRisk(6.99, age: 40) - HealthAge.sleepRisk(7, age: 40)) < 0.002)
+        #expect(abs(HealthAge.sleepRisk(9.01, age: 40) - HealthAge.sleepRisk(9, age: 40)) < 0.003)
     }
 
     /// Arem et al. 2015, against the 150-minute guideline (HR 0.69 vs none): none is 1/0.69, below it 0.80/0.69,
