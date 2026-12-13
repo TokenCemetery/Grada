@@ -61,21 +61,27 @@ nonisolated struct TagEffect: Equatable {
         let enough = tagged.count >= minimumNights && untagged.count >= minimumNights
         let with = enough ? Baseline.average(tagged) : nil
         let without = enough ? Baseline.average(untagged) : nil
-        guard let with, let without,
-              let taggedSD = MonthSummary.standardDeviation(tagged), let untaggedSD = MonthSummary.standardDeviation(untagged)
-        else {
+        guard let with, let without, let halfWidth = welchHalfWidth(tagged, untagged) else {
             return Row(metric: metric, with: with, without: without, nightsWith: tagged.count, nightsWithout: untagged.count,
                        change: .notEnough)
         }
         let difference = with - without
-        let taggedVariance = taggedSD * taggedSD / Double(tagged.count)
-        let untaggedVariance = untaggedSD * untaggedSD / Double(untagged.count)
-        let standardError = (taggedVariance + untaggedVariance).squareRoot()
-        // Welch–Satterthwaite degrees of freedom.
-        let degrees = pow(taggedVariance + untaggedVariance, 2)
-            / (pow(taggedVariance, 2) / Double(tagged.count - 1) + pow(untaggedVariance, 2) / Double(untagged.count - 1))
         return Row(metric: metric, with: with, without: without, nightsWith: tagged.count, nightsWithout: untagged.count,
-                   change: abs(difference) > criticalT(degrees) * standardError ? .changed(difference) : .withinVariation)
+                   change: abs(difference) > halfWidth ? .changed(difference) : .withinVariation)
+    }
+
+    /// Half the width of the two-sided 95% interval for the difference between two samples' means: Welch's t-test,
+    /// with Student's t for the Welch–Satterthwaite degrees of freedom. Nil with fewer than two values on a side.
+    static func welchHalfWidth(_ first: [Double], _ second: [Double]) -> Double? {
+        guard let firstSD = MonthSummary.standardDeviation(first), let secondSD = MonthSummary.standardDeviation(second)
+        else { return nil }
+        let firstVariance = firstSD * firstSD / Double(first.count)
+        let secondVariance = secondSD * secondSD / Double(second.count)
+        let standardError = (firstVariance + secondVariance).squareRoot()
+        // Welch–Satterthwaite degrees of freedom; NaN when both samples are constant, where `criticalT` uses 1.96.
+        let degrees = pow(firstVariance + secondVariance, 2)
+            / (pow(firstVariance, 2) / Double(first.count - 1) + pow(secondVariance, 2) / Double(second.count - 1))
+        return criticalT(degrees) * standardError
     }
 
     /// Student's t two-sided 95% critical values for 1 to 30 degrees of freedom.

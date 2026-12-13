@@ -9,8 +9,8 @@ struct MonthSummaryTests {
     }
 
     @Test func changeBeyondAFifthOfTheDailySpreadCounts() {
-        // Steps vary by about ±1,500 a day, so 0.2 × SD is ~330.
-        let row = MonthSummary.row(.steps, current: days(9_000, swing: 1_500), previous: days(8_200, swing: 1_500))
+        // Steps vary by about ±500 a day, so 0.2 × SD is ~130 and the averages' 95% interval about ±400.
+        let row = MonthSummary.row(.steps, current: days(9_000, swing: 500), previous: days(8_200, swing: 500))
         #expect(row.average == 9_000)
         #expect(row.previous == 8_200)
         #expect(row.change == .changed(800))
@@ -30,7 +30,7 @@ struct MonthSummaryTests {
     }
 
     @Test func exerciseIsPerWeek() {
-        let row = MonthSummary.row(.exercise, current: days(30, swing: 20), previous: days(20, swing: 20))
+        let row = MonthSummary.row(.exercise, current: days(30, swing: 5), previous: days(20, swing: 5))
         #expect(row.average == 210)
         #expect(row.change == .changed(70), "10 more minutes a day is 70 a week, beyond 0.2 × the weekly spread")
     }
@@ -38,8 +38,74 @@ struct MonthSummaryTests {
     @Test func vo2MaxNeedsTwoReadings() {
         let row = MonthSummary.row(.vo2Max, current: [47, 48], previous: [45, 45.5])
         #expect(row.average == 47.5)
-        #expect(row.change == .changed(2.25))
+        #expect(row.change == .steady, "Two readings a side can't separate 2.25 from their spread")
         #expect(MonthSummary.row(.vo2Max, current: [47], previous: [45, 45]).change == .unknown)
+    }
+
+    /// The same spread around averages 0.3 SD apart: past 0.2 × SD, but within what 30 noisy days explain (#238).
+    @Test func noiseAloneIsSteady() throws {
+        let current = days(8_450, swing: 1_500, count: 30), previous = Array(days(8_000, swing: 1_500, count: 30).reversed())
+        let spread = try #require(MonthSummary.standardDeviation(current + previous))
+        #expect(450 > 0.2 * spread)
+        #expect(MonthSummary.row(.steps, current: current, previous: previous).change == .steady)
+    }
+
+    @Test func shiftOfOneSDIsAChange() {
+        let row = MonthSummary.row(.steps, current: days(9_500, swing: 1_500, count: 30), previous: days(8_000, swing: 1_500, count: 30))
+        #expect(row.change == .changed(1_500))
+    }
+
+    /// 2,000 steps is about half the spread, but 14 days that vary by ±4,000 can't pin down either average.
+    @Test func largeButUncertainDifferenceIsSteady() {
+        let row = MonthSummary.row(.steps, current: days(10_000, swing: 4_000), previous: days(8_000, swing: 4_000))
+        #expect(row.change == .steady)
+    }
+
+    /// With enough values even a tiny difference is outside the interval; it still has to be worth noticing. No real
+    /// month has the 1,000 days this takes: with up to 31 a side the interval is always wider than 0.2 × SD.
+    @Test func clearButTinyDifferenceIsSteady() throws {
+        let current = days(8_015, swing: 100, count: 1_000), previous = days(8_000, swing: 100, count: 1_000)
+        let halfWidth = try #require(TagEffect.welchHalfWidth(current, previous))
+        let spread = try #require(MonthSummary.standardDeviation(current + previous))
+        #expect(15 > halfWidth)
+        #expect(15 < 0.2 * spread)
+        #expect(MonthSummary.row(.steps, current: current, previous: previous).change == .steady)
+    }
+
+    /// Exercise is shown per week, and the test runs on the daily values, so the verdict doesn't depend on the scale.
+    @Test func exerciseScaleDoesNotChangeTheVerdict() {
+        for (current, previous) in [(days(30, swing: 5), days(20, swing: 5)), (days(30, swing: 20), days(20, swing: 20)),
+                                    (days(22, swing: 5), days(20, swing: 5))] {
+            let weekly = MonthSummary.row(.exercise, current: current, previous: previous).change
+            let daily = MonthSummary.row(.restingHeartRate, current: current, previous: previous).change
+            switch (weekly, daily) {
+            case (.changed(let week), .changed(let day)): #expect(abs(week - day * 7) < 1e-9)
+            default: #expect(weekly == daily)
+            }
+        }
+    }
+
+    @Test func twoReadingsAndConstantValuesDoNotCrash() {
+        #expect(MonthSummary.row(.vo2Max, current: [47, 47], previous: [45, 45]).change == .changed(2))
+        #expect(MonthSummary.row(.vo2Max, current: [45, 45], previous: [45, 45]).change == .steady)
+        #expect(MonthSummary.row(.vo2Max, current: [47, 48], previous: [45, 45]).change == .steady)
+        #expect(MonthSummary.row(.steps, current: days(8_000, swing: 0), previous: days(8_000, swing: 0)).change == .steady)
+    }
+
+    /// Months drawn from the same distribution should read "changed" about 5% of the time, not 44% (#238).
+    @Test func sameDistributionRarelyReadsChanged() {
+        var state: UInt64 = 238
+        func uniform() -> Double {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return (Double(state >> 11) + 0.5) / Double(1 << 53)
+        }
+        func normal() -> Double { (-2 * log(uniform())).squareRoot() * cos(2 * .pi * uniform()) }
+        let month = { (0..<30).map { _ in 8_000 + 1_500 * normal() } }
+        let changed = (0..<500).filter { _ in
+            if case .changed = MonthSummary.row(.steps, current: month(), previous: month()).change { return true }
+            return false
+        }.count
+        #expect(changed < 50, "\(changed) of 500")
     }
 
     @Test func standardDeviationIsTheSampleOne() {

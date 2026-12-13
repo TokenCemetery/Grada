@@ -4,7 +4,9 @@ import Foundation
 ///
 /// A change counts only when it's bigger than 0.2 × the spread of the user's own daily values: Hopkins et al.
 /// 2009 (Med Sci Sports Exerc 41:3) set 0.2 between-subject SDs as the smallest worthwhile change; applying it
-/// to one person's day-to-day SD is Grada's estimate.
+/// to one person's day-to-day SD is Grada's estimate. It must also fall outside the 95% interval of the two
+/// averages (Welch's t-test, as in `TagEffect`): 0.2 SD of daily values is under one standard error of a monthly
+/// difference, so noise alone passed it about 44% of the time (#238).
 nonisolated struct MonthSummary: Equatable {
     enum Metric: CaseIterable {
         case steps, exercise, restingHeartRate, hrv, sleep, vo2Max
@@ -39,7 +41,7 @@ nonisolated struct MonthSummary: Equatable {
     enum Change: Equatable {
         /// One of the months has too few days with data.
         case unknown
-        /// Within the smallest change that matters.
+        /// Within the smallest change that matters or within what day-to-day noise explains.
         case steady
         /// The difference from the month before, in the metric's units.
         case changed(Double)
@@ -64,11 +66,12 @@ nonisolated struct MonthSummary: Equatable {
         let scale = metric == .exercise ? 7.0 : 1.0
         let average = current.count >= metric.minimumDays ? Baseline.average(current).map { $0 * scale } : nil
         let before = previous.count >= metric.minimumDays ? Baseline.average(previous).map { $0 * scale } : nil
-        guard let average, let before, let spread = standardDeviation(current + previous) else {
+        guard let average, let before, let spread = standardDeviation(current + previous),
+              let halfWidth = TagEffect.welchHalfWidth(current, previous) else {
             return Row(metric: metric, average: average, previous: before, days: current.count, change: .unknown)
         }
         let difference = average - before
-        let change: Change = abs(difference) > 0.2 * spread * scale ? .changed(difference) : .steady
+        let change: Change = abs(difference) > max(0.2 * spread, halfWidth) * scale ? .changed(difference) : .steady
         return Row(metric: metric, average: average, previous: before, days: current.count, change: change)
     }
 
