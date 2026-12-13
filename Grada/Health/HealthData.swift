@@ -328,9 +328,10 @@ nonisolated protocol HealthDataSource {
     func age() async throws -> Int?
     /// The user's biological sex from Apple Health, if they entered it as female or male.
     func biologicalSex() async throws -> BiologicalSex?
-    /// Highest heart rate recorded in the last `days` days.
+    /// Highest heart rate recorded in the last `days` days; from Apple Health, the highest reached on at least
+    /// 3 days, so one artefact reading doesn't count (#241).
     func highestHeartRate(days: Int) async throws -> Double?
-    /// Highest heart rate recorded in the `days` days before `end`.
+    /// Highest heart rate recorded in the `days` days before `end`, read the same way.
     func highestHeartRate(days: Int, before end: Date) async throws -> Double?
     /// One value per day for the `days` days ending today, oldest first.
     func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue]

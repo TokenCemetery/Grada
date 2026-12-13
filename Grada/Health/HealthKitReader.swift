@@ -501,15 +501,36 @@ final class HealthKitReader: HealthSource {
         try await highestHeartRate(in: DateInterval(start: calendar.date(byAdding: .day, value: -days, to: .now)!, end: .now))
     }
 
+    /// The highest heart rate reached on at least `highestHeartRateDays` days in `interval`, so a single artefact
+    /// reading doesn't set the maximum (#241).
     func highestHeartRate(in interval: DateInterval) async throws -> Double? {
-        let descriptor = HKStatisticsQueryDescriptor(
+        let anchor = calendar.startOfDay(for: interval.start)
+        let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(
                 type: HKQuantityType(.heartRate),
                 predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
             ),
-            options: .discreteMax
+            options: .discreteMax,
+            anchorDate: anchor,
+            intervalComponents: DateComponents(day: 1)
         )
-        return try await descriptor.result(for: store)?.maximumQuantity()?.doubleValue(for: Self.bpm)
+        let collection = try await descriptor.result(for: store)
+        var dailyMaxima: [Double] = []
+        collection.enumerateStatistics(from: anchor, to: interval.end) { statistics, _ in
+            if let highest = statistics.maximumQuantity() { dailyMaxima.append(highest.doubleValue(for: Self.bpm)) }
+        }
+        return Self.highestReachedOnSeveralDays(dailyMaxima)
+    }
+
+    /// Days a heart rate must be reached on to count as the highest recorded. Grada's choice: one day's peak
+    /// can be an artefact, such as the watch locking onto running cadence, while a real maximum recurs (#241).
+    nonisolated static let highestHeartRateDays = 3
+
+    /// The `highestHeartRateDays`-th highest of `dailyMaxima`, each day's highest heart rate; with fewer days,
+    /// the highest, so a short history still has a value. Nil without any.
+    nonisolated static func highestReachedOnSeveralDays(_ dailyMaxima: [Double]) -> Double? {
+        let sorted = dailyMaxima.sorted(by: >)
+        return sorted.count >= highestHeartRateDays ? sorted[highestHeartRateDays - 1] : sorted.first
     }
 
     private static let bpm = HKUnit.count().unitDivided(by: .minute())

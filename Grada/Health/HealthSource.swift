@@ -14,8 +14,10 @@ protocol LiveHealthSource: AnyObject {
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod]
     func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue]
     func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail
+    /// Highest heart rate recorded in the last `days` days. Apple Health's is the highest reached on at least 3 days
+    /// (`HealthKitReader.highestHeartRateDays`), so one artefact reading doesn't set it (#241).
     func highestHeartRate(days: Int) async throws -> Double?
-    /// Highest heart rate recorded in `interval`, for a past day that mustn't see later readings.
+    /// Highest heart rate recorded in `interval`, read the same way, for a past day that mustn't see later readings.
     func highestHeartRate(in interval: DateInterval) async throws -> Double?
     func age() -> Int?
     func biologicalSex() -> BiologicalSex?

@@ -126,12 +126,15 @@ nonisolated struct HealthProfile: Equatable {
 
     static func load(from source: HealthDataSource) async throws -> HealthProfile {
         let age = try await source.age()
-        let highest = age == nil ? try await source.highestHeartRate(days: 365) : nil
+        let highest = try await source.highestHeartRate(days: 365)
+        let maxHeartRate = Resources.maxHeartRate(age: age, highestRecorded: highest)
+        // With an age, the recorded value is the source only when it raised the formula's value (#241).
+        let fromFormula = Resources.maxHeartRate(age: age, highestRecorded: nil)
         return HealthProfile(
             age: age,
             sex: try await source.biologicalSex(),
-            maxHeartRate: Resources.maxHeartRate(age: age, highestRecorded: highest),
-            maxHeartRateSource: age != nil ? .age : (highest != nil ? .highestRecorded : nil),
+            maxHeartRate: maxHeartRate,
+            maxHeartRateSource: maxHeartRate == nil ? nil : (maxHeartRate == fromFormula ? .age : .highestRecorded),
             restingHeartRate: Baseline.average(try await source.daily(.restingHeartRate, days: 8).compactMap(\.value)),
             sleepNeed: try await SnapshotBuilder(source: source).personalSleepNeed()
         )
@@ -274,11 +277,19 @@ nonisolated enum Resources {
         }
     }
 
+    /// How far a recorded maximum may raise the formula's value. Grada's choice: the formula misses some people
+    /// by 10 bpm or more, but a wrist reading far above it is more likely an artefact, such as the watch locking
+    /// onto running cadence, than a real maximum (#241).
+    static let recordedAboveFormulaCap = 20.0
+
     /// 208 − 0.7 × age (Tanaka, Monahan & Seals 2001, a meta-analysis of 351 studies; 220 − age has no
-    /// study behind it and underestimates older adults), or the highest heart rate on record without an age.
+    /// study behind it and underestimates older adults), raised to the highest heart rate on record when that
+    /// is higher, by at most `recordedAboveFormulaCap` (#241). Without an age, the highest on record.
     static func maxHeartRate(age: Int?, highestRecorded: Double?) -> Double? {
-        if let age { return 208 - 0.7 * Double(age) }
-        return highestRecorded
+        guard let age else { return highestRecorded }
+        let formula = 208 - 0.7 * Double(age)
+        guard let highestRecorded else { return formula }
+        return min(max(formula, highestRecorded), formula + recordedAboveFormulaCap)
     }
 }
 

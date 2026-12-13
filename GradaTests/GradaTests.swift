@@ -1078,9 +1078,26 @@ struct ResourcesTests {
     }
 
     @Test func maxHeartRateFromAgeFirst() {
-        #expect(Resources.maxHeartRate(age: 40, highestRecorded: 195) == 180)
         #expect(Resources.maxHeartRate(age: 60, highestRecorded: nil) == 166, "Tanaka: 208 − 0.7 × age, not 220 − age")
         #expect(Resources.maxHeartRate(age: nil, highestRecorded: 195) == 195)
+        #expect(Resources.maxHeartRate(age: nil, highestRecorded: nil) == nil)
+    }
+
+    /// Age 40 gives 180; a higher recorded maximum raises it by at most 20 bpm (#241).
+    @Test func recordedMaxHeartRateRaisesTheFormula() {
+        #expect(Resources.maxHeartRate(age: 40, highestRecorded: nil) == 180)
+        #expect(Resources.maxHeartRate(age: 40, highestRecorded: 170) == 180)
+        #expect(Resources.maxHeartRate(age: 40, highestRecorded: 180) == 180)
+        #expect(Resources.maxHeartRate(age: 40, highestRecorded: 188) == 188)
+        #expect(Resources.maxHeartRate(age: 40, highestRecorded: 230) == 200)
+    }
+
+    /// The highest heart rate reached on 3 days, so one artefact day doesn't count (#241).
+    @Test func highestRecordedIsReachedOnThreeDays() {
+        #expect(HealthKitReader.highestReachedOnSeveralDays([150, 205, 160, 170]) == 160)
+        #expect(HealthKitReader.highestReachedOnSeveralDays([205, 150, 204, 203]) == 203)
+        #expect(HealthKitReader.highestReachedOnSeveralDays([170, 205]) == 205)
+        #expect(HealthKitReader.highestReachedOnSeveralDays([]) == nil)
     }
 }
 
@@ -1274,12 +1291,35 @@ struct RacePredictorTests {
 @MainActor
 struct HealthProfileTests {
     @Test func maxHeartRateComesFromAgeWhenKnown() async throws {
-        let profile = try await HealthProfile.load(from: SampleDataSource())
+        let profile = try await HealthProfile.load(from: RecordedMaxSource(highest: 170))
         #expect(profile.age == 35)
         #expect(profile.maxHeartRate == 183.5)
         #expect(profile.maxHeartRateSource == .age)
         #expect(profile.restingHeartRate != nil)
     }
+
+    /// Sample data's 184 is above 208 − 0.7 × 35 = 183.5, so it raises the maximum (#241).
+    @Test func higherRecordedMaxHeartRateIsUsed() async throws {
+        let profile = try await HealthProfile.load(from: SampleDataSource())
+        #expect(profile.maxHeartRate == 184)
+        #expect(profile.maxHeartRateSource == .highestRecorded)
+    }
+}
+
+/// Sample data (age 35) with a given highest recorded heart rate.
+private struct RecordedMaxSource: HealthDataSource {
+    let base = SampleDataSource()
+    let highest: Double?
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { try await base.daily(metric, days: days) }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
+    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func overnight(days: Int) async throws -> [OvernightVitals] { try await base.overnight(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await base.heartRate(in: interval) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
+    func age() async throws -> Int? { try await base.age() }
+    func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
+    func highestHeartRate(days: Int) async throws -> Double? { highest }
 }
 
 @MainActor
