@@ -86,6 +86,23 @@ struct ImportWindowTests {
         #expect(source.batches.count == 2)
     }
 
+    /// Settings › Import › Apple Health imports the whole history again after it was marked done, then the recent
+    /// days; with nothing readable it reports failure and stays pending for the next launch (#259).
+    @Test func historyImportsAgainOnRequest() async {
+        source.earliest = day(-10)
+        await importer.importHistoryIfNeeded()
+        await importer.importHistoryIfNeeded()
+        #expect(source.batches.count == 1)
+
+        #expect(await importer.reimportHistory(of: source))
+        #expect(source.batches.suffix(2) == [DateInterval(start: day(-10), end: day(-(HealthImporter.recentDays - 1))),
+                                             DateInterval(start: day(-(HealthImporter.recentDays - 1)), end: day(1))])
+
+        source.earliest = nil
+        #expect(await importer.reimportHistory(of: source) == false)
+        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7") == false)
+    }
+
     @Test func totalsDifferingOnlyByRoundingAreTheSame() {
         #expect(HealthImporter.sameTotals(["steps": 1_000_000], ["steps": 1_000_000.000_001]))
         #expect(!HealthImporter.sameTotals(["steps": 1_000], ["steps": 1_001]))

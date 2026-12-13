@@ -213,14 +213,56 @@ private struct DataSourceView: View {
     }
 }
 
-/// Ways to bring in data that doesn't reach Apple Health, one row per kind of file.
+/// Apple Health's history imported again, plus ways to bring in data that doesn't reach Apple Health.
 private struct ImportView: View {
     var body: some View {
         Form {
+            NavigationLink { AppleHealthImportView() } label: { SettingsRow("Apple Health", icon: "heart.fill", color: .pink) }
             NavigationLink { ImportFilesView() } label: { SettingsRow("FIT Files", icon: "applewatch", color: .blue) }
             NavigationLink { GarminConnectView() } label: { SettingsRow("Garmin Connect", icon: "arrow.triangle.2.circlepath", color: .teal) }
         }
         .navigationTitle("Import")
+    }
+}
+
+/// Imports Apple Health's whole history again, for data the first import missed (#259).
+private struct AppleHealthImportView: View {
+    @Environment(HomeModel.self) private var model
+    @State private var outcome: Bool?
+
+    private var appleHealth: HealthKitReader? {
+        model.importer?.sources.lazy.compactMap { $0 as? HealthKitReader }.first { $0.isAvailable }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                Button("Import All History Again") { reimport() }
+                    .disabled(appleHealth == nil || model.importer?.historyProgress != nil)
+                if let importer = model.importer, let progress = importer.historyProgress {
+                    VStack(alignment: .leading) {
+                        Text("Importing your \(importer.historySource ?? "Apple Health") history")
+                        ProgressView(value: progress)
+                    }
+                } else if outcome == true {
+                    Text("Imported all Apple Health history.").foregroundStyle(.secondary)
+                } else if outcome == false {
+                    Text("Apple Health returned no data. Allow Grada to read it in Health › Sharing › Apps › Grada, then try again.")
+                        .foregroundStyle(.red)
+                }
+            } header: {
+                Text("Grada imports Apple Health's history once, on first launch, then only new data. If older data is missing, for example after allowing more types in Health or after a new device synced its history, import it all again. Days already imported are updated as it goes, and it can take several minutes.")
+                    .textCase(nil)
+            }
+        }
+        .navigationTitle("Apple Health")
+    }
+
+    private func reimport() {
+        guard let importer = model.importer, let appleHealth else { return }
+        outcome = nil
+        // Not tied to the screen: the import keeps going if the user leaves, and Home shows its progress.
+        Task { outcome = await importer.reimportHistory(of: appleHealth) }
     }
 }
 

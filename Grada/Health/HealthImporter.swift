@@ -292,12 +292,29 @@ final class HealthImporter {
     /// Forgets how far a disconnected source's history import got, so connecting again imports it all.
     /// Its stored data stays.
     func sourceDisconnected(_ source: any HealthSource) {
-        defaults.removeObject(forKey: Self.importedFromKey(source))
-        defaults.removeObject(forKey: Self.historyDoneKey(source))
+        forgetHistory(of: source)
         defaults.removeObject(forKey: Self.recentImportedKey(source))
-        defaults.removeObject(forKey: Self.monthTotalsKey(source))
         defaults.removeObject(forKey: Self.monthsCheckedKey(source))
         lastRecentImport[source.id] = nil
+    }
+
+    /// Imports a source's whole history again, then its latest days, for data the first import and the monthly check
+    /// missed (#259). Stored days are replaced as the import reaches them, so cards keep showing data meanwhile.
+    /// Returns false if it didn't finish, e.g. when access was denied and the source returned nothing; it then
+    /// resumes on the next launch like a first import.
+    func reimportHistory(of source: any HealthSource) async -> Bool {
+        guard historyProgress == nil else { return false }
+        forgetHistory(of: source)
+        lastRecentImport[source.id] = nil
+        await importHistoryIfNeeded()
+        await importRecent()
+        return defaults.bool(forKey: Self.historyDoneKey(source))
+    }
+
+    private func forgetHistory(of source: any HealthSource) {
+        defaults.removeObject(forKey: Self.importedFromKey(source))
+        defaults.removeObject(forKey: Self.historyDoneKey(source))
+        defaults.removeObject(forKey: Self.monthTotalsKey(source))
     }
 
 #if DEBUG && targetEnvironment(simulator)
@@ -311,11 +328,7 @@ final class HealthImporter {
         } catch {
             logger.error("Clearing imported data failed: \(error.localizedDescription)")
         }
-        for source in sources {
-            defaults.removeObject(forKey: Self.importedFromKey(source))
-            defaults.removeObject(forKey: Self.historyDoneKey(source))
-            defaults.removeObject(forKey: Self.monthTotalsKey(source))
-        }
+        for source in sources { forgetHistory(of: source) }
         dataChanged()
         await importHistoryIfNeeded()
     }

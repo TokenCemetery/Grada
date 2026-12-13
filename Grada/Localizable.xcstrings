@@ -110,6 +110,110 @@
         }
       }
     },
+    "Apple Health" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health"
+          }
+        }
+      }
+    },
+    "Apple Health returned no data. Allow Grada to read it in Health › Sharing › Apps › Grada, then try again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health hat keine Daten geliefert. Erlaube Grada das Lesen unter Health › Teilen › Apps › Grada und versuche es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health no devolvió datos. Permite que Grada los lea en Salud › Compartir › Apps › Grada y vuelve a intentarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health n’a renvoyé aucune donnée. Autorisez Grada à les lire dans Santé › Partage › Apps › Grada, puis réessayez."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health से कोई डेटा नहीं मिला। Health › शेयरिंग › ऐप्स › Grada में Grada को पढ़ने की अनुमति दें, फिर दोबारा कोशिश करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health non ha restituito dati. Consenti a Grada di leggerli in Salute › Condivisione › App › Grada, poi riprova."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Apple Health não retornou dados. Permita que o Grada os leia em Saúde › Compartilhamento › Apps › Grada e tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health не вернул данных. Разрешите Grada чтение в «Здоровье › Доступ › Приложения › Grada» и повторите попытку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health 未返回数据。请在“健康” › “共享” › “App” › Grada 中允许 Grada 读取，然后重试。"
+          }
+        }
+      }
+    },
     "Evening, %@." : {
       "comment" : "Notification greeting with the user's first name",
       "localizations" : {
@@ -372,6 +476,58 @@
         }
       }
     },
+    "Grada imports Apple Health's history once, on first launch, then only new data. If older data is missing, for example after allowing more types in Health or after a new device synced its history, import it all again. Days already imported are updated as it goes, and it can take several minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada importiert den Apple Health-Verlauf einmal beim ersten Start, danach nur neue Daten. Fehlen ältere Daten, etwa nachdem du in Health weitere Typen erlaubt hast oder ein neues Gerät seinen Verlauf synchronisiert hat, importiere alles erneut. Bereits importierte Tage werden dabei aktualisiert, und es kann einige Minuten dauern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada importa el historial de Apple Health una vez, al abrirse por primera vez, y después solo los datos nuevos. Si faltan datos antiguos, por ejemplo tras permitir más tipos en Salud o tras sincronizar el historial de un dispositivo nuevo, vuelve a importarlo todo. Los días ya importados se actualizan sobre la marcha y puede tardar varios minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada importe l’historique d’Apple Health une seule fois, au premier lancement, puis seulement les nouvelles données. S’il manque des données anciennes, par exemple après avoir autorisé d’autres types dans Santé ou après la synchronisation de l’historique d’un nouvel appareil, réimportez tout. Les jours déjà importés sont mis à jour au fur et à mesure, et cela peut prendre plusieurs minutes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada पहली बार खुलने पर Apple Health का इतिहास एक बार आयात करता है, फिर केवल नया डेटा। अगर पुराना डेटा गायब है, जैसे स्वास्थ्य में और प्रकारों की अनुमति देने के बाद या किसी नए डिवाइस के अपना इतिहास सिंक करने के बाद, तो सब कुछ फिर से आयात करें। पहले से आयात किए गए दिन साथ-साथ अपडेट होते हैं, और इसमें कई मिनट लग सकते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada importa la cronologia di Apple Health una sola volta, al primo avvio, poi solo i dati nuovi. Se mancano dati meno recenti, ad esempio dopo aver consentito altri tipi in Salute o dopo che un nuovo dispositivo ha sincronizzato la sua cronologia, importa di nuovo tutto. I giorni già importati vengono aggiornati man mano e possono servire alcuni minuti."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada importa o histórico do Apple Health uma vez, na primeira abertura, e depois apenas os dados novos. Se faltarem dados antigos, por exemplo depois de permitir mais tipos no Saúde ou depois que um novo dispositivo sincronizou seu histórico, importe tudo novamente. Os dias já importados são atualizados ao longo do processo, que pode levar vários minutos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada импортирует историю Apple Health один раз, при первом запуске, а затем только новые данные. Если старых данных не хватает, например после того как вы разрешили больше типов в «Здоровье» или новое устройство синхронизировало свою историю, импортируйте всё заново. Уже импортированные дни обновляются по ходу, это может занять несколько минут."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 在首次启动时导入一次 Apple Health 历史，之后只导入新数据。如果缺少较早的数据，例如在“健康”中允许了更多类型，或新设备同步了其历史之后，请重新导入全部内容。已导入的天数会随之更新，可能需要几分钟。"
+          }
+        }
+      }
+    },
     "Here's the one thing for today: %@." : {
       "comment" : "Morning notification; the end is today's focus, e.g. Easy session, 30–40 minutes",
       "localizations" : {
@@ -421,6 +577,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今天的一件事：%@。"
+          }
+        }
+      }
+    },
+    "Import All History Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamten Verlauf erneut importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar todo el historial de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réimporter tout l’historique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूरा इतिहास फिर से आयात करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa di nuovo tutta la cronologia"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar todo o histórico novamente"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать всю историю заново"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新导入全部历史"
+          }
+        }
+      }
+    },
+    "Imported all Apple Health history." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesamter Apple Health-Verlauf importiert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se importó todo el historial de Apple Health."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout l’historique d’Apple Health a été importé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health का पूरा इतिहास आयात हो गया।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importata tutta la cronologia di Apple Health."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todo o histórico do Apple Health foi importado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вся история Apple Health импортирована."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入全部 Apple Health 历史。"
           }
         }
       }
