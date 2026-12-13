@@ -103,6 +103,15 @@ struct ImportWindowTests {
         #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7") == false)
     }
 
+    /// Home names the source while its recent days import, and stops once they're in (#260).
+    @Test func recentImportReportsItsSource() async {
+        var seen: [String] = []
+        source.onBatch = { [importer] in seen = importer.importing }
+        await importer.importRecent()
+        #expect(seen == [source.name])
+        #expect(importer.importing.isEmpty)
+    }
+
     @Test func totalsDifferingOnlyByRoundingAreTheSame() {
         #expect(HealthImporter.sameTotals(["steps": 1_000_000], ["steps": 1_000_000.000_001]))
         #expect(!HealthImporter.sameTotals(["steps": 1_000], ["steps": 1_001]))
@@ -129,6 +138,7 @@ private final class ImportSource: HealthSource {
     var earliest: Date?
     var totals: [Date: [String: Double]] = [:]
     var needsSheet = false
+    var onBatch: (() -> Void)?
     private(set) var batches: [DateInterval] = []
     private(set) var authorizations = 0
     private(set) var observing = false
@@ -143,6 +153,7 @@ private final class ImportSource: HealthSource {
     func monthlyTotals(before end: Date) async throws -> [Date: [String: Double]] { totals.filter { $0.key < end } }
     func batch(for days: DateInterval) async throws -> HealthBatch {
         batches.append(days)
+        onBatch?()
         return HealthBatch(days: days)
     }
 }

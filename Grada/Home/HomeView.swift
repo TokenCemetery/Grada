@@ -12,6 +12,8 @@ struct HomeView: View {
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
     @State private var isCustomizing = false
+    /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
+    @State private var refreshes = 0
 
     private var cardIDs: [CardID] { cards.compactMap(\.cardID) }
     private let healthStatus = CardID(kind: .healthStatus)
@@ -24,8 +26,15 @@ struct HomeView: View {
                     Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
-                    if let importer = model.importer, let progress = importer.historyProgress {
-                        ImportProgressView(progress: progress, source: importer.historySource ?? "Apple Health")
+                    if let importer = model.importer {
+                        if let progress = importer.historyProgress {
+                            ImportProgressView(progress: progress, source: importer.historySource ?? "Apple Health")
+                        } else if let source = importer.importing.first {
+                            ImportActivityView(title: "Importing from \(source)…")
+                        } else if refreshes > 0 {
+                            // The rest of a refresh: goals, the morning report, widgets and cards (#260).
+                            ImportActivityView(title: "Updating your cards…")
+                        }
                     }
                     card(healthStatus)
                     HomeGrid(items: cardIDs) { card($0) }
@@ -77,6 +86,8 @@ struct HomeView: View {
     }
 
     private func refresh() async {
+        refreshes += 1
+        defer { refreshes -= 1 }
         let store = GoalStore(context: modelContext, source: healthSource)
         do { try await store.adjustIfNeeded() } catch {
             Logger(subsystem: "Grada", category: "Goals").error("Adjusting goals failed: \(error.localizedDescription)")
@@ -185,6 +196,23 @@ private struct ImportProgressView: View {
             Text("Recent days are ready. Older data keeps loading while you use the app.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
+        }
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+}
+
+/// Any import besides the history's, or the rest of a refresh, neither of which has measurable progress.
+private struct ImportActivityView: View {
+    let title: LocalizedStringKey
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView()
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
         }
         .padding(12)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))

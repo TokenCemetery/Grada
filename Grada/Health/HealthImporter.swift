@@ -24,6 +24,9 @@ final class HealthImporter {
     private(set) var historyProgress: Double?
     /// The `HealthSource.name` whose history is importing now, while `historyProgress` is set.
     private(set) var historySource: String?
+    /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
+    /// A list, not one name, because a FIT import can overlap a refresh.
+    private(set) var importing: [String] = []
     /// Changes whenever new data is saved, so screens know to reload. Bump it only through `dataChanged()`.
     private(set) var revision = 0
     /// Reads every screen shares, dropped on each save before screens hear of it (#258).
@@ -204,6 +207,8 @@ final class HealthImporter {
         let end = calendar.date(byAdding: .day, value: 1, to: today)!
         for source in availableSources {
             if let last = lastRecentImport[source.id], Date.now.timeIntervalSince(last) < source.refreshInterval { continue }
+            startImporting(source.name)
+            defer { stopImporting(source.name) }
             let lastDay = (defaults.object(forKey: Self.recentImportedKey(source)) as? Date).map { calendar.startOfDay(for: $0) }
             let start = max(earliestCatchUp, min(recentStart, lastDay ?? recentStart))
             do {
@@ -341,6 +346,9 @@ final class HealthImporter {
 
     /// Reads FIT files the user picked, and adds what they hold to what earlier imports saved.
     func importFiles(_ urls: [URL]) async throws -> FITImport {
+        let name = String(localized: "FIT Files")
+        startImporting(name)
+        defer { stopImporting(name) }
         let files = try await fitFiles.read(urls)
         if let batch = files.batch(calendar: calendar) { try await save(batch, from: FITImport.sourceID, merging: true) }
         return files
@@ -351,6 +359,12 @@ final class HealthImporter {
         let calendar = calendar
         try await withWriter { try await $0.save(batch, from: source, merging: merging, calendar: calendar) }
         dataChanged()
+    }
+
+    private func startImporting(_ name: String) { importing.append(name) }
+
+    private func stopImporting(_ name: String) {
+        if let index = importing.firstIndex(of: name) { importing.remove(at: index) }
     }
 
     /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
