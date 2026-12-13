@@ -3,19 +3,22 @@ import Foundation
 nonisolated extension SnapshotBuilder {
     // MARK: - Training
 
-    /// Race times from the latest VO₂ max, and their trend against the reading about 4 weeks before it.
+    /// Race times from the latest VO₂ max, and their trend against the reading about 4 weeks before it. A latest
+    /// VO₂ max that gives no race time (0, a source's "no data") shows as no VO₂ max (#249).
     func racePredictor() async throws -> CardSnapshot {
         let readings = try await source.daily(.vo2Max, days: 90).filter { $0.value != nil }
         guard let latest = readings.last, let vo2Max = latest.value else { return .noData(period: String(localized: "Latest")) }
+        let times = RacePredictor.distances.compactMap { distance in
+            RacePredictor.time(meters: distance.meters, vo2Max: vo2Max).map { (value: Self.raceTime($0), label: distance.name) }
+        }
+        guard times.count == RacePredictor.distances.count else { return .noData(period: String(localized: "Latest")) }
         let monthBefore = calendar.date(byAdding: .day, value: -28, to: latest.day)!
         let earlier = readings.last(where: { $0.day <= monthBefore }) ?? (readings.count > 1 ? readings.first : nil)
         return CardSnapshot(
             period: dayLabel(latest.day),
             value: earlier?.value.map { RacePredictor.trend(from: $0, to: vo2Max) } ?? String(localized: "First estimate"),
             comparison: String(localized: "From VO₂ max \(format(vo2Max, 1))"),
-            detail: .stats(RacePredictor.distances.map {
-                (value: Self.raceTime(RacePredictor.time(meters: $0.meters, vo2Max: vo2Max)), label: $0.name)
-            })
+            detail: .stats(times)
         )
     }
 

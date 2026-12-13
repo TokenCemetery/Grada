@@ -16,9 +16,11 @@ nonisolated enum Baseline {
     }
 
     /// How many standard deviations `value` is from the history's mean, with the SD never below
-    /// `minimumSD`. Nil while calibrating.
+    /// `minimumSD`. Nil while calibrating, and nil when that SD isn't above 0 (a constant history with a floor of
+    /// 0 or below), which would divide by 0 (#249).
     static func zScore(_ value: Double, history: [Double], minimumSD: Double) -> Double? {
-        spread(history: history, minimumSD: minimumSD).map { (value - $0.mean) / $0.sd }
+        guard let spread = spread(history: history, minimumSD: minimumSD), spread.sd > 0 else { return nil }
+        return (value - spread.mean) / spread.sd
     }
 
     /// The history's mean and SD, the SD never below `minimumSD`. Nil while calibrating.

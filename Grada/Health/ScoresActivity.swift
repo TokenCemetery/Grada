@@ -55,10 +55,12 @@ nonisolated enum DayIntensity {
     }
 
     /// Seconds in each band from 5-minute average heart rates, skipping readings taken asleep and any that
-    /// touch a workout, so workout time is never counted here as well as in Intensity Minutes.
+    /// touch a workout, so workout time is never counted here as well as in Intensity Minutes. Empty when max heart
+    /// rate isn't above resting (0 being a source's "no data"): there is no reserve to take a share of (#249).
     static func time(heartRate: [TimedValue], sleep: [SleepPeriod], workouts: [DateInterval],
                      restingHeartRate: Double, maxHeartRate: Double) -> [Band: TimeInterval] {
         var seconds: [Band: TimeInterval] = [:]
+        guard maxHeartRate > restingHeartRate else { return seconds }
         for reading in heartRate {
             let end = reading.date + Resources.step
             let middle = reading.date + Resources.step / 2
@@ -92,15 +94,19 @@ nonisolated enum IntensityZones {
     /// Lower bounds of threshold and high.
     static let lowerBounds = [0.82, 0.88]
 
+    /// Low for a max heart rate of 0 or below, a source's "no data" (#249).
     static func zone(_ heartRate: Double, maxHeartRate: Double) -> Zone {
-        Zone(rawValue: lowerBounds.filter { heartRate / maxHeartRate >= $0 }.count)!
+        guard maxHeartRate > 0 else { return .low }
+        return Zone(rawValue: lowerBounds.filter { heartRate / maxHeartRate >= $0 }.count)!
     }
 
     /// Seconds in low, threshold and high. Readings may come in any order (#248); each lasts until the next in
-    /// time, up to `HeartRateZones.maxGap`, and the last one until `end`.
+    /// time, up to `HeartRateZones.maxGap`, and the last one until `end`. All zeros for a max heart rate of 0 or
+    /// below, a source's "no data" (#249).
     static func time(_ heartRate: [TimedValue], end: Date, maxHeartRate: Double) -> [TimeInterval] {
         let heartRate = HeartRateZones.oldestFirst(heartRate)
         var seconds = Array(repeating: 0.0, count: Zone.allCases.count)
+        guard maxHeartRate > 0 else { return seconds }
         for (index, reading) in heartRate.enumerated() {
             let next = index + 1 < heartRate.count ? heartRate[index + 1].date : end
             seconds[zone(reading.value, maxHeartRate: maxHeartRate).rawValue] +=

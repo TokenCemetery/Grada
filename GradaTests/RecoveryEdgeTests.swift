@@ -59,6 +59,12 @@ struct BaselineEdgeTests {
         #expect(Baseline.zScore(11, history: constant, minimumSD: 0.5) == 2)
     }
 
+    /// An SD of 0 would divide by 0, so there is no z-score (#249).
+    @Test(arguments: [0.0, -1.0])
+    func zScoreIsNilWithoutSpread(_ floor: Double) {
+        #expect(Baseline.zScore(11, history: Array(repeating: 10.0, count: 7), minimumSD: floor) == nil)
+    }
+
     /// The real SD is about 2.138 (half-width about 4.276).
     @Test func largerFloorWinsSmallerDoesNot() throws {
         #expect(try #require(Baseline.spread(history: textbook, minimumSD: 3)).sd == 3)
@@ -78,15 +84,14 @@ struct BaselineEdgeTests {
         #expect(try #require(Baseline.zScore(100, history: textbook, minimumSD: 0)).isFinite)
     }
 
-    /// A z-score is shown or compared as a number, so it must never be NaN or infinite, whatever the floor.
+    /// A z-score is shown or compared as a number, so it must never be NaN or infinite, whatever the floor: without
+    /// any spread to measure against there is none (#249).
     @Test(arguments: [0.0, -1.0])
-    func zScoreIsFiniteForAConstantHistory(_ floor: Double) {
+    func zScoreIsNeverNaNOrInfiniteForAConstantHistory(_ floor: Double) {
         let constant = Array(repeating: 10.0, count: 7)
         for value in [10.0, 11.0, 9.0] {
             let z = Baseline.zScore(value, history: constant, minimumSD: floor)
-            withKnownIssue("zScore of a constant 7-value history should be finite; with a floor of 0 or below it divides by an SD of 0 (#249)") {
-                #expect(z?.isFinite == true, "value \(value), floor \(floor): \(String(describing: z))")
-            }
+            #expect(z?.isFinite ?? true, "value \(value), floor \(floor): \(String(describing: z))")
         }
     }
 }
@@ -671,9 +676,7 @@ struct ResourcesEdgeTests {
         for steps in [run(minutes: 60, startLevel: startLevel), run(minutes: 60, sleep: [night(.deep)], startLevel: startLevel),
                       mixedDay(&random, startLevel: startLevel)] {
             #expect(steps.dropFirst().allSatisfy { (0...100).contains($0.level) })
-            withKnownIssue("Every level, the first included, should be within 0–100 even when startLevel isn't (#249)") {
-                #expect(steps.first.map { (0...100).contains($0.level) } == true, "\(String(describing: steps.first?.level))")
-            }
+            #expect(steps.first.map { (0...100).contains($0.level) } == true, "\(String(describing: steps.first?.level))")
         }
     }
 
@@ -827,9 +830,20 @@ struct ResourcesEdgeTests {
         let steps = ordinaryDays(3, resting: resting, max: max)
         #expect(steps.allSatisfy { (0...100).contains($0.level) })
         let evening = try level(steps, at: 48 + 8 + 16)
-        withKnownIssue("With resting at or above max heart rate the level should neither empty nor stay full (#249)") {
-            #expect(evening > 5 && evening < 95, "evening level \(evening)")
+        #expect(evening > 5 && evening < 95, "evening level \(evening)")
+    }
+
+    /// Without a reserve heart rate can't be placed on it, so every step runs as one without a reading (#249).
+    @Test(arguments: badHeartRateRanges)
+    func restingAtOrAboveMaxRunsAsNoHeartRate(_ resting: Double, max: Double) {
+        let heartRate = stride(from: 0.0, to: 3 * 3600, by: Resources.step).map {
+            TimedValue(date: start.addingTimeInterval($0), value: 140)
         }
+        let sleep = [night(.deep, from: 0, to: 60)], workouts = [DateInterval(start: minutes(90), duration: 3600)]
+        let withReadings = run(minutes: 180, heartRate: heartRate, sleep: sleep, workouts: workouts, resting: resting, max: max)
+        let without = run(minutes: 180, sleep: sleep, workouts: workouts, resting: resting, max: max)
+        #expect(withReadings.map(\.level) == without.map(\.level))
+        #expect(withReadings.map(\.cause) == without.map(\.cause))
     }
 
     // Sleep without stage detail
@@ -898,9 +912,7 @@ struct MaxHeartRateEdgeTests {
     @Test(arguments: [0.0, -5.0])
     func nonPositiveRecordedWithoutAgeIsNil(_ recorded: Double) {
         let result = Resources.maxHeartRate(age: nil, highestRecorded: recorded)
-        withKnownIssue("A recorded maximum of 0 or below isn't a measurement: without an age the result should be nil (#249)") {
-            #expect(result == nil, "\(String(describing: result))")
-        }
+        #expect(result == nil, "\(String(describing: result))")
     }
 
     /// Age 30: formula 187, raised by a recorded value up to the +20 cap, 207.

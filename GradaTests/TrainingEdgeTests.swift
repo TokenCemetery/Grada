@@ -98,12 +98,9 @@ struct HeartRateZonesEdgeTests {
     @Test(arguments: [0.0, -1])
     func maxHeartRateMissing(max: Double) {
         #expect(HeartRateZones.zone(0, maxHeartRate: max) == nil)
-        withKnownIssue("A max heart rate of 0 or below is missing data: no zone and no time in zones (#249)",
-                       isIntermittent: true) {
-            #expect(HeartRateZones.zone(150, maxHeartRate: max) == nil)
-            #expect(HeartRateZones.time([reading(0, 150), reading(60, 0)], end: origin + 120, maxHeartRate: max)
-                    == [0, 0, 0, 0, 0])
-        }
+        #expect(HeartRateZones.zone(150, maxHeartRate: max) == nil)
+        #expect(HeartRateZones.time([reading(0, 150), reading(60, 0)], end: origin + 120, maxHeartRate: max)
+                == [0, 0, 0, 0, 0])
     }
 }
 
@@ -149,10 +146,15 @@ struct IntensityEdgeTests {
     @Test func dayIntensityWithMissingMaxCountsNoActivity() {
         let seconds = DayIntensity.time(heartRate: fiveMinute([70, 70]), sleep: [], workouts: [],
                                         restingHeartRate: 50, maxHeartRate: 0)
-        withKnownIssue("A max heart rate of 0 is missing data; 70 bpm shouldn't count as moderate or vigorous (#249)") {
-            #expect(seconds[.moderate, default: 0] == 0)
-            #expect(seconds[.vigorous, default: 0] == 0)
-        }
+        #expect(seconds[.moderate, default: 0] == 0)
+        #expect(seconds[.vigorous, default: 0] == 0)
+    }
+
+    /// Max heart rate not above resting leaves no reserve to take a share of, so no band gets time (#249).
+    @Test(arguments: [(50.0, 0.0), (150, 150), (160, 150)])
+    func dayIntensityTimeWithoutReserveIsEmpty(resting: Double, max: Double) {
+        #expect(DayIntensity.time(heartRate: fiveMinute([70, 160]), sleep: [], workouts: [],
+                                  restingHeartRate: resting, maxHeartRate: max).isEmpty)
     }
 
     @Test func dayIntensityTimeOfNothingIsEmpty() {
@@ -257,11 +259,10 @@ struct IntensityEdgeTests {
     @Test(arguments: [0.0, -1])
     func intensityZonesWithMissingMax(max: Double) {
         let seconds = IntensityZones.time([reading(0, 150), reading(60, 70)], end: origin + 120, maxHeartRate: max)
-        withKnownIssue("A max heart rate of 0 or below is missing data; nothing should count as threshold or high (#249)",
-                       isIntermittent: true) {
-            #expect(seconds[1] == 0)
-            #expect(seconds[2] == 0)
-        }
+        #expect(seconds[1] == 0)
+        #expect(seconds[2] == 0)
+        #expect(seconds == [0, 0, 0], "No time in any zone (#249)")
+        #expect(IntensityZones.zone(150, maxHeartRate: max) == .low, "#249")
     }
 }
 
@@ -431,9 +432,7 @@ struct StrainEdgeTests {
     /// A negative time in a zone is not a measurement; it must not produce a negative share or one above 100%.
     @Test func negativeTimeGivesNoNegativeShare() {
         let shares = LoadFocus.shares([-600, 1_200, 0])
-        withKnownIssue("Shares should never be negative or above 1, even with a negative time in a zone (#249)") {
-            #expect(shares.map { $0.allSatisfy { (0...1).contains($0) } } ?? true, "\(shares ?? [])")
-        }
+        #expect(shares.map { $0.allSatisfy { (0...1).contains($0) } } ?? true, "\(shares ?? [])")
     }
 
     /// Seiler 2010: about 80% low. 2880 / 3600 = 0.8 rounds to the literal 0.8, on the target.
@@ -537,11 +536,8 @@ struct RecoveryTimeEdgeTests {
     @Test(arguments: [0.0, -1])
     func missingMaxGivesNoRecovery(max: Double) {
         let ride = workout(endedHoursAgo: 1, minutes: 60, heartRate: 150)
-        withKnownIssue("A max heart rate of 0 or below is missing data; it shouldn't give recovery time (#249)",
-                       isIntermittent: true) {
-            #expect(RecoveryTime.hours(ride, maxHeartRate: max) == 0)
-            #expect(RecoveryTime.recoveredAt(workouts: [ride], maxHeartRate: max, now: now, wake: nil, morningRecovery: nil) == nil)
-        }
+        #expect(RecoveryTime.hours(ride, maxHeartRate: max) == 0)
+        #expect(RecoveryTime.recoveredAt(workouts: [ride], maxHeartRate: max, now: now, wake: nil, morningRecovery: nil) == nil)
     }
 
     // MARK: recoveredAt
@@ -817,26 +813,25 @@ struct FitnessEdgeTests {
     // MARK: RacePredictor
 
     /// Over real VO₂ max values, a higher VO₂ max is faster at every distance and a longer distance takes longer.
-    @Test func timesFallAsVO2MaxRises() {
+    @Test func timesFallAsVO2MaxRises() throws {
         for vo2Max in 20...85 {
-            let times = RacePredictor.distances.map { RacePredictor.time(meters: $0.meters, vo2Max: Double(vo2Max)) }
+            let times = RacePredictor.distances.compactMap { RacePredictor.time(meters: $0.meters, vo2Max: Double(vo2Max)) }
+            #expect(times.count == RacePredictor.distances.count, "VO₂ max \(vo2Max)")
             #expect(times == times.sorted() && Set(times).count == times.count, "VO₂ max \(vo2Max)")
             guard vo2Max < 85 else { continue }
             for (distance, time) in zip(RacePredictor.distances, times) {
-                #expect(RacePredictor.time(meters: distance.meters, vo2Max: Double(vo2Max + 1)) < time,
+                #expect(try #require(RacePredictor.time(meters: distance.meters, vo2Max: Double(vo2Max + 1))) < time,
                         "\(distance.name) from \(vo2Max) to \(vo2Max + 1)")
             }
         }
     }
 
-    /// A VO₂ max of 0 or below isn't a measurement, and 0 m isn't a race: neither should give a time that looks
-    /// like a real one (finite and positive).
-    @Test(arguments: [(5_000.0, 0.0), (42_195, 0), (5_000, -5), (0, 50)])
+    /// A VO₂ max of 0 or below isn't a measurement (0 is a source's "no data"), and 0 m isn't a race: neither
+    /// gives a time (#249).
+    @Test(arguments: [(5_000.0, 0.0), (42_195, 0), (5_000, -5), (0, 50), (-1, 50)])
     func noPlausibleTimeWithoutARealInput(meters: Double, vo2Max: Double) {
         let time = RacePredictor.time(meters: meters, vo2Max: vo2Max)
-        withKnownIssue("A VO₂ max of 0 or below, or a distance of 0, shouldn't give a plausible race time (#249)") {
-            #expect(!(time.isFinite && time > 0), "\(time) s")
-        }
+        #expect(time == nil, "\(String(describing: time)) s")
     }
 
     /// Watches estimate VO₂ max to about ±0.5. Within a factor of 2, these subtractions are exact (Sterbenz).

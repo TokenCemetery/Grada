@@ -312,9 +312,7 @@ struct HealthAgeEdgeTests {
         let exercise = [DayValue(day: days[1], value: nil)]
         let resting = [DayValue(day: days[1], value: 0)]
         let filled = HealthAge.exerciseDays(exercise, restingHeartRate: resting, standHours: [])
-        withKnownIssue("A resting heart rate of 0 is no data and shouldn't mark the day as worn (#249)") {
-            #expect(filled[0].value == nil)
-        }
+        #expect(filled[0].value == nil)
     }
 
     @Test func exerciseDaysReturnTheDaysAskedFor() {

@@ -68,11 +68,12 @@ nonisolated enum HealthAge {
     }
 
     /// Exercise minutes per day, with 0 on a day the watch was worn but logged none: Apple Health keeps no exercise
-    /// samples then, so the day reads as missing (#235). Worn means a resting heart rate or at least one stand hour,
-    /// which only a worn watch records; steps don't count, as the iPhone records them on its own. Other days stay
-    /// nil: a day without the watch isn't a day without exercise (#173).
+    /// samples then, so the day reads as missing (#235). Worn means a resting heart rate above 0 or at least one
+    /// stand hour, which only a worn watch records; a resting heart rate of 0 is a source's "no data" (#249). Steps
+    /// don't count, as the iPhone records them on its own. Other days stay nil: a day without the watch isn't a day
+    /// without exercise (#173).
     static func exerciseDays(_ exercise: [DayValue], restingHeartRate: [DayValue], standHours: [DayValue]) -> [DayValue] {
-        let worn = Set(restingHeartRate.filter { $0.value != nil }.map(\.day) + standHours.filter { ($0.value ?? 0) > 0 }.map(\.day))
+        let worn = Set(restingHeartRate.filter { ($0.value ?? 0) > 0 }.map(\.day) + standHours.filter { ($0.value ?? 0) > 0 }.map(\.day))
         return exercise.map { DayValue(day: $0.day, value: $0.value ?? (worn.contains($0.day) ? 0 : nil)) }
     }
 

@@ -1410,9 +1410,11 @@ struct HealthAgeTests {
 @MainActor
 struct RacePredictorTests {
     /// Jack Daniels' published VDOT tables: VDOT 50 runs 5K in 19:57 and a marathon in 3:10:49.
-    @Test func matchesDanielsTables() {
-        #expect(abs(RacePredictor.time(meters: 5_000, vo2Max: 50) - (19 * 60 + 57)) < 5)
-        #expect(abs(RacePredictor.time(meters: 42_195, vo2Max: 50) - (3 * 3600 + 10 * 60 + 49)) < 30)
+    @Test func matchesDanielsTables() throws {
+        let fiveK = try #require(RacePredictor.time(meters: 5_000, vo2Max: 50))
+        let marathon = try #require(RacePredictor.time(meters: 42_195, vo2Max: 50))
+        #expect(abs(fiveK - (19 * 60 + 57)) < 5)
+        #expect(abs(marathon - (3 * 3600 + 10 * 60 + 49)) < 30)
     }
 
     @Test func formatsRaceTimes() {
@@ -2275,7 +2277,7 @@ struct PublishedReferenceTests {
     /// Daniels & Gilbert (1979) equivalent race times for VDOT 30–70 (5K, 10K, half marathon, marathon), as the
     /// published equations give them in VDOT calculators. The printed tables in Daniels' Running Formula round
     /// a few seconds differently (`matchesDanielsTables` checks those).
-    @Test func raceTimesMatchTheDanielsTable() {
+    @Test func raceTimesMatchTheDanielsTable() throws {
         let table: [(vdot: Double, times: [TimeInterval])] = [
             (30, [30 * 60 + 41, 3600 + 3 * 60 + 49, 2 * 3600 + 21 * 60 + 17, 4 * 3600 + 49 * 60 + 49]),
             (40, [24 * 60 + 6, 50 * 60 + 1, 3600 + 50 * 60 + 54, 3 * 3600 + 49 * 60 + 37]),
@@ -2285,7 +2287,7 @@ struct PublishedReferenceTests {
         ]
         for row in table {
             for (distance, published) in zip(RacePredictor.distances, row.times) {
-                let time = RacePredictor.time(meters: distance.meters, vo2Max: row.vdot)
+                let time = try #require(RacePredictor.time(meters: distance.meters, vo2Max: row.vdot))
                 #expect(abs(time - published) <= 1, "VDOT \(row.vdot) \(distance.name)")
             }
         }

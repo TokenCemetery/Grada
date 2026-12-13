@@ -64,8 +64,10 @@ nonisolated enum RacePredictor {
         return String(localized: "Steady")
     }
 
-    /// Seconds to run `meters` at the given VO₂ max.
-    static func time(meters: Double, vo2Max: Double) -> TimeInterval {
+    /// Seconds to run `meters` at the given VO₂ max. Nil for a VO₂ max of 0 or below, a source's "no data", or a
+    /// distance of 0 or below (#249).
+    static func time(meters: Double, vo2Max: Double) -> TimeInterval? {
+        guard vo2Max > 0, meters > 0 else { return nil }
         // Oxygen cost of running at v m/min, and the share of VO₂ max sustainable for t minutes.
         func cost(_ velocity: Double) -> Double { -4.60 + 0.182258 * velocity + 0.000104 * velocity * velocity }
         func sustainable(_ minutes: Double) -> Double {
@@ -88,8 +90,9 @@ nonisolated enum HeartRateZones {
     /// A reading counts until the next one, but not across a gap longer than this (watch off the wrist).
     static let maxGap: TimeInterval = 5 * 60
 
-    /// Zone 1–5, or nil below zone 1.
+    /// Zone 1–5, or nil below zone 1. Nil for a max heart rate of 0 or below, a source's "no data" (#249).
     static func zone(_ heartRate: Double, maxHeartRate: Double) -> Int? {
+        guard maxHeartRate > 0 else { return nil }
         let share = heartRate / maxHeartRate
         return lowerBounds.lastIndex { share >= $0 }.map { $0 + 1 }
     }
@@ -101,7 +104,8 @@ nonisolated enum HeartRateZones {
         return inOrder ? readings : readings.sorted { $0.date < $1.date }
     }
 
-    /// Seconds in zones 1–5. Readings may come in any order (#248); the last one lasts until `end`.
+    /// Seconds in zones 1–5. Readings may come in any order (#248); the last one lasts until `end`. All zeros for
+    /// a max heart rate of 0 or below, a source's "no data", as `zone` then gives none (#249).
     static func time(_ heartRate: [TimedValue], end: Date, maxHeartRate: Double) -> [TimeInterval] {
         let heartRate = oldestFirst(heartRate)
         var seconds = Array(repeating: 0.0, count: lowerBounds.count)
@@ -230,8 +234,10 @@ nonisolated enum LoadFocus {
     static let days = 28
     static let lowTarget = 0.8
 
-    /// Each zone's share of the total, low first; nil without any workout time.
+    /// Each zone's share of the total, low first; nil without any workout time. Negative seconds aren't a
+    /// measurement and count as 0 (#249).
     static func shares(_ seconds: [TimeInterval]) -> [Double]? {
+        let seconds = seconds.map { max($0, 0) }
         let total = seconds.reduce(0, +)
         return total > 0 ? seconds.map { $0 / total } : nil
     }
@@ -285,8 +291,10 @@ nonisolated enum RecoveryTime {
         return seconds[1] + seconds[2] >= zoneTime ? .threshold : .low
     }
 
-    /// Recovery hours after `workout`; 0 for light activity.
+    /// Recovery hours after `workout`; 0 for light activity, and 0 for a max heart rate of 0 or below, a source's
+    /// "no data", which can't make a workout hard (#249).
     static func hours(_ workout: Workout, maxHeartRate: Double) -> Double {
+        guard maxHeartRate > 0 else { return 0 }
         let intensity = zone(workout, maxHeartRate: maxHeartRate)
         guard intensity == .low else { return hours(intensity) }
         if let average = workout.averageHeartRate, average / maxHeartRate < lightIntensity { return 0 }

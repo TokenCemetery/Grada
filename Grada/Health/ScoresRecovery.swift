@@ -259,6 +259,9 @@ nonisolated enum Resources {
     /// Where sleep periods overlap, as merged sources give, the one deciding a step doesn't depend on their order
     /// (#248). Grada's choice: a period with a stage wins over one without, then the one that started latest, then,
     /// if they started together, the one that charges less.
+    /// `startLevel` is held within 0–100 before the first step (#249). When max heart rate isn't above resting
+    /// (0 being a source's "no data"), heart rate can't be placed on the reserve, so every step counts as one
+    /// without a heart rate reading (#249).
     static func steps(
         interval: DateInterval,
         heartRate: [TimedValue],
@@ -270,6 +273,7 @@ nonisolated enum Resources {
         startLevel: Double = 50
     ) -> [Step] {
         let heartRate = HeartRateZones.oldestFirst(heartRate)
+        let hasReserve = maxHeartRate > restingHeartRate
         let reserve = max(maxHeartRate - restingHeartRate, 1)
         func periodCharge(_ period: SleepPeriod) -> Double {
             period.stage == nil ? unstagedCharges[period.start] ?? sleepCharge(nil) : sleepCharge(period.stage)
@@ -280,7 +284,7 @@ nonisolated enum Resources {
             if period.start != other.start { return period.start > other.start }
             return periodCharge(period) < periodCharge(other)
         }
-        var level = startLevel
+        var level = min(max(startLevel, 0), 100)
         var result: [Step] = []
         var heartRateIndex = 0
         var lastHeartRate: TimedValue?
@@ -291,7 +295,7 @@ nonisolated enum Resources {
                 lastHeartRate = heartRate[heartRateIndex]
                 heartRateIndex += 1
             }
-            let hr = lastHeartRate.flatMap { time.timeIntervalSince($0.date) <= heartRateCarry ? $0.value : nil }
+            let hr = lastHeartRate.flatMap { hasReserve && time.timeIntervalSince($0.date) <= heartRateCarry ? $0.value : nil }
             let middle = time + step / 2
             // One pass over the periods, as before (#248).
             var period: SleepPeriod?
@@ -346,8 +350,10 @@ nonisolated enum Resources {
 
     /// 208 − 0.7 × age (Tanaka, Monahan & Seals 2001, a meta-analysis of 351 studies; 220 − age has no
     /// study behind it and underestimates older adults), raised to the highest heart rate on record when that
-    /// is higher, by at most `recordedAboveFormulaCap` (#241). Without an age, the highest on record.
+    /// is higher, by at most `recordedAboveFormulaCap` (#241). Without an age, the highest on record. A recorded
+    /// value of 0 or below is a source's "no data", not a measurement, and counts as none (#249).
     static func maxHeartRate(age: Int?, highestRecorded: Double?) -> Double? {
+        let highestRecorded = highestRecorded.flatMap { $0 > 0 ? $0 : nil }
         guard let age else { return highestRecorded }
         let formula = 208 - 0.7 * Double(age)
         guard let highestRecorded else { return formula }
