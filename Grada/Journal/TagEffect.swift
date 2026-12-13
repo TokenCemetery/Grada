@@ -21,6 +21,19 @@ nonisolated struct TagEffect: Equatable {
             case .awake: String(localized: "Awake", comment: "Sleep stage: time awake during the night")
             }
         }
+
+        /// The unit `caption` shows a difference in: whole ms, whole bpm, whole minutes (`DurationText`) (#253).
+        var resolution: Double {
+            switch self {
+            case .hrv, .sleepingHeartRate: 1
+            case .sleep, .rem, .deep, .awake: 60
+            }
+        }
+
+        /// A difference's size as `caption` shows it: rounded to `resolution`, the same rounding as `DurationText`.
+        func shownSize(_ difference: Double) -> Double {
+            (abs(difference) / resolution).rounded() * resolution
+        }
     }
 
     enum Change: Equatable {
@@ -56,7 +69,8 @@ nonisolated struct TagEffect: Equatable {
     /// Days looked back over: long enough to collect tagged nights, short enough to reflect current habits.
     static let windowDays = 90
 
-    /// One metric's row from its values on the nights with and without the tag.
+    /// One metric's row from its values on the nights with and without the tag. A difference past the interval
+    /// that `caption` would show as 0 (under half a ms, bpm or minute) is within variation too (#253).
     static func row(_ metric: Metric, with tagged: [Double], without untagged: [Double]) -> Row {
         let enough = tagged.count >= minimumNights && untagged.count >= minimumNights
         let with = enough ? Baseline.average(tagged) : nil
@@ -67,7 +81,7 @@ nonisolated struct TagEffect: Equatable {
         }
         let difference = with - without
         return Row(metric: metric, with: with, without: without, nightsWith: tagged.count, nightsWithout: untagged.count,
-                   change: abs(difference) > halfWidth ? .changed(difference) : .withinVariation)
+                   change: abs(difference) > halfWidth && metric.shownSize(difference) > 0 ? .changed(difference) : .withinVariation)
     }
 
     /// Half the width of the two-sided 95% interval for the difference between two samples' means: Welch's t-test,
@@ -132,10 +146,11 @@ nonisolated struct TagEffect: Equatable {
         }
         let changes = rows.compactMap { row -> String? in
             guard case .changed(let difference) = row.change else { return nil }
+            let shown = row.metric.shownSize(difference)
             let size = switch row.metric {
-            case .hrv: String(localized: "\(Int(abs(difference).rounded())) ms")
-            case .sleepingHeartRate: String(localized: "\(Int(abs(difference).rounded())) bpm")
-            case .sleep, .rem, .deep, .awake: DurationText.hoursMinutes(abs(difference))
+            case .hrv: String(localized: "\(Int(shown)) ms")
+            case .sleepingHeartRate: String(localized: "\(Int(shown)) bpm")
+            case .sleep, .rem, .deep, .awake: DurationText.hoursMinutes(shown)
             }
             return "\(row.metric.title) \(difference > 0 ? "↑" : "↓") \(size)"
         }

@@ -406,14 +406,24 @@ struct TagEffectEdgeTests {
             == .changed(-5))
     }
 
-    /// Samples without spread that differ by less than what the card shows (1 ms, 1 bpm, 1 minute) aren't a change.
+    /// Samples without spread that differ by less than the card can show (under half of 1 ms, 1 bpm or 1 minute, which
+    /// rounds to 0) aren't a change.
     @Test(arguments: [(TagEffect.Metric.hrv, 50.4, 50.0), (.sleepingHeartRate, 52.3, 52), (.sleep, 25_220, 25_200),
-                      (.awake, 1_800, 1_830)])
+                      (.awake, 1_800, 1_820)])
     func differenceBelowTheResolutionIsNotAChange(metric: TagEffect.Metric, with: Double, without: Double) {
         let row = TagEffect.row(metric, with: Array(repeating: with, count: 5), without: Array(repeating: without, count: 5))
-        withKnownIssue("Constant samples less than one display unit apart shouldn't read as changed (#253)") {
-            #expect(row.change == .withinVariation)
-        }
+        #expect(row.change == .withinVariation)
+    }
+
+    /// Constant samples half a display unit apart show as 1 ms, 1 bpm or 1m and change; just under half they don't (#253).
+    @Test(arguments: [(TagEffect.Metric.hrv, 50.0, 50.5, 50.49, "HRV ↑ 1 ms"), (.sleepingHeartRate, 52, 52.5, 52.49, "Sleeping HR ↑ 1 bpm"),
+                      (.sleep, 25_200, 25_230, 25_229, "Sleep ↑ 1m"), (.awake, 1_800, 1_770, 1_771, "Awake ↓ 1m")])
+    func smallestShownDifference(metric: TagEffect.Metric, without: Double, shown: Double, underHalf: Double, caption: String) {
+        let untagged = Array(repeating: without, count: 5)
+        let row = TagEffect.row(metric, with: Array(repeating: shown, count: 5), without: untagged)
+        #expect(row.change == .changed(shown - without))
+        #expect(TagEffect.caption([row]) == "Night after: \(caption)")
+        #expect(TagEffect.row(metric, with: Array(repeating: underHalf, count: 5), without: untagged).change == .withinVariation)
     }
 
     /// Whole-bpm sleeping heart rates: 5 of 12 tagged nights at 51 and the rest at 50, against 40 nights at 50. The
@@ -422,13 +432,9 @@ struct TagEffectEdgeTests {
         let row = TagEffect.row(.sleepingHeartRate, with: Array(repeating: 51, count: 5) + Array(repeating: 50, count: 7),
                                 without: Array(repeating: 50, count: 40))
         let caption = TagEffect.caption([row])
-        withKnownIssue("A tag comparison should never show a change of 0 (#253)") {
-            #expect(!caption.contains(" 0 bpm"), "\(caption)")
-        }
+        #expect(!caption.contains(" 0 bpm"), "\(caption)")
         let hrv = TagEffect.caption([TagEffect.row(.hrv, with: Array(repeating: 50.4, count: 5), without: Array(repeating: 50, count: 5))])
-        withKnownIssue("A tag comparison should never show a change of 0 (#253)") {
-            #expect(!hrv.contains(" 0 ms"), "\(hrv)")
-        }
+        #expect(!hrv.contains(" 0 ms"), "\(hrv)")
     }
 
     /// Swapping the sides only flips the sign: same verdict, same size.
@@ -643,9 +649,23 @@ struct MonthSummaryEdgeTests {
     @Test(arguments: [(MonthSummary.Metric.restingHeartRate, 55.04, 55.0), (.sleep, 25_220, 25_200), (.hrv, 40.03, 40)])
     func changeShownAsZeroIsSteady(metric: MonthSummary.Metric, current: Double, previous: Double) {
         let row = MonthSummary.row(metric, current: Array(repeating: current, count: 20), previous: Array(repeating: previous, count: 20))
-        withKnownIssue("A change the card would show as 0 should be steady (#253)") {
-            #expect(row.change == .steady)
+        #expect(row.change == .steady)
+    }
+
+    /// Constant months whose difference shows as the smallest non-zero value (0.1 with the extra decimal, 0.01 for
+    /// VO₂ max, 1 minute of sleep, per week for exercise) change; just under half of it they're steady (#253).
+    @Test(arguments: [(MonthSummary.Metric.steps, 8_000.0, 8_000.06, 8_000.049), (.exercise, 30, 30.01, 30.007),
+                      (.restingHeartRate, 55, 55.06, 55.049), (.hrv, 40, 40.06, 40.049), (.sleep, 25_200, 25_230, 25_229),
+                      (.vo2Max, 45, 45.006, 45.0049)])
+    func smallestShownChange(metric: MonthSummary.Metric, previous: Double, shown: Double, underHalf: Double) {
+        let before = Array(repeating: previous, count: 20)
+        let row = MonthSummary.row(metric, current: Array(repeating: shown, count: 20), previous: before)
+        guard case .changed(let difference) = row.change else {
+            Issue.record("\(metric) \(shown) against \(previous) should change, got \(row.change)")
+            return
         }
+        #expect((difference / metric.resolution).rounded() == 1)
+        #expect(MonthSummary.row(metric, current: Array(repeating: underHalf, count: 20), previous: before).change == .steady)
     }
 
     private func month(_ generator: inout SeededGenerator, mean: Double, spread: Double) -> [Double] {

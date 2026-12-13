@@ -100,18 +100,17 @@ struct MonthSummaryView: View {
 
     /// `fine` adds a decimal to a difference that would round to zero, since it's a real change (e.g. 0.4 bpm).
     private func value(_ value: Double, _ metric: MonthSummary.Metric, unit: Bool = true, fine: Bool = false) -> String {
-        let number = { (decimals: Int) in
-            let scale = pow(10, Double(decimals))
-            let decimals = fine && (value * scale).rounded() == 0 ? decimals + 1 : decimals
-            return value.formatted(.number.precision(.fractionLength(decimals)))
-        }
+        // The extra decimal sets `MonthSummary.Metric.resolution`, below which `MonthSummary.row` reads steady (#253).
+        let decimals = metric.decimals ?? 0
+        let shown = fine && (value * pow(10, Double(decimals))).rounded() == 0 ? decimals + 1 : decimals
+        let number = value.formatted(.number.precision(.fractionLength(shown)))
         return switch metric {
-        case .steps: number(0)
-        case .exercise: unit ? String(localized: "\(number(0)) min") : number(0)
-        case .restingHeartRate: unit ? String(localized: "\(number(0)) bpm") : number(0)
-        case .hrv: unit ? String(localized: "\(number(0)) ms") : number(0)
+        case .steps: number
+        case .exercise: unit ? String(localized: "\(number) min") : number
+        case .restingHeartRate: unit ? String(localized: "\(number) bpm") : number
+        case .hrv: unit ? String(localized: "\(number) ms") : number
         case .sleep: DurationText.hoursMinutes(value)
-        case .vo2Max: number(1)
+        case .vo2Max: number
         }
     }
 }

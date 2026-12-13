@@ -36,6 +36,19 @@ nonisolated struct MonthSummary: Equatable {
         /// sets a monthly minimum, so 14 is Grada's estimate. Watches estimate VO₂ max only after some outdoor
         /// walks and runs, so it needs just 2 readings.
         var minimumDays: Int { self == .vo2Max ? 2 : 14 }
+
+        /// Decimals `MonthSummaryView` shows the average with; nil for sleep, shown in whole minutes.
+        var decimals: Int? {
+            switch self {
+            case .steps, .exercise, .restingHeartRate, .hrv: 0
+            case .vo2Max: 1
+            case .sleep: nil
+            }
+        }
+
+        /// The smallest change `MonthSummaryView` shows: one unit of the extra decimal it gives a change that would
+        /// round to 0, or a minute of sleep (#253).
+        var resolution: Double { decimals.map { pow(10, -Double($0 + 1)) } ?? 60 }
     }
 
     enum Change: Equatable {
@@ -61,7 +74,8 @@ nonisolated struct MonthSummary: Equatable {
     let month: Date
     let rows: [Row]
 
-    /// A month's row from its daily values and the month before's. Exercise is per week, the rest per day.
+    /// A month's row from its daily values and the month before's. Exercise is per week, the rest per day. A change
+    /// the view would show as 0 (under half of `metric.resolution`, on the weekly figure for exercise) is steady (#253).
     static func row(_ metric: Metric, current: [Double], previous: [Double]) -> Row {
         let scale = metric == .exercise ? 7.0 : 1.0
         let average = current.count >= metric.minimumDays ? Baseline.average(current).map { $0 * scale } : nil
@@ -71,7 +85,8 @@ nonisolated struct MonthSummary: Equatable {
             return Row(metric: metric, average: average, previous: before, days: current.count, change: .unknown)
         }
         let difference = average - before
-        let change: Change = abs(difference) > max(0.2 * spread, halfWidth) * scale ? .changed(difference) : .steady
+        let shownAsZero = (abs(difference) / metric.resolution).rounded() == 0
+        let change: Change = abs(difference) > max(0.2 * spread, halfWidth) * scale && !shownAsZero ? .changed(difference) : .steady
         return Row(metric: metric, average: average, previous: before, days: current.count, change: change)
     }
 
