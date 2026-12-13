@@ -173,7 +173,8 @@ nonisolated struct OvernightVitals: Equatable {
     let wakeDay: Date
     /// Average HRV (SDNN, ms) of readings taken while asleep.
     var hrv: Double?
-    /// Lowest 5-minute average heart rate while asleep.
+    /// Lowest 5-minute average heart rate while asleep. Read from the store, a Garmin night has its daily resting
+    /// heart rate here instead, as Garmin's API has no sleeping minimum (`StoredDay.nightHeartRate`).
     var heartRate: Double?
     /// When the night's sleep started and ended, for sleep consistency.
     var bedtime: Date?

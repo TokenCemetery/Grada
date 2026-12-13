@@ -9,7 +9,7 @@ nonisolated enum Recovery {
         var hrv: Double?
         /// Earlier nights, used as the baseline.
         var hrvHistory: [Double]
-        /// Lowest heart rate while asleep.
+        /// Lowest heart rate while asleep, or Garmin's resting heart rate for its nights (`OvernightVitals.heartRate`).
         var restingHeartRate: Double?
         var restingHeartRateHistory: [Double]
         var asleep: TimeInterval?

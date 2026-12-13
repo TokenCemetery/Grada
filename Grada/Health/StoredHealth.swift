@@ -192,6 +192,12 @@ nonisolated struct StoredDay {
     }
 
     func value(for metric: QuantityMetric) -> Double? { metrics[metric] }
+
+    /// The night's heart rate: the lowest while asleep, or for a Garmin night its daily resting heart rate, since
+    /// Garmin's API has no sleeping minimum (#242). Read here rather than imported, so days already stored get it.
+    var nightHeartRate: Double? {
+        sleepingHeartRate ?? (source == GarminSource.sourceID && sleepNight != nil ? metrics[.restingHeartRate] : nil)
+    }
 }
 
 /// Card data read from the imported store, so cards load instantly and work offline. Each source's
@@ -352,14 +358,14 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     /// HRV and heart rate each come from the first source that has them, as daily values do: Garmin writes
     /// sleep and heart rate to Apple Health, but its HRV only comes from its files. Bed and wake time come
-    /// together from one source, so a night's timing isn't mixed between devices.
+    /// together from one source, so a night's timing isn't mixed between devices. Heart rate is `nightHeartRate`.
     func overnight(days: Int) async throws -> [OvernightVitals] {
         let rows = try rows(days: days)
         return lastDays(days).map { day in
             let timing = first(in: rows, on: day) { $0.bedtime != nil || $0.wakeTime != nil }
             return OvernightVitals(wakeDay: day,
                                    hrv: first(in: rows, on: day) { $0.overnightHRV != nil }?.overnightHRV,
-                                   heartRate: first(in: rows, on: day) { $0.sleepingHeartRate != nil }?.sleepingHeartRate,
+                                   heartRate: first(in: rows, on: day) { $0.nightHeartRate != nil }?.nightHeartRate,
                                    bedtime: timing?.bedtime, wakeTime: timing?.wakeTime)
         }
     }

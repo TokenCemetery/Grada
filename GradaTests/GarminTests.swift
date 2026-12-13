@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import SwiftData
 import Testing
 @testable import Grada
 
@@ -227,6 +228,48 @@ struct GarminTests {
         #expect(batch.daily[.hrv] == nil)
         #expect(batch.origins[.overnightHRV]?[tenth] == [GarminSource.originName])
         #expect(batch.origins[.sleep]?[tenth] == [GarminSource.originName])
+    }
+
+    /// Garmin's API has no sleeping heart rate, so its nights give Recovery their daily resting heart rate (#242).
+    @Test func garminNightsGiveRecoveryTheirRestingHeartRate() async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today)! }
+        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+                                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
+        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline), container: container)
+
+        // 30 steady nights at 50–51 bpm, then 55 last night: above the mean plus the 3 bpm SD floor.
+        let offsets = Array(-30...0)
+        let dailies = offsets.map { offset in
+            GarminData.Daily(calendarDate: DayKey.make(day(offset), calendar: calendar),
+                             heartRate: .init(restingValue: offset == 0 ? 55 : 50 + Double(abs(offset) % 2)))
+        }
+        let sleep = offsets.map { offset in
+            let wake = day(offset).addingTimeInterval(7 * 3600)
+            return GarminData.Sleep(sleepStartTimestampGMT: (wake.timeIntervalSince1970 - 8 * 3600) * 1000,
+                                    sleepEndTimestampGMT: wake.timeIntervalSince1970 * 1000,
+                                    deepSleepSeconds: 5400, lightSleepSeconds: 18000, remSleepSeconds: 5400)
+        }
+        let batch = GarminData.batch(days: DateInterval(start: day(-30), end: day(1)), dailies: dailies, sleep: sleep,
+                                     hrv: [], activities: [], calendar: calendar)
+        try await importer.save(batch, from: GarminSource.sourceID)
+        // A Garmin day without a night, and Apple Health's resting heart rate, give no night heart rate.
+        var restOnly = HealthBatch(days: DateInterval(start: day(-31), end: day(-30)))
+        restOnly.daily[.restingHeartRate] = [DayValue(day: day(-31), value: 70)]
+        try await importer.save(restOnly, from: GarminSource.sourceID)
+        try await importer.save(restOnly, from: HealthKitReader.sourceID)
+
+        let stored = StoredHealthData(container: container)
+        let overnight = try await stored.overnight(days: 32)
+        #expect(overnight.map(\.heartRate) == [nil] + dailies.map { $0.heartRate?.restingValue })
+
+        let builder = SnapshotBuilder(source: stored)
+        let recovery = try #require(try await builder.recoveryDays(1).first)
+        #expect(recovery.result?.reason == "Resting HR high")
+        let check = try #require(recovery.checks.first { $0.kind == .restingHeartRate })
+        #expect(check.value == 55 && check.isOff)
     }
 
     @Test func activitiesMapToWorkoutsInTheRange() throws {
