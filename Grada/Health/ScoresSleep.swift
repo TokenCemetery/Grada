@@ -144,10 +144,11 @@ nonisolated enum SleepScore {
     }
 
     /// Continuity of one night from its periods. Nil without stage detail: sources that record only "asleep"
-    /// don't record waking either, so the night would look unbroken.
+    /// don't record waking either, so the night would look unbroken. In a night with staged sleep, unstaged
+    /// periods count as asleep too (#245).
     static func quality(_ periods: [SleepPeriod]) -> Quality? {
-        let asleep = periods.filter { $0.stage != .awake && $0.stage != nil }.sorted { $0.start < $1.start }
-        guard !asleep.isEmpty else { return nil }
+        guard periods.contains(where: { $0.stage != .awake && $0.stage != nil }) else { return nil }
+        let asleep = periods.filter { $0.stage != .awake }.sorted { $0.start < $1.start }
         // Merge overlapping stretches so a gap between them is time awake or off the wrist.
         var merged: [(start: Date, end: Date)] = []
         for period in asleep {
@@ -164,11 +165,12 @@ nonisolated enum SleepScore {
     }
 
     /// Continuity from a night's stage totals, for sources with no stage timeline, such as Garmin's API (#100):
-    /// its awake total is the time awake after onset. Nil without stages, as for periods.
+    /// its awake total is the time awake after onset. Nil without stages, as for periods; with them, unspecified
+    /// sleep counts as asleep too, so asleep is the night's `asleep` (#245).
     static func quality(_ night: SleepNight) -> Quality? {
-        let asleep = [SleepStage.deep, .core, .rem].reduce(0) { $0 + (night.stages[$1] ?? 0) }
-        guard asleep > 0 else { return nil }
-        return Quality(asleep: asleep, wakeAfterOnset: night.stages[.awake] ?? 0, longAwakenings: nil)
+        let staged = [SleepStage.deep, .core, .rem].reduce(0) { $0 + (night.stages[$1] ?? 0) }
+        guard staged > 0 else { return nil }
+        return Quality(asleep: night.asleep, wakeAfterOnset: night.stages[.awake] ?? 0, longAwakenings: nil)
     }
 
     /// Nil until the night has stage detail and the week has a Sleep Regularity Index. Without a count of

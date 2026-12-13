@@ -439,14 +439,15 @@ struct SleepScoreEdgeTests {
     /// can't tell the stage would record. That stretch is recorded sleep, not time awake.
     @Test func unstagedStretchInAStagedNight() throws {
         let quality = try #require(SleepScore.quality([minutes(0, 120, .core), minutes(120, 360, nil), minutes(360, 480, .rem)]))
-        withKnownIssue("Unstaged sleep inside a staged night counts as time awake and an awakening (#245)") {
-            #expect(quality.wakeAfterOnset == 0)
-            #expect(quality.longAwakenings == 0)
-            #expect(quality.asleep == 480 * 60)
-        }
+        #expect(quality.wakeAfterOnset == 0)
+        #expect(quality.longAwakenings == 0)
+        #expect(quality.asleep == 480 * 60)
         // An unstaged period overlapping staged ones changes nothing.
         let overlapped = try #require(SleepScore.quality([minutes(0, 240, .core), minutes(0, 480, nil), minutes(240, 480, .rem)]))
         #expect(overlapped == SleepScore.Quality(asleep: 480 * 60, wakeAfterOnset: 0, longAwakenings: 0))
+        // A gap between unstaged and staged sleep is time awake, as between staged periods.
+        let apart = try #require(SleepScore.quality([minutes(0, 30, nil), minutes(60, 480, .core)]))
+        #expect(apart == SleepScore.Quality(asleep: 450 * 60, wakeAfterOnset: 30 * 60, longAwakenings: 1))
     }
 
     // MARK: quality(night)
@@ -468,10 +469,8 @@ struct SleepScoreEdgeTests {
     @Test func stageTotalsCountUnspecifiedSleep() throws {
         let night = SleepNight(wakeDay: start, stages: [.deep: hour, .core: 3 * hour, .awake: 600], unspecified: 3 * hour)
         let quality = try #require(SleepScore.quality(night))
-        withKnownIssue("Unspecified sleep should count toward the asleep time, as in SleepNight.asleep (#245)") {
-            #expect(quality.asleep == night.asleep)
-            #expect(quality.asleep == 7 * hour)
-        }
+        #expect(quality.asleep == night.asleep)
+        #expect(quality.asleep == 7 * hour)
         #expect(quality.wakeAfterOnset == 600)
     }
 
