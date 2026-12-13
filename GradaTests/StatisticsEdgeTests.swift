@@ -328,11 +328,7 @@ struct TagEffectEdgeTests {
 
     @Test(arguments: Array(zip(1...120, TagEffectEdgeTests.publishedT)))
     func criticalTMatchesPublishedTable(degrees: Int, published: Double) {
-        withKnownIssue("Past 30 degrees criticalT should stay within 0.002 of Student's t (#252)") {
-            #expect(abs(TagEffect.criticalT(Double(degrees)) - published) <= 0.002, "t(\(degrees))")
-        } when: {
-            (31...38).contains(degrees)
-        }
+        #expect(abs(TagEffect.criticalT(Double(degrees)) - published) <= 0.002, "t(\(degrees))")
     }
 
     /// Fractional Welch degrees land between the neighbouring whole ones.
@@ -344,10 +340,15 @@ struct TagEffectEdgeTests {
     }
 
     /// Never produced by Welch's formula, but the value must still be usable.
-    @Test(arguments: [0, 0.3, -5, .infinity, .nan])
+    @Test(arguments: [0, 0.3, -5, -1e19, .infinity, .nan])
     func degenerateDegreesGiveAUsableValue(degrees: Double) {
         let t = TagEffect.criticalT(degrees)
         #expect(t.isFinite && t >= 1.95)
+    }
+
+    /// Past `Int.max` the whole-degree conversion would trap; such degrees use the normal value (#252).
+    @Test func degreesBeyondIntMaxUseTheNormalValue() {
+        #expect(TagEffect.criticalT(1e19) == 1.96)
     }
 
     @Test func criticalTNeverRises() {

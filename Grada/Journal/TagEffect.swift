@@ -84,16 +84,18 @@ nonisolated struct TagEffect: Equatable {
         return criticalT(degrees) * standardError
     }
 
-    /// Student's t two-sided 95% critical values for 1 to 30 degrees of freedom.
+    /// Student's t two-sided 95% critical values for 1 to 40 degrees of freedom (#252).
     private static let tTable: [Double] = [12.706, 4.303, 3.182, 2.776, 2.571, 2.447, 2.365, 2.306, 2.262, 2.228,
                                            2.201, 2.179, 2.160, 2.145, 2.131, 2.120, 2.110, 2.101, 2.093, 2.086,
-                                           2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042]
+                                           2.080, 2.074, 2.069, 2.064, 2.060, 2.056, 2.052, 2.048, 2.045, 2.042,
+                                           2.040, 2.037, 2.035, 2.032, 2.030, 2.028, 2.026, 2.024, 2.023, 2.021]
 
-    /// The two-sided 95% critical value of Student's t. Fractional degrees round down, the stricter side; past 30
-    /// the first Cornish–Fisher term on the normal 1.96 is within 0.002.
+    /// The two-sided 95% critical value of Student's t. Fractional degrees round down, the stricter side; past 40
+    /// the first Cornish–Fisher term on the normal 1.96 is at most 0.002 below Student's t up to 120 degrees, and
+    /// closer beyond (#252). Non-finite degrees, or too many to count, use the normal 1.96.
     static func criticalT(_ degrees: Double) -> Double {
-        guard degrees.isFinite else { return 1.96 }
-        let whole = max(1, Int(degrees))
+        guard degrees.isFinite, degrees < Double(Int.max) else { return 1.96 }
+        let whole = Int(max(1, degrees))
         if whole <= tTable.count { return tTable[whole - 1] }
         let z = 1.959964
         return z + (z * z * z + z) / (4 * Double(whole))
