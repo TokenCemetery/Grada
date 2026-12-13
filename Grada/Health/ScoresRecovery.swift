@@ -172,15 +172,31 @@ nonisolated enum Resources {
 
     /// Drain per 5 minutes awake: the normal cost of being up and about, about 4 an hour.
     private static let calmDrain = 0.33
-    /// Charge per 5 minutes of calm daytime rest, like Garmin. Rest is heart rate within
-    /// `restShare` of heart rate reserve above resting.
+    /// Charge per 5 minutes of calm daytime rest, like Garmin, with heart rate within `restShare` of heart rate
+    /// reserve above resting. From `restShare` to `calmShare` the change moves linearly from this charge to
+    /// `calmDrain`, so one beat per minute never flips rest into being awake (#247). The ramp is centred on the
+    /// former 5% edge, so an ordinary day's balance (#243) is unchanged.
     private static let restCharge = 0.1
-    private static let restShare = 0.05
+    private static let restShare = 0.02
+    /// From this share of heart rate reserve being awake drains the full `calmDrain` (#247).
+    private static let calmShare = 0.08
     /// From this share of heart rate reserve, while not in a workout, counts as stress or activity: where
     /// `DayIntensity` starts light, so ordinary sitting and standing stay calm.
     private static let raisedShare = DayIntensity.lowerBounds[0]
     /// Extra drain per 5 minutes for each unit of reserve share above `raisedShare`.
     private static let raisedDrain = 2.0
+    /// Sleep charge factor by heart rate above resting: 1.2 at or below resting, down to 1 at resting + 5,
+    /// 1 up to resting + 10, down to 0.5 at resting + 20 and 0.5 above. Linear between the points, so one
+    /// beat per minute never jumps the charge (#247).
+    private static func sleepHeartRateFactor(_ aboveResting: Double) -> Double {
+        switch aboveResting {
+        case ...0: 1.2
+        case ..<5: 1.2 - 0.2 * aboveResting / 5
+        case ...10: 1
+        case ..<20: 1 - 0.5 * (aboveResting - 10) / 10
+        default: 0.5
+        }
+    }
     /// Below this level every drain eases in proportion, so the level approaches 0 instead of sitting on it.
     private static let easingLevel = 20.0
     /// Heart rate is carried forward over gaps up to this long (watches sample every few minutes).
@@ -270,7 +286,7 @@ nonisolated enum Resources {
             let cause: Cause
             if let period {
                 var charge = period.stage == nil ? unstagedCharges[period.start] ?? sleepCharge(nil) : sleepCharge(period.stage)
-                if let hr { charge *= hr <= restingHeartRate ? 1.2 : (hr > restingHeartRate + 10 ? 0.5 : 1) }
+                if let hr { charge *= sleepHeartRateFactor(hr - restingHeartRate) }
                 (change, cause) = (charge, .sleep)
             } else if workouts.contains(where: { $0.contains(middle) }) {
                 // Without heart rate, assume moderate effort.
@@ -280,8 +296,11 @@ nonisolated enum Resources {
                 // Continuous with the calm drain at `raisedShare`.
                 let share = min((hr - restingHeartRate) / reserve, 1)
                 (change, cause) = (-(calmDrain + raisedDrain * (share - raisedShare)), .raisedHeartRate)
-            } else if let hr, (hr - restingHeartRate) / reserve <= restShare {
-                (change, cause) = (restCharge, .rest)
+            } else if let hr, (hr - restingHeartRate) / reserve < calmShare {
+                // From the rest charge at `restShare` to the calm drain at `calmShare` (#247).
+                let blend = min(max(((hr - restingHeartRate) / reserve - restShare) / (calmShare - restShare), 0), 1)
+                change = restCharge - blend * (restCharge + calmDrain)
+                cause = change > 0 ? .rest : .awake
             } else {
                 (change, cause) = (-calmDrain, .awake)
             }

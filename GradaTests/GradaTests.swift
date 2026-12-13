@@ -1184,7 +1184,7 @@ struct ResourcesTests {
         #expect(awake.level < byTotals - 10)
     }
 
-    /// Within 5% of the reserve above resting is rest; 75 bpm (16%) is only being awake; 100 bpm (36%) is raised.
+    /// Within 2% of the reserve above resting is rest (#247); 75 bpm (16%) is only being awake; 100 bpm (36%) is raised.
     @Test func heartRateSharesPickTheCause() throws {
         let interval = DateInterval(start: start, end: hours(1))
         func cause(_ bpm: Double) throws -> (Resources.Cause, Double) {
@@ -1193,7 +1193,7 @@ struct ResourcesTests {
                                                     restingHeartRate: 55, maxHeartRate: 180, startLevel: 50).first)
             return (step.cause, step.change)
         }
-        let rest = try cause(61)
+        let rest = try cause(57)
         #expect(rest.0 == .rest && rest.1 > 0)
         let calm = try cause(75)
         #expect(calm.0 == .awake)

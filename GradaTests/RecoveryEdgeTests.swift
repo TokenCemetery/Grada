@@ -414,7 +414,7 @@ private struct SeededGenerator: RandomNumberGenerator {
 }
 
 private let causeCases: [(Double, Resources.Cause)] = [
-    (40, .rest), (50, .rest), (55, .rest), (56, .awake), (79, .awake), (80, .raisedHeartRate), (150, .raisedHeartRate),
+    (40, .rest), (50, .rest), (52, .rest), (55, .awake), (79, .awake), (80, .raisedHeartRate), (150, .raisedHeartRate),
     (250, .raisedHeartRate),
 ]
 
@@ -484,7 +484,8 @@ struct ResourcesEdgeTests {
 
     // What the heart rate means
 
-    /// Share of reserve = (bpm − 50) / 100: calm up to 5%, raised from 30% (light intensity, `DayIntensity`).
+    /// Share of reserve = (bpm − 50) / 100: charging rest up to about 3.4% (the ramp from 2% to 8% crosses 0 there,
+    /// #247), raised from 30% (light intensity, `DayIntensity`).
     @Test(arguments: causeCases)
     func heartRatePicksTheCause(_ bpm: Double, cause: Resources.Cause) throws {
         let step = try firstStep(bpm: bpm)
@@ -516,13 +517,35 @@ struct ResourcesEdgeTests {
         }
         #expect(jumps({ hourAt($0, workout: true) }, 30...220).isEmpty)
         let awake = jumps({ hourAt($0) }, 30...220)
-        withKnownIssue("Awake, one bpm at the edge of calm rest (5% of reserve) should not swing the level by several points an hour (#247)") {
-            #expect(awake.isEmpty, "\(awake)")
-        }
+        #expect(awake.isEmpty, "\(awake)")
         let asleep = jumps({ hourAt($0, sleep: .core) }, 30...150)
-        withKnownIssue("Asleep, one bpm at resting or resting + 10 should not swing the charge by several points an hour (#247)") {
-            #expect(asleep.isEmpty, "\(asleep)")
-        }
+        #expect(asleep.isEmpty, "\(asleep)")
+        let deep = jumps({ hourAt($0, sleep: .deep) }, 30...150)
+        #expect(deep.isEmpty, "Deep sleep charges the most, so its slope is the steepest: \(deep)")
+    }
+
+    /// Awake: the rest charge up to 2% of reserve, the calm drain from 8% to 30%, linear in between: centred on the
+    /// former 5% edge so an ordinary day's balance (#243) is unchanged (#247).
+    @Test func awakeChangeRampsFromRestToCalm() throws {
+        let rest = try firstStep(bpm: 52).change, calm = try firstStep(bpm: 58).change
+        #expect(rest > 0 && calm < 0)
+        #expect(abs(try firstStep(bpm: 40).change - rest) < 1e-12)
+        #expect(abs(try firstStep(bpm: 79).change - calm) < 1e-12)
+        let midway = try firstStep(bpm: 55).change
+        #expect(abs(midway - (rest + calm) / 2) < 1e-12)
+    }
+
+    /// Asleep: ×1.2 at or below resting, ×1 from resting + 5 to + 10, ×0.5 from resting + 20, linear in between (#247).
+    @Test func sleepFactorHasFlatStretches() throws {
+        func charge(_ bpm: Double) throws -> Double { try firstStep(bpm: bpm, sleep: [night(.core)]).change }
+        let unknown = try firstStep(bpm: nil, sleep: [night(.core)]).change
+        #expect(abs(try charge(40) - 1.2 * unknown) < 1e-12)
+        #expect(abs(try charge(50) - 1.2 * unknown) < 1e-12)
+        #expect(abs(try charge(55) - unknown) < 1e-12)
+        #expect(abs(try charge(60) - unknown) < 1e-12)
+        #expect(abs(try charge(65) - 0.75 * unknown) < 1e-12)
+        #expect(abs(try charge(70) - 0.5 * unknown) < 1e-12)
+        #expect(abs(try charge(120) - 0.5 * unknown) < 1e-12)
     }
 
     @Test func workoutIsAWorkoutWhateverTheHeartRate() throws {
