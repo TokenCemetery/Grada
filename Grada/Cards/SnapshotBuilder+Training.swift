@@ -96,15 +96,28 @@ nonisolated extension SnapshotBuilder {
         guard let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
                                                         highestRecorded: try await source.highestHeartRate(days: 365))
         else { return nil }
-        let workouts = try await source.workouts(days: 4)
-            .map { RecoveryTime.Workout(end: $0.start.addingTimeInterval($0.duration), averageHeartRate: $0.averageHeartRate) }
-            .filter { $0.end <= now }
-        guard let lastEnd = workouts.map(\.end).max() else { return (nil, nil) }
+        let summaries = try await source.workouts(days: 4).filter { $0.start.addingTimeInterval($0.duration) <= now }
+        guard let lastEnd = summaries.map({ $0.start.addingTimeInterval($0.duration) }).max() else { return (nil, nil) }
+        let workouts = try await recoveryWorkouts(summaries, maxHeartRate: maxHeartRate)
         let today = calendar.startOfDay(for: now)
         let wake = try await source.overnight(days: 1).last.flatMap { $0.wakeDay == today ? $0.wakeTime : nil }
         let morning = try await recoveryDays(1).last?.result?.rating
         return (RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: maxHeartRate, now: now,
                                          wake: wake, morningRecovery: morning), lastEnd)
+    }
+
+    /// `summaries` for Recovery Time, with time in zones from each one's heart rate timeline when it has one.
+    /// The timeline is read live, so a failed read (a locked phone, no network) falls back to the average.
+    func recoveryWorkouts(_ summaries: [WorkoutSummary], maxHeartRate: Double) async throws -> [RecoveryTime.Workout] {
+        var workouts: [RecoveryTime.Workout] = []
+        for summary in summaries {
+            let end = summary.start.addingTimeInterval(summary.duration)
+            let heartRate = (try? await source.workoutDetail(summary).heartRate) ?? []
+            workouts.append(RecoveryTime.Workout(
+                end: end, duration: summary.duration, averageHeartRate: summary.averageHeartRate,
+                zoneSeconds: heartRate.isEmpty ? nil : IntensityZones.time(heartRate, end: end, maxHeartRate: maxHeartRate)))
+        }
+        return workouts
     }
 
     func lastWorkout() async throws -> CardSnapshot {

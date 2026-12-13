@@ -235,16 +235,31 @@ nonisolated enum LoadFocus {
 
 /// Hours until the heart's parasympathetic (rest) activity is back to normal after training. Stanley, Peake &
 /// Buchheit 2013 (Sports Med 43:1259) pooled the studies: up to 24 h after low-intensity exercise, 24–48 h after
-/// threshold intensity and at least 48 h after high intensity, with duration mattering less than intensity. A
-/// workout's intensity is its average heart rate's `IntensityZones` zone; threshold takes the middle of its range.
+/// threshold intensity and at least 48 h after high intensity, with duration mattering less than intensity.
+/// A workout is high with at least 10 minutes of heart rate in the high `IntensityZones` zone, else threshold with
+/// at least 10 minutes at threshold or above; the 10 minutes is Grada's choice. Without a heart rate timeline its
+/// average heart rate's zone decides. Threshold takes the middle of its range. Low is the review's upper bound,
+/// reached after 60 minutes and scaled down for shorter workouts (Grada's choice: the review gives only the bound).
+/// A low workout averaging below 64% of max heart rate, under ACSM's moderate intensity (Garber et al. 2011, Med
+/// Sci Sports Exerc 43:1334), is light activity and adds no recovery time.
 /// The morning's overnight HRV and resting heart rate measure that recovery directly, so when this morning's
 /// Recovery isn't Good while a workout's time hadn't run out, recovery runs on to the next morning's check.
 nonisolated enum RecoveryTime {
     struct Workout: Equatable {
         let end: Date
+        let duration: TimeInterval
         /// Nil without heart rate, counted as low intensity.
         let averageHeartRate: Double?
+        /// Seconds in low, threshold and high from the heart rate timeline; nil without one.
+        var zoneSeconds: [TimeInterval]?
     }
+
+    /// Time in a zone that makes the workout that intensity; Grada's choice.
+    static let zoneTime: TimeInterval = 10 * 60
+    /// Below this share of max heart rate on average a workout is light activity (Garber et al. 2011).
+    static let lightIntensity = 0.64
+    /// Low intensity's full 24 h from this duration on; Grada's choice.
+    static let fullLowDuration: TimeInterval = 60 * 60
 
     static func hours(_ zone: IntensityZones.Zone) -> Double {
         switch zone {
@@ -254,13 +269,29 @@ nonisolated enum RecoveryTime {
         }
     }
 
+    static func zone(_ workout: Workout, maxHeartRate: Double) -> IntensityZones.Zone {
+        guard let seconds = workout.zoneSeconds else {
+            return workout.averageHeartRate.map { IntensityZones.zone($0, maxHeartRate: maxHeartRate) } ?? .low
+        }
+        if seconds[2] >= zoneTime { return .high }
+        return seconds[1] + seconds[2] >= zoneTime ? .threshold : .low
+    }
+
+    /// Recovery hours after `workout`; 0 for light activity.
+    static func hours(_ workout: Workout, maxHeartRate: Double) -> Double {
+        let intensity = zone(workout, maxHeartRate: maxHeartRate)
+        guard intensity == .low else { return hours(intensity) }
+        if let average = workout.averageHeartRate, average / maxHeartRate < lightIntensity { return 0 }
+        return hours(.low) * min(max(workout.duration, 0) / fullLowDuration, 1)
+    }
+
     /// When the latest-finishing recovery among `workouts` ends; nil when none is still running at `now`.
     /// `wake` is this morning's wake-up, `morningRecovery` this morning's Recovery rating.
     static func recoveredAt(workouts: [Workout], maxHeartRate: Double, now: Date,
                             wake: Date?, morningRecovery: DayRating?) -> Date? {
-        let ends = workouts.filter { $0.end <= now }.map { workout in
-            let zone = workout.averageHeartRate.map { IntensityZones.zone($0, maxHeartRate: maxHeartRate) } ?? .low
-            return workout.end.addingTimeInterval(hours(zone) * 3600)
+        let ends = workouts.filter { $0.end <= now }.compactMap { workout -> Date? in
+            let recovery = hours(workout, maxHeartRate: maxHeartRate)
+            return recovery > 0 ? workout.end.addingTimeInterval(recovery * 3600) : nil
         }
         guard var recovered = ends.max() else { return nil }
         if let wake, let morningRecovery, morningRecovery != .good, recovered > wake, wake <= now {

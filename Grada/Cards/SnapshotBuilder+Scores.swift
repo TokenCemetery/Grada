@@ -127,8 +127,10 @@ nonisolated extension SnapshotBuilder {
         let needs = try await sleepGoals(count + history - 1)
         let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
                                                   highestRecorded: try await source.highestHeartRate(days: 365))
-        let workouts = try await source.workouts(days: count + 3)
-            .map { RecoveryTime.Workout(end: $0.start.addingTimeInterval($0.duration), averageHeartRate: $0.averageHeartRate) }
+        var workouts: [RecoveryTime.Workout] = []
+        if let maxHeartRate {
+            workouts = try await recoveryWorkouts(try await source.workouts(days: count + 3), maxHeartRate: maxHeartRate)
+        }
 
         return days.indices.map { index in
             let at = min(now, calendar.date(byAdding: .day, value: 1, to: days[index])!)

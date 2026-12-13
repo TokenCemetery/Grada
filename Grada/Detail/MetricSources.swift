@@ -202,7 +202,7 @@ extension CardKind {
         case .intensityMinutes: [.bull2020, .garber2011, .tanaka2001]
         case .dayIntensity: [.garber2011, .tanaka2001]
         case .strain: [.edwards1993, .hulin2016, .gabbett2016, .impellizzeri2020, .foster1998, .clemente2019, .foster2001, .tanaka2001]
-        case .recoveryTime: [.stanley2013, .seiler2010, .tanaka2001]
+        case .recoveryTime: [.stanley2013, .seiler2010, .garber2011, .tanaka2001]
         case .trainingReadiness: [.ohayon2017, .stanley2013, .plews2012, .gabbett2016, .watson2015, .hirshkowitz2015]
         case .loadFocus: [.seiler2010, .seilerKjerland2006, .sylta2014, .tanaka2001]
         case .vo2Max: [.kaminsky2015]
@@ -227,7 +227,7 @@ extension CardKind {
         case .sleepScore:
             String(localized: "The indicators come from the studies above. Counting each the same is Grada's choice; the experts didn't weigh them.")
         case .recoveryTime:
-            String(localized: "The review grades intensity by physiological thresholds, not heart rate. Judging each workout by its average heart rate, placing the thresholds at 82% and 88% of max heart rate (Seiler's zones) and taking 36 hours for the 24–48 hour range are Grada's choices.")
+            String(localized: "The review grades intensity by physiological thresholds, not heart rate. Placing the thresholds at 82% and 88% of max heart rate (Seiler's zones), judging a workout by 10 minutes in a zone, taking 36 hours for the 24–48 hour range and reaching easy exercise's 24 hours after an hour are Grada's choices.")
         case .sleepNeed:
             String(localized: "Your sleep need is the median sleep of your weekend nights over the last \(SleepNeed.learningDays) days, once there are \(SleepNeed.minimumFreeNights). Your usual wake-up and bedtime are the medians of the last \(Bedtime.nights) nights, weekdays and weekends apart once each has \(Bedtime.minimumNights) nights. The bedtime doesn't add time awake in bed, which trackers measure poorly. These windows, and letting a weekend run up to an hour later, are Grada's choices; no study sets them. Paying back at most an hour of sleep debt a night is Grada's choice too.")
         case .restingHeartRate:

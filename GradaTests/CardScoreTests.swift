@@ -244,35 +244,71 @@ struct RecoveryTimeTests {
         #expect(IntensityZones.zone(176, maxHeartRate: 200) == .high)
     }
 
-    /// Stanley et al. 2013: up to 24 h after low, 24–48 h after threshold, at least 48 h after high intensity.
-    @Test func hoursFollowIntensity() {
-        let start = { (heartRate: Double?) in
-            RecoveryTime.recoveredAt(workouts: [.init(end: self.hoursAgo(10), averageHeartRate: heartRate)],
-                                     maxHeartRate: 200, now: self.now, wake: nil, morningRecovery: nil)
-        }
-        #expect(start(140) == hoursAgo(10 - 24))
-        #expect(start(nil) == hoursAgo(10 - 24), "Without heart rate a workout counts as low")
-        #expect(start(170) == hoursAgo(10 - 36))
-        #expect(start(180) == hoursAgo(10 - 48))
+    private func workout(endedHoursAgo hours: Double, minutes: Double, heartRate: Double?,
+                         zoneMinutes: [Double]? = nil) -> RecoveryTime.Workout {
+        RecoveryTime.Workout(end: hoursAgo(hours), duration: minutes * 60, averageHeartRate: heartRate,
+                             zoneSeconds: zoneMinutes?.map { $0 * 60 })
+    }
+
+    private func recoveredAt(_ workouts: [RecoveryTime.Workout], wake: Date? = nil,
+                             morningRecovery: DayRating? = nil) -> Date? {
+        RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: 200, now: now, wake: wake, morningRecovery: morningRecovery)
+    }
+
+    /// Garber et al. 2011: below 64% of max heart rate is lighter than moderate intensity, so a walk adds nothing.
+    @Test func lightWalkAddsNoRecovery() {
+        #expect(recoveredAt([workout(endedHoursAgo: 1, minutes: 20, heartRate: 120, zoneMinutes: [20, 0, 0])]) == nil)
+        #expect(recoveredAt([workout(endedHoursAgo: 1, minutes: 20, heartRate: 120)]) == nil)
+    }
+
+    /// Stanley et al. 2013: up to 24 h after low intensity, reached after 60 minutes.
+    @Test func lowIntensityScalesWithDuration() {
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 30, heartRate: 140, zoneMinutes: [30, 0, 0])])
+                == hoursAgo(2 - 12))
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 90, heartRate: 140, zoneMinutes: [90, 0, 0])])
+                == hoursAgo(2 - 24))
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 30, heartRate: nil)]) == hoursAgo(2 - 12),
+                "Without heart rate a workout counts as low")
+    }
+
+    /// Intervals average low but spend 10 minutes high: 48 h. A tempo's 10 minutes at threshold: 36 h.
+    @Test func timeInZoneSetsIntensity() {
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 45, heartRate: 150, zoneMinutes: [33, 2, 10])])
+                == hoursAgo(2 - 48))
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 45, heartRate: 150, zoneMinutes: [33, 6, 6])])
+                == hoursAgo(2 - 36), "Threshold counts time in high too")
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 40, heartRate: 155, zoneMinutes: [28, 12, 0])])
+                == hoursAgo(2 - 36))
+        #expect(recoveredAt([workout(endedHoursAgo: 2, minutes: 60, heartRate: 170, zoneMinutes: [52, 8, 0])])
+                == hoursAgo(2 - 24), "Under 10 minutes at threshold is low, whatever the average")
+    }
+
+    /// Without a heart rate timeline the average decides, as Stanley et al. 2013 grade it.
+    @Test func averageDecidesWithoutTimeline() {
+        #expect(recoveredAt([workout(endedHoursAgo: 10, minutes: 40, heartRate: 170)]) == hoursAgo(10 - 36))
+        #expect(recoveredAt([workout(endedHoursAgo: 10, minutes: 40, heartRate: 180)]) == hoursAgo(10 - 48))
+        #expect(recoveredAt([workout(endedHoursAgo: 10, minutes: 60, heartRate: 140)]) == hoursAgo(10 - 24))
     }
 
     @Test func latestRecoveryWinsAndEndsOnTime() {
-        let workouts: [RecoveryTime.Workout] = [.init(end: hoursAgo(40), averageHeartRate: 180),
-                                                .init(end: hoursAgo(2), averageHeartRate: 140)]
-        #expect(RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: 200, now: now, wake: nil, morningRecovery: nil)
-                == hoursAgo(2 - 24))
-        #expect(RecoveryTime.recoveredAt(workouts: [.init(end: hoursAgo(30), averageHeartRate: 140)], maxHeartRate: 200,
-                                         now: now, wake: nil, morningRecovery: nil) == nil)
+        let workouts = [workout(endedHoursAgo: 40, minutes: 60, heartRate: 180),
+                        workout(endedHoursAgo: 2, minutes: 60, heartRate: 140)]
+        #expect(recoveredAt(workouts) == hoursAgo(2 - 24))
+        #expect(recoveredAt([workout(endedHoursAgo: 30, minutes: 60, heartRate: 140)]) == nil)
     }
 
     /// Waking up still recovering with this morning's Recovery off runs on to the next morning.
     @Test func morningRecoveryExtendsToTheNextMorning() {
-        let workouts: [RecoveryTime.Workout] = [.init(end: hoursAgo(30), averageHeartRate: 170)]
+        let workouts = [workout(endedHoursAgo: 30, minutes: 60, heartRate: 170)]
         let wake = hoursAgo(3)
-        #expect(RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: 200, now: now, wake: wake, morningRecovery: .fair)
-                == wake.addingTimeInterval(24 * 3600))
-        #expect(RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: 200, now: now, wake: wake, morningRecovery: .good)
-                == hoursAgo(30 - 36))
+        #expect(recoveredAt(workouts, wake: wake, morningRecovery: .fair) == wake.addingTimeInterval(24 * 3600))
+        #expect(recoveredAt(workouts, wake: wake, morningRecovery: .good) == hoursAgo(30 - 36))
+    }
+
+    /// A light walk after waking adds no recovery time, so it can't start the run-on to the next morning.
+    @Test func lightWalkDoesNotExtendToTheNextMorning() {
+        let walk = workout(endedHoursAgo: 1, minutes: 20, heartRate: 120, zoneMinutes: [20, 0, 0])
+        #expect(recoveredAt([walk], wake: hoursAgo(3), morningRecovery: .poor) == nil)
     }
 
     @MainActor
