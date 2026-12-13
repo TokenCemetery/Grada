@@ -34,7 +34,7 @@ struct SleepScoreTests {
         let quality = try #require(SleepScore.quality(night))
         #expect(quality == SleepScore.Quality(asleep: 7.5 * 3600, wakeAfterOnset: 25 * 60, longAwakenings: nil))
         let result = try #require(SleepScore.score(quality: quality, need: 7 * 3600, regularity: 85, age: 35))
-        #expect(result == SleepScore.Result(score: 75, rating: .fair, reason: "Long time awake"))
+        #expect(result == SleepScore.Result(score: 67, rating: .fair, reason: "Long time awake"))
     }
 
     @Test func everyIndicatorMetScores100() throws {
@@ -42,19 +42,40 @@ struct SleepScoreTests {
         #expect(result == SleepScore.Result(score: 100, rating: .good, reason: "All indicators met"))
     }
 
-    /// NSF cut-offs: efficiency 85%, WASO 20 minutes (30 from 65), one awakening over 5 minutes (two from 65).
+    /// NSF cut-offs: WASO 20 minutes (30 from 65), one awakening over 5 minutes (two from 65).
     @Test func nsfCutOffs() throws {
         let short = try #require(SleepScore.score(quality: quality(asleepHours: 6.9), need: 7 * 3600, regularity: 85, age: 35))
-        #expect(short == SleepScore.Result(score: 80, rating: .fair, reason: "Short sleep"))
+        #expect(short == SleepScore.Result(score: 75, rating: .fair, reason: "Short sleep"))
         let awake = try #require(SleepScore.score(quality: quality(wakeMinutes: 21), need: 7 * 3600, regularity: 85, age: 35))
         #expect(awake.reason == "Long time awake")
         #expect(try #require(SleepScore.score(quality: quality(wakeMinutes: 25), need: 7 * 3600, regularity: 85, age: 70)).rating == .good)
         #expect(try #require(SleepScore.score(quality: quality(wakeMinutes: 31), need: 7 * 3600, regularity: 85, age: 70)).reason == "Long time awake")
-        // 90 minutes awake in 8 hours asleep is 84% efficiency and over 20 minutes of WASO.
+        // 90 minutes awake in 8 hours asleep (84% efficiency) misses the time-awake check once, not twice.
         let restless = try #require(SleepScore.score(quality: quality(wakeMinutes: 90), need: 7 * 3600, regularity: 85, age: 35))
-        #expect(restless == SleepScore.Result(score: 60, rating: .poor, reason: "Low sleep efficiency · 1 more"))
+        #expect(restless == SleepScore.Result(score: 75, rating: .fair, reason: "Long time awake"))
         #expect(try #require(SleepScore.score(quality: quality(awakenings: 2), need: 7 * 3600, regularity: 85, age: 35)).rating == .fair)
         #expect(try #require(SleepScore.score(quality: quality(awakenings: 2), need: 7 * 3600, regularity: 85, age: 70)).rating == .good)
+    }
+
+    /// Efficiency isn't scored: without sleep latency it only restates time awake, so a restless night misses one
+    /// indicator. Four indicators with a stage timeline, three from stage totals.
+    @Test func timeAwakeCostsOneIndicator() throws {
+        let timeline = try #require(SleepScore.score(quality: quality(wakeMinutes: 40), need: 7 * 3600, regularity: 85, age: 35))
+        #expect(timeline == SleepScore.Result(score: 75, rating: .fair, reason: "Long time awake"))
+        let totals = SleepScore.Quality(asleep: 8 * 3600, wakeAfterOnset: 40 * 60, longAwakenings: nil)
+        let fromTotals = try #require(SleepScore.score(quality: totals, need: 7 * 3600, regularity: 85, age: 35))
+        #expect(fromTotals == SleepScore.Result(score: 67, rating: .fair, reason: "Long time awake"))
+        // Each indicator met adds a quarter with a timeline and a third from totals.
+        let timelineScores = try [(6.9, 40.0, 2, 70.0), (8, 40, 2, 85), (6.9, 40, 2, 85), (8, 10, 1, 85)].map { hours, wake, awakenings, regularity in
+            try #require(SleepScore.score(quality: quality(asleepHours: hours, wakeMinutes: wake, awakenings: awakenings),
+                                          need: 7 * 3600, regularity: regularity, age: 35)).score
+        }
+        #expect(timelineScores == [0, 50, 25, 100])
+        let totalsScores = try [(6.9, 40.0, 70.0), (6.9, 40, 85), (8, 40, 85), (8, 10, 85)].map { hours, wake, regularity in
+            try #require(SleepScore.score(quality: SleepScore.Quality(asleep: hours * 3600, wakeAfterOnset: wake * 60, longAwakenings: nil),
+                                          need: 7 * 3600, regularity: regularity, age: 35)).score
+        }
+        #expect(totalsScores == [0, 33, 67, 100])
     }
 
     @Test func irregularWeekIsMissed() throws {
@@ -75,7 +96,7 @@ struct SleepScoreTests {
         builder.now = Calendar.current.date(byAdding: .hour, value: -12, to: Calendar.current.startOfDay(for: .now))!
         let snapshot = try await builder.snapshot(for: .sleepScore)
         // Sample nights wake for 5 minutes every 90, 25 minutes in all: over the 20-minute WASO cut-off.
-        #expect(snapshot.value == "80")
+        #expect(snapshot.value == "75")
         #expect(snapshot.comparison == "Long time awake")
         guard case .bars(let scores, let target, _) = snapshot.chart else { Issue.record("\(snapshot.chart)"); return }
         #expect(scores.count == 7)

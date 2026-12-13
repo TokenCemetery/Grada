@@ -50,7 +50,7 @@ struct MetricSource: Hashable {
                                               "7–9 hours for adults and 7–8 from 65: at least 7 at every adult age",
                                               doi: "10.1016/j.sleh.2014.12.010")
     static let ohayon2017 = MetricSource("Ohayon et al. 2017 · Sleep Health (NSF consensus)",
-                                         "Sleep efficiency, time awake and awakenings that mark good sleep",
+                                         "Time awake and awakenings that mark good sleep",
                                          doi: "10.1016/j.sleh.2016.11.006")
     static let phillips2017 = MetricSource("Phillips et al. 2017 · Scientific Reports",
                                            "The Sleep Regularity Index",

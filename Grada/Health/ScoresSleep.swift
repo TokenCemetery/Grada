@@ -106,12 +106,14 @@ nonisolated enum SleepConsistency {
 }
 
 /// A 0–100 sleep score: the share of good-sleep indicators a night meets. The quality indicators and their cut-offs
-/// are the National Sleep Foundation's consensus (Ohayon et al. 2017, Sleep Health 3:6): sleep efficiency of 85% or
-/// more, at most 20 minutes awake after falling asleep (30 from 65), and at most one awakening longer than 5 minutes (two from 65).
+/// are the National Sleep Foundation's consensus (Ohayon et al. 2017, Sleep Health 3:6): at most 20 minutes awake
+/// after falling asleep (30 from 65), and at most one awakening longer than 5 minutes (two from 65).
 /// Duration is checked against the night's Sleep Need, and timing against the Sleep Regularity Index. The panel found
 /// no consensus on sleep stages as a quality marker, so the stage mix isn't scored; sleep latency isn't either, as
-/// Apple Health doesn't reliably record time in bed before sleep. No study weighs the indicators, so each counts
-/// the same and the rating counts misses, like Recovery.
+/// Apple Health doesn't reliably record time in bed before sleep. The panel's sleep efficiency is left out too:
+/// without latency it is asleep over asleep plus time awake, so it only restates time awake, and could fail only on
+/// nights that had already missed that check (#234). No study weighs the indicators, so each counts the same and the
+/// rating counts misses, like Recovery.
 nonisolated enum SleepScore {
     /// One night's continuity, from its first to its last minute asleep.
     struct Quality: Equatable {
@@ -120,10 +122,6 @@ nonisolated enum SleepScore {
         let wakeAfterOnset: TimeInterval
         /// Awake stretches longer than `longAwakening`; nil from stage totals, which don't count them.
         let longAwakenings: Int?
-
-        /// Asleep time over the time from falling asleep to waking up. Without sleep latency this runs a
-        /// little above the efficiency a sleep lab measures from lights out.
-        var efficiency: Double { asleep / max(asleep + wakeAfterOnset, 1) }
     }
 
     struct Result: Equatable {
@@ -133,7 +131,6 @@ nonisolated enum SleepScore {
         let reason: String
     }
 
-    static let minimumEfficiency = 0.85
     static let longAwakening: TimeInterval = 5 * 60
 
     /// NSF: up to 20 minutes awake is still good sleep for adults, and 30 from 65.
@@ -180,7 +177,6 @@ nonisolated enum SleepScore {
         guard let quality, let regularity else { return nil }
         var checks: [(met: Bool, miss: String)] = [
             (quality.asleep >= need, String(localized: "Short sleep")),
-            (quality.efficiency >= minimumEfficiency, String(localized: "Low sleep efficiency")),
             (quality.wakeAfterOnset <= maximumWakeAfterOnset(age: age), String(localized: "Long time awake")),
         ]
         if let awakenings = quality.longAwakenings {
