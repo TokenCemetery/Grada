@@ -177,6 +177,32 @@ struct ReportTests {
         #expect(saved.focus != nil && saved.training != nil && saved.bedtime != nil, "Saved for tomorrow's follow-up")
     }
 
+    /// Past days' reports are kept until the data, goals or day change; today's are always rebuilt (#257).
+    @MainActor
+    @Test func journalKeepsPastDaysReports() async throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let past = calendar.date(byAdding: .day, value: -3, to: today)!
+        let source = SampleDataSource()
+        let cache = ReportCache()
+        let inputs = ReportCache.Inputs(revision: 1, goals: GoalHistory(), today: today)
+
+        let first = await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
+        #expect(first.hasData && first.snapshots[.steps]?.value != nil)
+        let kept = await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
+        #expect(cache.builds == 1, "The same day again is kept")
+        #expect(kept.snapshots[.steps]?.value == first.snapshots[.steps]?.value)
+        _ = await cache.report(.morning, day: past, inputs: inputs, source: source, calendar: calendar)
+        #expect(cache.builds == 2, "Each report is kept on its own")
+
+        let imported = ReportCache.Inputs(revision: 2, goals: GoalHistory(), today: today)
+        _ = await cache.report(.evening, day: past, inputs: imported, source: source, calendar: calendar)
+        #expect(cache.builds == 3, "New Health data rebuilds it")
+        let nextDay = ReportCache.Inputs(revision: 2, goals: GoalHistory(), today: calendar.date(byAdding: .day, value: 1, to: today)!)
+        _ = await cache.report(.evening, day: past, inputs: nextDay, source: source, calendar: calendar)
+        #expect(cache.builds == 4, "So does a new day")
+    }
+
     /// The Sleep Need card asks for 7 nights and the evening report for 1; both must see the same debt (#220).
     @MainActor
     @Test func sampleSleepDebtDoesNotDependOnTheNightsAskedFor() async throws {

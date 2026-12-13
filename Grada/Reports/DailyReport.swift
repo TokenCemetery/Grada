@@ -78,8 +78,14 @@ struct DailyReport {
         }
         var report = DailyReport(kind: kind, hasData: true, day: day, calendar: builder.calendar)
         var warning: String?
-        for card in kind.adviceKinds + kind.kinds {
-            let snapshot = try await builder.snapshot(for: card)
+        let cards = kind.adviceKinds + kind.kinds
+        // Built in parallel, then read in order, so the warning and recommendations don't depend on which finishes first.
+        let built = try await withThrowingTaskGroup(of: (CardKind, CardSnapshot).self) { group in
+            for card in Set(cards) { group.addTask { (card, try await builder.snapshot(for: card)) } }
+            return try await group.reduce(into: [CardKind: CardSnapshot]()) { $0[$1.0] = $1.1 }
+        }
+        for card in cards {
+            let snapshot = built[card]!
             if kind.kinds.contains(card) { report.snapshots[card] = snapshot }
             if card == .restingHeartRate || card == .hrvStatus, warning == nil { warning = snapshot.recommendation?.reason }
             // Both reports take Strain's, so a card's advice is listed once.

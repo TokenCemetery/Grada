@@ -3,9 +3,12 @@ import SwiftUI
 /// Journal's reports: side by side where there's room (iPad), stacked otherwise. A `List` can't place
 /// sections side by side, so each report draws its own grouped card inside one clear row.
 struct ReportColumns: View {
-    /// Nil while loading.
+    /// Nil before the first load.
     let morning: DailyReport?
     let evening: DailyReport?
+    /// Reports for another day, shown while `day`'s load.
+    var morningIsStale = false
+    var eveningIsStale = false
     let day: Date
     let open: (MetricRoute) -> Void
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -14,14 +17,14 @@ struct ReportColumns: View {
         if sizeClass == .regular {
             // Both cards stretch to the taller one, so the columns end together.
             HStack(alignment: .top, spacing: 20) {
-                ReportCard(kind: .morning, report: morning, day: day, open: open)
-                ReportCard(kind: .evening, report: evening, day: day, open: open)
+                ReportCard(kind: .morning, report: morning, isStale: morningIsStale, day: day, open: open)
+                ReportCard(kind: .evening, report: evening, isStale: eveningIsStale, day: day, open: open)
             }
             .fixedSize(horizontal: false, vertical: true)
         } else {
             VStack(spacing: 24) {
-                ReportCard(kind: .morning, report: morning, day: day, open: open)
-                ReportCard(kind: .evening, report: evening, day: day, open: open)
+                ReportCard(kind: .morning, report: morning, isStale: morningIsStale, day: day, open: open)
+                ReportCard(kind: .evening, report: evening, isStale: eveningIsStale, day: day, open: open)
             }
         }
     }
@@ -30,8 +33,10 @@ struct ReportColumns: View {
 /// A report: one row per card, each opening its detail screen.
 struct ReportCard: View {
     let kind: DailyReport.Kind
-    /// Nil while loading.
+    /// Nil before the first load, when placeholder rows stand in.
     let report: DailyReport?
+    /// Another day's report, dimmed while this day's loads, so the screen doesn't flash a spinner on every day change.
+    var isStale = false
     let day: Date
     /// Opens a row's detail screen. Buttons, not navigation links: in a List row, every link's tap goes to the last.
     let open: (MetricRoute) -> Void
@@ -41,10 +46,15 @@ struct ReportCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ReportHeader(title: kind.title)
+            ReportHeader(title: kind.title, isLoading: report == nil || isStale)
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
+            .opacity(isStale ? 0.4 : 1)
+            .disabled(isStale)
+            // The header's spinner says it's loading; another day's values would only mislead.
+            .accessibilityHidden(report == nil || isStale)
+            .animation(.default, value: isStale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         }
@@ -69,8 +79,27 @@ struct ReportCard: View {
                     .padding(16)
             }
         } else {
-            ProgressView().frame(maxWidth: .infinity).padding(16)
+            ForEach(kind.kinds.indices, id: \.self) { index in
+                if index > 0 { Divider().padding(.leading, 56) }
+                placeholderRow(kind.kinds[index])
+            }
+            .redacted(reason: .placeholder)
         }
+    }
+
+    /// A row's shape before its values are in, so the report doesn't jump when they arrive.
+    private func placeholderRow(_ kind: CardKind) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Label(kind.title, systemImage: kind.symbol).lineLimit(1)
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(verbatim: "00,000").font(.body.weight(.semibold))
+                Text(verbatim: "Placeholder").font(.caption)
+            }
+            .lineLimit(1)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
     }
 
     /// One line each for the title, value and comparison, so rows are the same height in both columns.
@@ -189,12 +218,16 @@ private struct RecommendationRow: View {
 /// A section title above a report card, like a grouped List's header.
 private struct ReportHeader: View {
     let title: String
+    var isLoading = false
 
     var body: some View {
-        Text(title)
-            .font(.headline)
-            .foregroundStyle(.secondary)
-            .padding(.leading, 20)
-            .accessibilityAddTraits(.isHeader)
+        HStack(spacing: 8) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.secondary)
+                .accessibilityAddTraits(.isHeader)
+            if isLoading { ProgressView().controlSize(.small) }
+        }
+        .padding(.leading, 20)
     }
 }

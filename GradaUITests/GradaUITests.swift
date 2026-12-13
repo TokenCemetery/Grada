@@ -127,6 +127,30 @@ final class GradaUITests: XCTestCase {
         attachScreenshot("Workouts day sheet")
     }
 
+    /// Stepping between days shows each day's reports, and they stay usable after coming back (#257).
+    @MainActor
+    func testJournalReportsAcrossDays() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        completeOnboarding(app)
+
+        app.tabBars.buttons["Journal"].tap()
+        // Hidden from VoiceOver while loading or dimmed, so it exists only once the shown day's is in.
+        let steps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Steps'")).firstMatch
+        XCTAssertTrue(steps.waitForExistence(timeout: 15))
+        attachScreenshot("Journal today")
+        for button in ["Previous day", "Previous day", "Next day"] {
+            app.buttons[button].tap()
+            XCTAssertTrue(steps.waitForExistence(timeout: 15), "Reports after \(button)")
+        }
+        attachScreenshot("Journal yesterday")
+        steps.tap()
+        // A past day's title adds the date, e.g. "Steps, Dec 12".
+        XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Steps'")).firstMatch
+            .waitForExistence(timeout: 10))
+    }
+
     /// Light/Dark shows only once Match System is off (#180).
     @MainActor
     func testAppearanceSettings() throws {

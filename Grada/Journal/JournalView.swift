@@ -10,12 +10,14 @@ struct JournalView: View {
     @Query private var goalChanges: [GoalChange]
     @State private var morning: DailyReport?
     @State private var evening: DailyReport?
+    /// The days `morning` and `evening` are for: another day's stay on screen, dimmed, while the shown day's load.
+    @State private var morningDay: Date?
+    @State private var eveningDay: Date?
+    @State private var reportCache = ReportCache()
     /// A report row's detail screen.
     @State private var openedRoute: MetricRoute?
     @Query private var allEntries: [JournalEntry]
     @State private var day = Calendar.current.startOfDay(for: .now)
-    /// The day the reports are for, so another day's aren't shown while these load.
-    @State private var loadedDay: Date?
     /// Changes on every save, for the haptic and the checkmark bounce.
     @State private var saves = 0
     /// The last 90 nights, for how Alcohol and Caffeine change the night after.
@@ -56,8 +58,10 @@ struct JournalView: View {
                         let advice = ReportAdvice.rows(morning: morning, evening: evening)
                         if !advice.isEmpty {
                             RecommendationsView(rows: advice)
+                                .opacity(morningDay == day && eveningDay == day ? 1 : 0.4)
                         }
-                        ReportColumns(morning: morning, evening: evening, day: day) { openedRoute = $0 }
+                        ReportColumns(morning: morning, evening: evening, morningIsStale: morning != nil && morningDay != day,
+                                      eveningIsStale: evening != nil && eveningDay != day, day: day) { openedRoute = $0 }
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -100,15 +104,8 @@ struct JournalView: View {
             .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
             .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
             // Reloads for another day and whenever new Health data is saved.
-            .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0)) {
-                if loadedDay != day { (morning, evening) = (nil, nil) }
-                var builder = SnapshotBuilder.forDay(day, source: healthSource, calendar: calendar)
-                builder.goals = GoalHistory(goalChanges)
-                let loadedMorning = (try? await DailyReport.load(.morning, builder)) ?? DailyReport(kind: .morning)
-                let loadedEvening = (try? await DailyReport.load(.evening, builder)) ?? DailyReport(kind: .evening)
-                guard !Task.isCancelled else { return }
-                (morning, evening) = (loadedMorning, loadedEvening)
-                loadedDay = day
+            .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges))) {
+                await loadReports()
             }
             .task(id: homeModel.importer?.revision ?? 0) {
                 nights = try? await TagEffect.nights(source: healthSource)
@@ -137,6 +134,31 @@ struct JournalView: View {
     private struct ReportKey: Equatable {
         let day: Date
         let revision: Int
+        var goals = GoalHistory()
+    }
+
+    /// Both reports at once, each shown as soon as it's in; then the day before, so the previous-day button finds
+    /// it ready (#257).
+    private func loadReports() async {
+        let day = day
+        let inputs = ReportCache.Inputs(revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges), today: today)
+        await withTaskGroup(of: DailyReport.self) { group in
+            for kind in [DailyReport.Kind.morning, .evening] {
+                group.addTask {
+                    await reportCache.report(kind, day: day, inputs: inputs, source: healthSource, calendar: calendar)
+                }
+            }
+            for await report in group where !Task.isCancelled {
+                switch report.kind {
+                case .morning: (morning, morningDay) = (report, day)
+                case .evening: (evening, eveningDay) = (report, day)
+                }
+            }
+        }
+        guard !Task.isCancelled, let previous = calendar.date(byAdding: .day, value: -1, to: day) else { return }
+        for kind in [DailyReport.Kind.morning, .evening] {
+            _ = await reportCache.report(kind, day: previous, inputs: inputs, source: healthSource, calendar: calendar)
+        }
     }
 
     /// Each compared tag's line on the night after, from every logged day and the loaded nights. A day with only
