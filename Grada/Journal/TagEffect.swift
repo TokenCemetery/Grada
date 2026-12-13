@@ -1,7 +1,7 @@
 import Foundation
 
-/// How a journal tag changes the night after: the nights after days with the tag against nights after days
-/// without it, from the user's own data (#103).
+/// How a journal tag changes the night after: the nights after days with the tag against nights after journaled
+/// days without it, from the user's own data (#103). Days with no journal entry count on neither side (#239).
 ///
 /// A difference counts only when a 95% interval for it leaves out zero: Welch's t-test, using Student's t for
 /// Welch's degrees of freedom rather than 2, which is too lenient with 5 nights a side. With night-to-night HRV
@@ -99,15 +99,15 @@ nonisolated struct TagEffect: Equatable {
         return z + (z * z * z + z) / (4 * Double(whole))
     }
 
-    /// Each compared tag's rows. `logged` holds each day key's tags; `nights` holds each night's values by the
-    /// day it ended. A tag on day D pairs with the night ending on D + 1.
+    /// Each compared tag's rows. `logged` holds each journaled day key's tags; `nights` holds each night's values
+    /// by the day it ended. A tag on day D pairs with the night ending on D + 1. A day with no key wasn't journaled,
+    /// so nothing is known about it and its night counts on neither side (#239).
     static func effects(logged: [String: Set<JournalTag>], nights: [Date: [Metric: Double]],
                         calendar: Calendar, now: Date = .now) -> [JournalTag: [Row]] {
         let today = calendar.startOfDay(for: now)
         let pairs: [(tags: Set<JournalTag>, night: [Metric: Double])] = (1...windowDays).compactMap { offset in
             let day = calendar.date(byAdding: .day, value: -offset, to: today)!
-            let tags = logged[DayKey.make(day, calendar: calendar)] ?? []
-            guard excluding.isDisjoint(with: tags), let night = nights[calendar.date(byAdding: .day, value: 1, to: day)!]
+            guard let tags = logged[DayKey.make(day, calendar: calendar)], excluding.isDisjoint(with: tags), let night = nights[calendar.date(byAdding: .day, value: 1, to: day)!]
             else { return nil }
             return (tags, night)
         }

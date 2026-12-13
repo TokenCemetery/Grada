@@ -46,7 +46,7 @@ struct TagEffectTests {
         var nights: [Date: [TagEffect.Metric: Double]] = [:]
         for offset in 1...30 {
             let drank = offset <= 6
-            if drank { logged[key(-offset)] = [.alcohol] }
+            logged[key(-offset)] = drank ? [.alcohol] : [.meditation]
             nights[day(-offset + 1)] = [.hrv: drank ? 40 + Double(offset % 2) : 60 + Double(offset % 2)]
         }
         logged[key(-10)] = [.illness]
@@ -59,6 +59,62 @@ struct TagEffectTests {
         #expect(hrv.with == 40.5)
         guard case .changed(let difference) = hrv.change else { Issue.record("Expected a change"); return }
         #expect(abs(difference + 20) < 0.1, "About 20 ms lower, and the illness night's 10 ms isn't counted")
+    }
+
+    /// Only journaled days count as without the tag: an unjournaled day says nothing about drinking (#239).
+    @Test func unjournaledDaysCountOnNeitherSide() throws {
+        var logged: [String: Set<JournalTag>] = [:]
+        var nights: [Date: [TagEffect.Metric: Double]] = [:]
+        for offset in 1...30 {
+            switch offset {
+            case 1...6: logged[key(-offset)] = [.alcohol]
+            case 7...16: logged[key(-offset)] = [.meditation]
+            default: break
+            }
+            let hrv: Double = switch offset {
+            case 1...6: 40
+            case 7...16: 60
+            default: 20
+            }
+            nights[day(-offset + 1)] = [.hrv: hrv + Double(offset % 2)]
+        }
+
+        let hrv = try #require(TagEffect.effects(logged: logged, nights: nights, calendar: calendar)[.alcohol]?.first)
+        #expect(hrv.nightsWith == 6)
+        #expect(hrv.nightsWithout == 10, "Only the 10 journaled days without alcohol")
+        #expect(hrv.without == 60.5, "The unjournaled days' 20 ms nights aren't counted")
+        guard case .changed(let difference) = hrv.change else { Issue.record("Expected a change"); return }
+        #expect(abs(difference + 20) < 0.1)
+    }
+
+    @Test func tooFewJournaledDaysWithoutTheTagShowNothing() throws {
+        var logged: [String: Set<JournalTag>] = [:]
+        var nights: [Date: [TagEffect.Metric: Double]] = [:]
+        for offset in 1...30 {
+            if offset <= 6 { logged[key(-offset)] = [.alcohol] } else if offset <= 10 { logged[key(-offset)] = [.meditation] }
+            nights[day(-offset + 1)] = [.hrv: (offset <= 6 ? 40 : 60) + Double(offset % 2)]
+        }
+
+        let rows = try #require(TagEffect.effects(logged: logged, nights: nights, calendar: calendar)[.alcohol])
+        let hrv = try #require(rows.first)
+        #expect(hrv.nightsWithout == 4)
+        #expect(hrv.change == .notEnough)
+        #expect(TagEffect.caption(rows) == "Night after: needs more nights to compare")
+    }
+
+    /// A drinking day with Night shift counts on neither side.
+    @Test func excludedTagLeavesOutATaggedNight() throws {
+        var logged: [String: Set<JournalTag>] = [:]
+        var nights: [Date: [TagEffect.Metric: Double]] = [:]
+        for offset in 1...20 {
+            logged[key(-offset)] = offset <= 6 ? [.alcohol] : [.meditation]
+            nights[day(-offset + 1)] = [.hrv: (offset <= 6 ? 40 : 60) + Double(offset % 2)]
+        }
+        logged[key(-3)] = [.alcohol, .nightShift]
+
+        let hrv = try #require(TagEffect.effects(logged: logged, nights: nights, calendar: calendar)[.alcohol]?.first)
+        #expect(hrv.nightsWith == 5)
+        #expect(hrv.nightsWithout == 14)
     }
 
     @Test func caffeineShowsOnlySleepOutcomes() {

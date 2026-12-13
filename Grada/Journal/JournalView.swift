@@ -84,7 +84,7 @@ struct JournalView: View {
                     } footer: {
                         // Explains the captions on Alcohol and Caffeine, which are Lifestyle tags.
                         if group == .lifestyle {
-                            Text("Under Alcohol and Caffeine, the night after days you logged them is compared with other nights in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
+                            Text("Under Alcohol and Caffeine, the night after days you logged them is compared with nights after days you logged other tags in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
                         }
                     }
                 }
@@ -139,12 +139,15 @@ struct JournalView: View {
         let revision: Int
     }
 
-    /// Each compared tag's line on the night after, from every logged day and the loaded nights.
+    /// Each compared tag's line on the night after, from every logged day and the loaded nights. A day with only
+    /// removed tags still gets a key: it was journaled (#239).
     private var effectCaptions: [JournalTag: String] {
         guard let nights else { return [:] }
         var logged: [String: Set<JournalTag>] = [:]
         for entry in allEntries {
-            if let tag = entry.tag { logged[entry.dayKey, default: []].insert(tag) }
+            var tags = logged[entry.dayKey] ?? []
+            if let tag = entry.tag { tags.insert(tag) }
+            logged[entry.dayKey] = tags
         }
         return TagEffect.effects(logged: logged, nights: nights, calendar: calendar).mapValues(TagEffect.caption)
     }
