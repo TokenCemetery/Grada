@@ -68,10 +68,16 @@ nonisolated enum HealthAge {
     }
 
     /// Median measured VO₂ max (ml/kg·min) for the age and sex: the 50th percentiles of the FRIEND registry's
-    /// treadmill tests (Kaminsky et al. 2015, Mayo Clin Proc 90:1515, Table 3). Under 20 uses the 20s,
-    /// 80 and over the 70s.
+    /// treadmill tests (Kaminsky et al. 2015, Mayo Clin Proc 90:1515, Table 3). Each decade's median is placed at
+    /// its midpoint (25, 35, … 75) and interpolated linearly between them, Grada's choice so the reference doesn't
+    /// drop in one step on a decade birthday; under 25 uses the 20s, 75 and over the 70s.
     static func expectedVO2Max(age: Int, sex: BiologicalSex) -> Double {
-        VO2MaxZones.bounds(age: age, sex: sex)[1]
+        let clamped = min(max(age, 25), 75)
+        let lower = (clamped - 5) / 10 * 10 + 5
+        let upper = min(lower + 10, 75)
+        let low = VO2MaxZones.bounds(age: lower, sex: sex)[1]
+        let high = VO2MaxZones.bounds(age: upper, sex: sex)[1]
+        return low + (high - low) * Double(clamped - lower) / 10
     }
 
     /// Median resting pulse for the age and sex in NHANES 1999–2008 (Ostchega et al. 2011, NHSR 41, Tables 2 and 3):

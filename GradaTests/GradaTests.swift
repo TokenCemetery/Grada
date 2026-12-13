@@ -1913,6 +1913,27 @@ struct PublishedReferenceTests {
         }
     }
 
+    /// Between decade midpoints the median is interpolated, with the ends held flat, so it doesn't drop on a
+    /// decade birthday.
+    @Test func vo2MaxNormChangesSmoothlyWithAge() async throws {
+        for sex in [BiologicalSex.male, .female] {
+            let twenties = HealthAge.expectedVO2Max(age: 25, sex: sex)
+            let thirties = HealthAge.expectedVO2Max(age: 35, sex: sex)
+            let seventies = HealthAge.expectedVO2Max(age: 75, sex: sex)
+            #expect(HealthAge.expectedVO2Max(age: 18, sex: sex) == twenties)
+            #expect(HealthAge.expectedVO2Max(age: 85, sex: sex) == seventies)
+            #expect(abs(HealthAge.expectedVO2Max(age: 30, sex: sex) - (twenties + thirties) / 2) < 1e-9)
+            for age in 18..<90 {
+                func vo2Years(_ age: Int) throws -> Double {
+                    let input = HealthAge.Input(age: age, sex: sex, vo2Max: 35)
+                    return try #require(HealthAge.impacts(input).first { $0.name == "VO₂ Max" }?.years)
+                }
+                let step = try vo2Years(age + 1) - vo2Years(age)
+                #expect(abs(step) < 0.5, "\(sex) from \(age) to \(age + 1)")
+            }
+        }
+    }
+
     /// Gompertz: adult mortality doubles about every 8 years (Finch et al. 1990), so a risk ratio of 2 is 8 years.
     @Test func riskRatiosTurnIntoYearsByTheMortalityDoublingTime() {
         #expect(HealthAge.years(riskRatio: 2) == 8)
