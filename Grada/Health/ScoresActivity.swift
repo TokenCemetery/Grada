@@ -96,9 +96,10 @@ nonisolated enum IntensityZones {
         Zone(rawValue: lowerBounds.filter { heartRate / maxHeartRate >= $0 }.count)!
     }
 
-    /// Seconds in low, threshold and high. Each reading lasts until the next, up to `HeartRateZones.maxGap`;
-    /// the last one lasts until `end`.
+    /// Seconds in low, threshold and high. Readings may come in any order (#248); each lasts until the next in
+    /// time, up to `HeartRateZones.maxGap`, and the last one until `end`.
     static func time(_ heartRate: [TimedValue], end: Date, maxHeartRate: Double) -> [TimeInterval] {
+        let heartRate = HeartRateZones.oldestFirst(heartRate)
         var seconds = Array(repeating: 0.0, count: Zone.allCases.count)
         for (index, reading) in heartRate.enumerated() {
             let next = index + 1 < heartRate.count ? heartRate[index + 1].date : end

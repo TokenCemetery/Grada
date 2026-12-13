@@ -608,17 +608,41 @@ struct ResourcesEdgeTests {
                                workouts: workouts, restingHeartRate: 50, maxHeartRate: 150)
         }
         let expected = levels(sorted), actual = levels(shuffled)
-        withKnownIssue("Heart rate readings out of time order should give the same timeline as the same readings sorted (#248)") {
-            #expect(actual == expected)
-        }
+        #expect(actual == expected)
     }
 
     @Test func overlappingSleepOrderDoesNotMatter() throws {
         let deepFirst = try firstStep(bpm: nil, sleep: [night(.deep), night(.rem)]).change
         let remFirst = try firstStep(bpm: nil, sleep: [night(.rem), night(.deep)]).change
-        withKnownIssue("Overlapping sleep records should charge the same whichever is listed first (#248)") {
-            #expect(deepFirst == remFirst)
+        #expect(deepFirst == remFirst)
+    }
+
+    /// The overlapping sleep period, its charge without heart rate, in both orders (#248).
+    private func overlapCharge(_ periods: [SleepPeriod], unstagedCharges: [Date: Double] = [:]) throws -> [Double] {
+        try [periods, periods.reversed()].map {
+            try firstStep(bpm: nil, sleep: $0, unstagedCharges: unstagedCharges).change
         }
+    }
+
+    /// Of two staged periods, the one that started later decides: deep from 0, REM from 0 − 30 min (#248).
+    @Test func laterStartedStagedSleepWins() throws {
+        let charges = try overlapCharge([night(.rem, from: -30), night(.deep)])
+        let deep = try firstStep(bpm: nil, sleep: [night(.deep)]).change
+        #expect(charges == [deep, deep])
+    }
+
+    /// A staged period wins over an unstaged one, even one that started later (#248).
+    @Test func stagedSleepWinsOverUnstaged() throws {
+        let charges = try overlapCharge([night(.rem, from: -30), night(nil)], unstagedCharges: [start: 1.2])
+        let rem = try firstStep(bpm: nil, sleep: [night(.rem)]).change
+        #expect(charges == [rem, rem])
+    }
+
+    /// Periods that started together: the one that charges less decides (#248).
+    @Test func sleepStartedTogetherChargesTheLower() throws {
+        let charges = try overlapCharge([night(.deep), night(.rem)])
+        let rem = try firstStep(bpm: nil, sleep: [night(.rem)]).change
+        #expect(charges == [rem, rem])
     }
 
     // Holding within 0–100

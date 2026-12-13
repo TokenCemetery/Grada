@@ -255,7 +255,10 @@ nonisolated enum Resources {
         return amounts
     }
 
-    /// The simulation behind `timeline`, step by step.
+    /// The simulation behind `timeline`, step by step. Heart rate may come in any order (#248).
+    /// Where sleep periods overlap, as merged sources give, the one deciding a step doesn't depend on their order
+    /// (#248). Grada's choice: a period with a stage wins over one without, then the one that started latest, then,
+    /// if they started together, the one that charges less.
     static func steps(
         interval: DateInterval,
         heartRate: [TimedValue],
@@ -266,7 +269,17 @@ nonisolated enum Resources {
         maxHeartRate: Double,
         startLevel: Double = 50
     ) -> [Step] {
+        let heartRate = HeartRateZones.oldestFirst(heartRate)
         let reserve = max(maxHeartRate - restingHeartRate, 1)
+        func periodCharge(_ period: SleepPeriod) -> Double {
+            period.stage == nil ? unstagedCharges[period.start] ?? sleepCharge(nil) : sleepCharge(period.stage)
+        }
+        /// Whether `period` wins over `other` where they overlap (#248).
+        func wins(_ period: SleepPeriod, over other: SleepPeriod) -> Bool {
+            if (period.stage == nil) != (other.stage == nil) { return period.stage != nil }
+            if period.start != other.start { return period.start > other.start }
+            return periodCharge(period) < periodCharge(other)
+        }
         var level = startLevel
         var result: [Step] = []
         var heartRateIndex = 0
@@ -280,12 +293,16 @@ nonisolated enum Resources {
             }
             let hr = lastHeartRate.flatMap { time.timeIntervalSince($0.date) <= heartRateCarry ? $0.value : nil }
             let middle = time + step / 2
-            let period = sleep.first { $0.start <= middle && middle < $0.end }
+            // One pass over the periods, as before (#248).
+            var period: SleepPeriod?
+            for candidate in sleep where candidate.start <= middle && middle < candidate.end {
+                if period.map({ wins(candidate, over: $0) }) ?? true { period = candidate }
+            }
 
             var change: Double
             let cause: Cause
             if let period {
-                var charge = period.stage == nil ? unstagedCharges[period.start] ?? sleepCharge(nil) : sleepCharge(period.stage)
+                var charge = periodCharge(period)
                 if let hr { charge *= sleepHeartRateFactor(hr - restingHeartRate) }
                 (change, cause) = (charge, .sleep)
             } else if workouts.contains(where: { $0.contains(middle) }) {

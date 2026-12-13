@@ -72,9 +72,7 @@ struct HeartRateZonesEdgeTests {
     @Test func unsortedReadingsGiveTheSortedResult() {
         let sorted = [reading(0, 185), reading(200, 150)]
         #expect(HeartRateZones.time(sorted, end: origin + 300, maxHeartRate: 200) == [0, 0, 100, 0, 200])
-        withKnownIssue("Readings out of time order should give the same zone times as sorted ones (#248)") {
-            #expect(HeartRateZones.time(sorted.reversed(), end: origin + 300, maxHeartRate: 200) == [0, 0, 100, 0, 200])
-        }
+        #expect(HeartRateZones.time(sorted.reversed(), end: origin + 300, maxHeartRate: 200) == [0, 0, 100, 0, 200])
     }
 
     /// Whatever the order and `end`: 5 entries, none negative, the same as the sorted readings.
@@ -93,9 +91,7 @@ struct HeartRateZonesEdgeTests {
             let sorted = HeartRateZones.time(readings.sorted { $0.date < $1.date }, end: end, maxHeartRate: 200)
             if zip(seconds, sorted).contains(where: { abs($0 - $1) > 1e-6 }) { mismatches += 1 }
         }
-        withKnownIssue("Readings out of time order should give the same zone times as sorted ones (#248)") {
-            #expect(mismatches == 0)
-        }
+        #expect(mismatches == 0)
     }
 
     /// A max heart rate of 0 or below is missing data: no zone, no time in zones.
@@ -229,6 +225,14 @@ struct IntensityEdgeTests {
         // The last reading after `end` adds nothing.
         #expect(IntensityZones.time([reading(0, 120), reading(100, 180)], end: origin + 50, maxHeartRate: 200)
                 == [100, 0, 0])
+    }
+
+    /// The order records arrive in doesn't change the answer (#248). Sorted: 185 bpm from 0 to 200 s in high (capped
+    /// at 300), then 150 bpm from 200 to 300 s in low.
+    @Test func unsortedReadingsGiveTheSortedIntensityZones() {
+        let sorted = [reading(0, 185), reading(200, 150)]
+        #expect(IntensityZones.time(sorted, end: origin + 300, maxHeartRate: 200) == [100, 0, 200])
+        #expect(IntensityZones.time(sorted.reversed(), end: origin + 300, maxHeartRate: 200) == [100, 0, 200])
     }
 
     /// Sorted readings: three entries, adding up to each reading's time to the next (or `end`), capped at `maxGap`.

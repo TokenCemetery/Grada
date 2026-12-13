@@ -94,8 +94,16 @@ nonisolated enum HeartRateZones {
         return lowerBounds.lastIndex { share >= $0 }.map { $0 + 1 }
     }
 
-    /// Seconds in zones 1–5. `heartRate` is oldest first; the last reading lasts until `end`.
+    /// `readings` oldest first, so the order records arrive in doesn't change a result (#248). Sorts only when
+    /// they're out of order: a day of readings is checked on every refresh and usually already is.
+    static func oldestFirst(_ readings: [TimedValue]) -> [TimedValue] {
+        let inOrder = zip(readings, readings.dropFirst()).allSatisfy { $0.date <= $1.date }
+        return inOrder ? readings : readings.sorted { $0.date < $1.date }
+    }
+
+    /// Seconds in zones 1–5. Readings may come in any order (#248); the last one lasts until `end`.
     static func time(_ heartRate: [TimedValue], end: Date, maxHeartRate: Double) -> [TimeInterval] {
+        let heartRate = oldestFirst(heartRate)
         var seconds = Array(repeating: 0.0, count: lowerBounds.count)
         for (index, reading) in heartRate.enumerated() {
             let next = index + 1 < heartRate.count ? heartRate[index + 1].date : end
