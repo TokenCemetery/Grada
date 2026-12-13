@@ -442,7 +442,7 @@ struct ScoreBreakdownTests {
         let sleep = [SleepPeriod(start: start, end: start + 2 * 3600, stage: .deep)]
         let workout = DateInterval(start: start + 3 * 3600, duration: 3600)
         let heartRate = stride(from: 0.0, through: 6 * 3600, by: 300).map { offset in
-            TimedValue(date: start + offset, value: offset < 2 * 3600 ? 48 : (workout.contains(start + offset) ? 160 : 80))
+            TimedValue(date: start + offset, value: offset < 2 * 3600 ? 48 : (workout.contains(start + offset) ? 160 : 100))
         }
         let steps = Resources.steps(interval: interval, heartRate: heartRate, sleep: sleep, workouts: [workout],
                                     restingHeartRate: 50, maxHeartRate: 190, startLevel: 95)
@@ -453,7 +453,7 @@ struct ScoreBreakdownTests {
         #expect(abs(amounts.values.reduce(0, +) - (steps.last!.level - steps.first!.level)) < 0.000_1)
         #expect(amounts[.sleep]! > 0, "Sleep charges, capped at 100")
         #expect(amounts[.workout]! < 0)
-        #expect(amounts[.raisedHeartRate]! < 0, "80 bpm is above 15% of the reserve")
+        #expect(amounts[.raisedHeartRate]! < 0, "100 bpm is above 30% of the reserve")
     }
 
     @MainActor

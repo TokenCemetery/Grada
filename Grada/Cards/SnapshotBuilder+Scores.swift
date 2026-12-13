@@ -163,8 +163,27 @@ nonisolated extension SnapshotBuilder {
         let sleep = try await source.sleepPeriods(in: interval)
         let workoutDays = calendar.dateComponents([.day], from: interval.start, to: now).day! + 1
         let workouts = try await source.workouts(days: workoutDays).map { DateInterval(start: $0.start, duration: $0.duration) }
-        return (Resources.steps(interval: interval, heartRate: heartRate, sleep: sleep, workouts: workouts,
+        return (Resources.steps(interval: interval, heartRate: heartRate, sleep: sleep,
+                                unstagedCharges: try await unstagedSleepCharges(sleep, days: workoutDays), workouts: workouts,
                                 restingHeartRate: restingHeartRate, maxHeartRate: maxHeartRate), sleep)
+    }
+
+    /// For nights given only as sleep without stage detail, like Garmin's bed-to-wake period, the charge per step
+    /// their stage totals give, by period start (#243). Nights without stage totals keep the flat rate, and nights
+    /// with any staged period the stages' own rates.
+    private func unstagedSleepCharges(_ sleep: [SleepPeriod], days: Int) async throws -> [Date: Double] {
+        let nightsByDay = Dictionary(grouping: sleep) { SleepNight.wakeDay(forEnd: $0.end, calendar: calendar) }
+            .filter { $0.value.allSatisfy { $0.stage == nil } }
+        guard !nightsByDay.isEmpty else { return [:] }
+        let totals = Dictionary(try await source.sleepNights(days: days).map { ($0.wakeDay, $0) },
+                                uniquingKeysWith: { first, _ in first })
+        var charges: [Date: Double] = [:]
+        for (day, periods) in nightsByDay {
+            guard let night = totals[day], !night.stages.isEmpty else { continue }
+            let charge = Resources.sleepCharge(night, over: periods.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) })
+            for period in periods { charges[period.start] = charge }
+        }
+        return charges
     }
 
     /// Each of the last `count` days' highest Resources level, oldest first; today's so far. One simulation runs from

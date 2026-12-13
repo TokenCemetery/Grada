@@ -147,24 +147,40 @@ nonisolated struct HealthProfile: Equatable {
 nonisolated enum Resources {
     static let step: TimeInterval = 5 * 60
 
+    // Every rate below is Grada's own estimate with no published basis (#69), chosen so that an ordinary
+    // day balances: a full night charges about what 16 hours awake drain (#243).
+
     /// Charge per 5 minutes asleep, by stage. Nil is asleep without stage detail.
     private static func sleepCharge(_ stage: SleepStage?) -> Double {
         switch stage {
-        case .deep: 0.9
-        case .core, nil: 0.6
-        case .rem: 0.45
+        case .deep: 1.3
+        case .core, nil: 0.9
+        case .rem: 0.7
         case .awake: 0
         }
     }
 
-    /// Drain per 5 minutes awake: the normal cost of being up and about.
-    private static let calmDrain = 0.2
+    /// Average charge per 5 minutes over `duration` of sleep without stage detail, from the night's stage totals:
+    /// Garmin gives a night as one bed-to-wake period, though its stage totals are known. Awake time charges nothing.
+    static func sleepCharge(_ night: SleepNight, over duration: TimeInterval) -> Double {
+        guard duration > 0 else { return sleepCharge(nil) }
+        let charge = night.stages.reduce(night.unspecified * sleepCharge(nil)) { $0 + $1.value * sleepCharge($1.key) }
+        return min(charge / duration, sleepCharge(.deep))
+    }
+
+    /// Drain per 5 minutes awake: the normal cost of being up and about, about 4 an hour.
+    private static let calmDrain = 0.33
     /// Charge per 5 minutes of calm daytime rest, like Garmin. Rest is heart rate within
-    /// `restMargin` bpm of resting: close enough that ordinary sitting doesn't count.
-    private static let restCharge = 0.15
-    private static let restMargin = 3.0
-    /// Above this share of heart rate reserve, while not in a workout, counts as stress or activity.
-    private static let stressThreshold = 0.15
+    /// `restShare` of heart rate reserve above resting.
+    private static let restCharge = 0.1
+    private static let restShare = 0.05
+    /// From this share of heart rate reserve, while not in a workout, counts as stress or activity: where
+    /// `DayIntensity` starts light, so ordinary sitting and standing stay calm.
+    private static let raisedShare = DayIntensity.lowerBounds[0]
+    /// Extra drain per 5 minutes for each unit of reserve share above `raisedShare`.
+    private static let raisedDrain = 2.0
+    /// Below this level every drain eases in proportion, so the level approaches 0 instead of sitting on it.
+    private static let easingLevel = 20.0
     /// Heart rate is carried forward over gaps up to this long (watches sample every few minutes).
     private static let heartRateCarry: TimeInterval = 15 * 60
 
@@ -194,17 +210,21 @@ nonisolated enum Resources {
 
     /// The level at the start of every 5-minute step from `interval.start` to `interval.end`,
     /// starting at `startLevel`. Start a few days back so the starting guess no longer matters.
+    /// `unstagedCharges` gives, by period start, the charge per step of sleep without stage detail whose
+    /// stage totals are known (`sleepCharge(_:over:)`); other such sleep charges the flat rate.
     static func timeline(
         interval: DateInterval,
         heartRate: [TimedValue],
         sleep: [SleepPeriod],
+        unstagedCharges: [Date: Double] = [:],
         workouts: [DateInterval],
         restingHeartRate: Double,
         maxHeartRate: Double,
         startLevel: Double = 50
     ) -> [TimedValue] {
-        steps(interval: interval, heartRate: heartRate, sleep: sleep, workouts: workouts, restingHeartRate: restingHeartRate,
-              maxHeartRate: maxHeartRate, startLevel: startLevel).map { TimedValue(date: $0.date, value: $0.level) }
+        steps(interval: interval, heartRate: heartRate, sleep: sleep, unstagedCharges: unstagedCharges, workouts: workouts,
+              restingHeartRate: restingHeartRate, maxHeartRate: maxHeartRate, startLevel: startLevel)
+            .map { TimedValue(date: $0.date, value: $0.level) }
     }
 
     /// How much each cause moved the level from `start` to the last step of `steps`. The amounts add up
@@ -222,6 +242,7 @@ nonisolated enum Resources {
         interval: DateInterval,
         heartRate: [TimedValue],
         sleep: [SleepPeriod],
+        unstagedCharges: [Date: Double] = [:],
         workouts: [DateInterval],
         restingHeartRate: Double,
         maxHeartRate: Double,
@@ -241,25 +262,28 @@ nonisolated enum Resources {
             }
             let hr = lastHeartRate.flatMap { time.timeIntervalSince($0.date) <= heartRateCarry ? $0.value : nil }
             let middle = time + step / 2
-            let sleepStage = sleep.first { $0.start <= middle && middle < $0.end }.map(\.stage)
+            let period = sleep.first { $0.start <= middle && middle < $0.end }
 
-            let change: Double
+            var change: Double
             let cause: Cause
-            if let stage = sleepStage {
-                var charge = sleepCharge(stage)
+            if let period {
+                var charge = period.stage == nil ? unstagedCharges[period.start] ?? sleepCharge(nil) : sleepCharge(period.stage)
                 if let hr { charge *= hr <= restingHeartRate ? 1.2 : (hr > restingHeartRate + 10 ? 0.5 : 1) }
                 (change, cause) = (charge, .sleep)
             } else if workouts.contains(where: { $0.contains(middle) }) {
                 // Without heart rate, assume moderate effort.
                 let intensity = hr.map { min(max(($0 - restingHeartRate) / reserve, 0), 1) } ?? 0.5
                 (change, cause) = (-(calmDrain + 3 * pow(intensity, 1.5)), .workout)
-            } else if let hr, (hr - restingHeartRate) / reserve > stressThreshold {
-                (change, cause) = (-1.5 * min((hr - restingHeartRate) / reserve, 1), .raisedHeartRate)
-            } else if let hr, hr <= restingHeartRate + restMargin {
+            } else if let hr, (hr - restingHeartRate) / reserve >= raisedShare {
+                // Continuous with the calm drain at `raisedShare`.
+                let share = min((hr - restingHeartRate) / reserve, 1)
+                (change, cause) = (-(calmDrain + raisedDrain * (share - raisedShare)), .raisedHeartRate)
+            } else if let hr, (hr - restingHeartRate) / reserve <= restShare {
                 (change, cause) = (restCharge, .rest)
             } else {
                 (change, cause) = (-calmDrain, .awake)
             }
+            if change < 0 { change *= min(1, level / easingLevel) }
             let next = min(max(level + change, 0), 100)
             result.append(Step(date: time, level: level, cause: cause, change: next - level))
             level = next
