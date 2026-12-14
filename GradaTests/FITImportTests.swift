@@ -159,6 +159,20 @@ struct FITImportTests {
         #expect(result.restingHeartRate == [DayValue(day: midnight, value: 48)])
     }
 
+    /// A 0 is no reading: it doesn't replace an earlier one, falls back to the other field, and a day of only zeros
+    /// gets no value (#263).
+    @Test func zeroRestingHeartRateIsNoReading() async throws {
+        let nextMidnight = midnight.addingTimeInterval(86400)
+        var writer = FITWriter()
+        writer.fileID()
+        writer.message(211, [(253, 4, FITWriter.time(midnight.addingTimeInterval(8 * 3600))), (1, 1, 55)])
+        writer.message(211, [(253, 4, FITWriter.time(midnight.addingTimeInterval(23 * 3600))), (1, 1, 0)])
+        writer.message(211, [(253, 4, FITWriter.time(nextMidnight.addingTimeInterval(600))), (0, 1, 52), (1, 1, 0)])
+        writer.message(211, [(253, 4, FITWriter.time(nextMidnight.addingTimeInterval(86400 + 600))), (0, 1, 0), (1, 1, 0)])
+        let result = try await read(["monitor.fit": writer.bytes])
+        #expect(result.restingHeartRate == [DayValue(day: midnight, value: 55), DayValue(day: nextMidnight, value: 52)])
+    }
+
     @Test func compressedTimestampsCountFromTheLastTimestamp() throws {
         var writer = FITWriter()
         let time = FITWriter.time(midnight) // A multiple of 32, so offsets 0...31 add directly.

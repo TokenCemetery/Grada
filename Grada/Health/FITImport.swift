@@ -111,7 +111,9 @@ nonisolated struct FITImport {
                 case Message.hrvStatusSummary:
                     if let time = message.timestamp, let value = message.fields[1] { hrvSummaries[time] = (Double(value) / 128, device) }
                 case Message.monitoringHeartRate:
-                    if let time = message.timestamp, let value = message.fields[1] ?? message.fields[0] {
+                    // A 0 is the watch's "no reading", such as just after midnight, so it counts as missing and mustn't
+                    // replace the day's value (#263).
+                    if let time = message.timestamp, let value = [message.fields[1], message.fields[0]].compactMap({ $0 }).first(where: { $0 > 0 }) {
                         let day = calendar.startOfDay(for: time)
                         if time >= restingHeartRate[day]?.time ?? .distantPast { restingHeartRate[day] = (time, Double(value), device) }
                     }
