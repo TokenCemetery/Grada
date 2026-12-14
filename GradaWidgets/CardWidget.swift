@@ -108,7 +108,7 @@ struct CardWidgetView: View {
                 Spacer(minLength: 0)
                 value(card, numberFont: .system(.title, weight: .bold))
                 if family == .systemMedium, let comparison = card.comparison {
-                    Text(comparison).font(.caption).foregroundStyle(card.comparisonWarns ? Color.orange : .secondary).lineLimit(1)
+                    Text(comparison).font(.caption).foregroundStyle(card.comparisonWarns ? Color.warningText : .secondary).lineLimit(1)
                 }
             } else {
                 Spacer(minLength: 0)

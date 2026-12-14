@@ -134,7 +134,7 @@ struct CardView: View {
     private func comparisonText(_ comparison: String, warns: Bool) -> some View {
         Text(comparison)
             .font(.caption)
-            .foregroundStyle(warns ? Color.orange : .secondary)
+            .foregroundStyle(warns ? Color.warningText : .secondary)
     }
 
     private func valueColor(_ snapshot: CardSnapshot) -> Color {

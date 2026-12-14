@@ -132,8 +132,8 @@ struct ReportCard: View {
     private func valueColor(_ snapshot: CardSnapshot) -> Color {
         if let rating = snapshot.rating { return rating.text(colorBlind: colorBlind) }
         switch snapshot.tone {
-        case .good: return .green
-        case .warning: return .orange
+        case .good: return .goodText
+        case .warning: return .warningText
         case .neutral: return .primary
         }
     }
@@ -200,7 +200,7 @@ private struct RecommendationRow: View {
         Label {
             VStack(alignment: .leading, spacing: 2) {
                 if let caption {
-                    Text(caption).font(.caption.weight(.semibold)).foregroundStyle(.orange).textCase(.uppercase)
+                    Text(caption).font(.caption.weight(.semibold)).foregroundStyle(Color.warningText).textCase(.uppercase)
                 }
                 Text(recommendation.text).font(.subheadline.weight(.semibold))
                 Text(recommendation.reason).font(.caption).foregroundStyle(.secondary)

@@ -201,7 +201,7 @@ struct SourcesView: View {
             if let note = estimateNote {
                 VStack(alignment: .leading, spacing: 2) {
                     Label("Grada's estimate", systemImage: "exclamationmark.triangle")
-                        .font(.subheadline).foregroundStyle(.orange)
+                        .font(.subheadline).foregroundStyle(Color.warningText)
                     Text(note).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -536,7 +536,7 @@ private struct BreakdownView: View {
                             Spacer()
                             Text(amount.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always())))
                                 .font(.subheadline.weight(.semibold)).monospacedDigit()
-                                .foregroundStyle(amount > 0 ? DayRating.good.text(colorBlind: colorBlind) : .orange)
+                                .foregroundStyle(amount > 0 ? DayRating.good.text(colorBlind: colorBlind) : Color.warningText)
                         }
                     }
                 }
