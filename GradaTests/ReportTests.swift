@@ -215,14 +215,20 @@ struct ReportTests {
         #expect(card == evening)
     }
 
+    /// Sample data's readiness depends on the weekday and the time of day (today's run ends at 07:45), so the test checks
+    /// both directions rather than requiring one rating, which failed on days it was Poor (#264).
     @MainActor
     @Test func trainingSuggestionAgreesWithTheReadinessCard() async throws {
         let builder = SnapshotBuilder(source: SampleDataSource())
         let card = try #require(try await builder.readinessDays(7).last?.result)
-        try #require(card.rating != .poor, "Sample data's readiness isn't low; one day of it was")
         let morning = try await DailyReport.load(.morning, builder, defaults: try freshDefaults())
         let training = try #require(morning.training ?? morning.focus)
-        #expect(!training.reason.hasPrefix("Training readiness is low"))
+        if card.rating == .poor {
+            let calm = [TrainingPlan.Level.rest, .easy].map(\.symbol)
+            #expect(calm.contains(training.symbol), "Low readiness never suggests moderate or hard training")
+        } else {
+            #expect(!training.reason.hasPrefix("Training readiness is low"))
+        }
     }
 
     @MainActor
