@@ -335,14 +335,15 @@ final class HealthKitReader: HealthSource {
     }
 
     /// HRV and lowest heart rate while asleep, for each wake-up day in `days`, and the app they came from.
-    /// Both come from the app with the most days of HRV lately, as `readings` picks, so each night's values
-    /// come from one device.
+    /// Each night's come from the app with the most days of HRV in the month before it, so a night's values come
+    /// from one device; heart rate from every app fills nights that app has none for (`OvernightVitals.make`, #261).
     func overnightVitals(in days: DateInterval) async throws -> ([OvernightVitals], [Date: [String]]) {
         // Start the afternoon before the first day so that night is complete.
         let window = DateInterval(start: calendar.date(byAdding: .hour, value: -12, to: days.start)!, end: days.end)
         let sleep = try await sleepPeriods(in: window)
         guard !sleep.isEmpty else { return ([], [:]) }
-        let coverageStart = min(window.start, calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: days.end))
+        // Each night picks its app from the HRV days before it, so read them from `coverageDays` before the first night.
+        let coverageStart = min(window.start, calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: days.start))
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.quantitySample(
                 type: HKQuantityType(.heartRateVariabilitySDNN),
@@ -351,27 +352,20 @@ final class HealthKitReader: HealthSource {
             sortDescriptors: [SortDescriptor(\.startDate)]
         )
         let samples = try await descriptor.result(for: store)
-        let daysBySource = Dictionary(grouping: samples) { $0.sourceRevision.source.bundleIdentifier }.mapValues { samples in
-            Set(samples.map { calendar.startOfDay(for: $0.startDate) }).map { DayValue(day: $0, value: 1) }
+        let byApp = Dictionary(grouping: samples) { $0.sourceRevision.source.bundleIdentifier }
+        let hrv = byApp.mapValues { samples in
+            samples.map { TimedValue(date: $0.startDate, value: $0.quantity.doubleValue(for: .secondUnit(with: .milli))) }
         }
-        let mainID = SourceMerge.rankByCoverage(daysBySource, endingBefore: days.end, calendar: calendar).first
-        let main = samples.first { $0.sourceRevision.source.bundleIdentifier == mainID }?.sourceRevision.source
-        let hrv = samples.filter { $0.sourceRevision.source == main && $0.startDate >= window.start }.map {
-            TimedValue(date: $0.startDate, value: $0.quantity.doubleValue(for: .secondUnit(with: .milli)))
-        }
-        var heartRate = try await self.heartRate(in: window, from: main)
-        // Without HRV from any app, heart rate from every app is used, so no one app can be named.
-        let mainName = main.map { main in
-            Self.originName(main, device: samples.first { $0.sourceRevision.source == main }?.device)
-        }
-        if heartRate.isEmpty { heartRate = try await self.heartRate(in: window) }
-        let nights = OvernightVitals.make(hrv: hrv, heartRate: heartRate, sleep: sleep, calendar: calendar)
-            .filter { $0.wakeDay >= days.start && $0.wakeDay < days.end }
+        var heartRate: [String: [TimedValue]] = [:]
+        for (id, samples) in byApp { heartRate[id] = try await self.heartRate(in: window, from: samples[0].sourceRevision.source) }
+        let (nights, sources) = OvernightVitals.make(hrv: hrv, heartRate: heartRate, allHeartRate: try await self.heartRate(in: window),
+                                                     sleep: sleep, calendar: calendar)
+        let names = byApp.mapValues { Self.originName($0[0].sourceRevision.source, device: $0[0].device) }
         var origins: [Date: [String]] = [:]
-        if let mainName {
-            for night in nights where night.hrv != nil || night.heartRate != nil { origins[night.wakeDay] = [mainName] }
-        }
-        return (nights, origins)
+        let inDays = nights.filter { $0.wakeDay >= days.start && $0.wakeDay < days.end }
+        // Heart rate from every app, on nights without the HRV app's, can't be named after one app.
+        for night in inDays { if let id = sources[night.wakeDay], let name = names[id] { origins[night.wakeDay] = [name] } }
+        return (inDays, origins)
     }
 
     func time(in activity: TimedActivity, during interval: DateInterval) async throws -> TimeInterval? {

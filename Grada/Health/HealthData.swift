@@ -198,6 +198,43 @@ nonisolated struct OvernightVitals: Equatable {
         }
     }
 
+    /// Each night's HRV and heart rate from one app, so a night's values come from one device: the app with the most
+    /// days of HRV in the `SourceMerge.coverageDays` before the night's day ends, chosen per night so the result
+    /// doesn't depend on how many days are read at once (#261). Heart rate comes from that app when it has some that
+    /// night, else from every app (`allHeartRate`), so an app with HRV on only a few nights doesn't leave the others
+    /// without one. `hrv` and `heartRate` are by app ID, sorted by time; `hrv` should reach back `coverageDays`
+    /// before the first night so its choice is made from the same days as any other read. `sources` names the app
+    /// a night's values came from; nights with heart rate only from every app have none.
+    static func make(hrv: [String: [TimedValue]], heartRate: [String: [TimedValue]], allHeartRate: [TimedValue],
+                     sleep: [SleepPeriod], calendar: Calendar) -> (nights: [OvernightVitals], sources: [Date: String]) {
+        let fromAll = make(hrv: [], heartRate: allHeartRate, sleep: sleep, calendar: calendar)
+        let byApp = hrv.mapValues { values in
+            Dictionary(make(hrv: values, heartRate: [], sleep: sleep, calendar: calendar).map { ($0.wakeDay, $0) },
+                       uniquingKeysWith: { first, _ in first })
+        }
+        let heartRateByApp = heartRate.mapValues { values in
+            Dictionary(make(hrv: [], heartRate: values, sleep: sleep, calendar: calendar).map { ($0.wakeDay, $0.heartRate) },
+                       uniquingKeysWith: { first, _ in first })
+        }
+        let hrvDays = hrv.mapValues { Set($0.map { calendar.startOfDay(for: $0.date) }) }
+        var sources: [Date: String] = [:]
+        let nights = fromAll.map { night -> OvernightVitals in
+            let end = calendar.dayStart(byAdding: 1, to: night.wakeDay)
+            let start = calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: end)
+            let counts = hrvDays.mapValues { days in days.filter { $0 >= start && $0 < end }.count }.filter { $0.value > 0 }
+            // Most days first, then by ID, as `SourceMerge.rankByCoverage` orders apps.
+            guard let main = counts.keys.max(by: { (counts[$0]!, $1) < (counts[$1]!, $0) }) else { return night }
+            let ownHRV = byApp[main]?[night.wakeDay]?.hrv
+            let ownHeartRate = heartRateByApp[main]?[night.wakeDay] ?? nil
+            var result = night
+            result.hrv = ownHRV
+            result.heartRate = ownHeartRate ?? night.heartRate
+            if ownHRV != nil || ownHeartRate != nil { sources[night.wakeDay] = main }
+            return result
+        }
+        return (nights, sources)
+    }
+
     /// One pass over both sorted lists, since a year of 5-minute heart rate is ~100k values.
     private static func byNight(_ values: [TimedValue], _ periods: [SleepPeriod], _ calendar: Calendar) -> [Date: [Double]] {
         var result: [Date: [Double]] = [:]

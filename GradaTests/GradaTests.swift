@@ -1038,6 +1038,74 @@ struct OvernightVitalsTests {
         #expect(SleepNight.wakeDay(forEnd: today.addingTimeInterval(7 * 3600), calendar: calendar) == today)
         #expect(SleepNight.wakeDay(forEnd: today.addingTimeInterval(14 * 3600), calendar: calendar) == today)
     }
+
+    /// 60 nights, 23:00–07:00. App "a" has HRV and heart rate on 4 of them; app "b" has heart rate on every night.
+    private struct TwoApps {
+        let calendar = Calendar.current
+        let days: [Date]
+        let sleep: [SleepPeriod]
+        let hrv: [String: [TimedValue]]
+        let heartRate: [String: [TimedValue]]
+        let all: [TimedValue]
+
+        init() {
+            let days = Calendar.current.dayStarts(60, endingOn: .now)
+            self.days = days
+            sleep = days.map { SleepPeriod(start: $0.addingTimeInterval(-3600), end: $0.addingTimeInterval(7 * 3600), stage: .core) }
+            let hrvNights = [10, 30, 50, 58].map { days[$0] }
+            hrv = ["a": hrvNights.map { TimedValue(date: $0.addingTimeInterval(2 * 3600), value: 40) }]
+            let fromB = days.map { TimedValue(date: $0.addingTimeInterval(3 * 3600), value: 50) }
+            let fromA = hrvNights.map { TimedValue(date: $0.addingTimeInterval(4 * 3600), value: 55) }
+            heartRate = ["a": fromA, "b": fromB]
+            all = (fromA + fromB).sorted { $0.date < $1.date }
+        }
+
+        /// Nights from `first` to `last` read at once, keeping only that span as a source's read does.
+        func read(_ first: Int, _ last: Int) -> [Date: OvernightVitals] {
+            let start = days[first], end = calendar.dayStart(byAdding: 1, to: days[last])
+            let window = DateInterval(start: start.addingTimeInterval(-12 * 3600), end: end)
+            let coverageStart = min(window.start, calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: start))
+            func inWindow(_ values: [TimedValue], from: Date) -> [TimedValue] { values.filter { $0.date >= from && $0.date < window.end } }
+            let nights = OvernightVitals.make(hrv: hrv.mapValues { inWindow($0, from: coverageStart) },
+                                              heartRate: heartRate.mapValues { inWindow($0, from: window.start) },
+                                              allHeartRate: inWindow(all, from: window.start),
+                                              sleep: sleep.filter { $0.end > window.start && $0.start < window.end }, calendar: calendar).nights
+            return Dictionary(uniqueKeysWithValues: nights.filter { $0.wakeDay >= start && $0.wakeDay < end }.map { ($0.wakeDay, $0) })
+        }
+    }
+
+    /// An app with HRV on a few nights used to take every night's heart rate with it, leaving the rest without (#261).
+    @Test func nightsWithoutTheHRVAppsHeartRateUseEveryApps() {
+        let apps = TwoApps()
+        let nights = apps.read(0, 59)
+        #expect(nights.count == 60)
+        #expect(nights.values.allSatisfy { $0.heartRate != nil })
+        #expect(nights[apps.days[30]]?.heartRate == 55, "The HRV app's own heart rate on its nights")
+        #expect(nights[apps.days[30]]?.hrv == 40)
+        #expect(nights[apps.days[31]]?.heartRate == 50)
+    }
+
+    /// The history import reads a year at a time and a refresh 3 days; both must store the same night (#261).
+    @Test func aNightIsTheSameWhateverTheSpanReadWithIt() {
+        let apps = TwoApps()
+        let whole = apps.read(0, 59)
+        var single: [Date: OvernightVitals] = [:]
+        for index in 0..<60 { single.merge(apps.read(index, index)) { first, _ in first } }
+        var chunked: [Date: OvernightVitals] = [:]
+        for start in stride(from: 0, to: 60, by: 7) { chunked.merge(apps.read(start, min(start + 6, 59))) { first, _ in first } }
+        #expect(single == whole)
+        #expect(chunked == whole)
+    }
+
+    @Test func nightsNameTheHRVAppOnlyForItsOwnValues() {
+        let apps = TwoApps()
+        let start = apps.days[0], end = apps.calendar.dayStart(byAdding: 1, to: apps.days[59])
+        let sources = OvernightVitals.make(hrv: apps.hrv, heartRate: apps.heartRate, allHeartRate: apps.all,
+                                           sleep: apps.sleep, calendar: apps.calendar).sources
+            .filter { $0.key >= start && $0.key < end }
+        #expect(Set(sources.keys) == Set([10, 30, 50, 58].map { apps.days[$0] }))
+        #expect(Set(sources.values) == ["a"])
+    }
 }
 
 @MainActor
