@@ -179,12 +179,13 @@ nonisolated struct StoredDay {
         dayKey = summary.dayKey
         source = summary.source
         day = summary.day
+        // A source's "no reading" stays out of every card, colour and score, and the next source fills the day (#262).
         metrics = Dictionary(uniqueKeysWithValues: QuantityMetric.allCases.compactMap { metric in
-            summary.value(for: metric).map { (metric, $0) }
+            metric.reading(summary.value(for: metric)).map { (metric, $0) }
         })
         standHours = summary.standHours
-        overnightHRV = summary.overnightHRV
-        sleepingHeartRate = summary.sleepingHeartRate
+        overnightHRV = QuantityMetric.hrv.reading(summary.overnightHRV)
+        sleepingHeartRate = QuantityMetric.restingHeartRate.reading(summary.sleepingHeartRate)
         bedtime = summary.bedtime
         wakeTime = summary.wakeTime
         sleepNight = summary.sleepNight

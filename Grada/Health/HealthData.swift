@@ -41,6 +41,22 @@ nonisolated enum QuantityMetric: CaseIterable {
         default: false
         }
     }
+
+    /// A value of 0 or below is a source's "no reading", not a measurement (#246, #249, #262): no one has a resting
+    /// heart rate, HRV, blood oxygen, breathing rate or VO₂ max of 0. Totals, wrist temperature (a deviation) and
+    /// walking asymmetry can be 0.
+    var zeroIsNoReading: Bool {
+        switch self {
+        case .restingHeartRate, .hrv, .oxygenSaturation, .respiratoryRate, .vo2Max: true
+        default: false
+        }
+    }
+
+    /// `value`, or nil when it's a source's "no reading" (`zeroIsNoReading`).
+    func reading(_ value: Double?) -> Double? {
+        guard let value, zeroIsNoReading, value <= 0 else { return value }
+        return nil
+    }
 }
 
 /// Time Apple Health records for an activity, read live for journal suggestions.
