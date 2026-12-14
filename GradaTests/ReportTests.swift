@@ -223,6 +223,10 @@ struct ReportTests {
         let card = try #require(try await builder.readinessDays(7).last?.result)
         let morning = try await DailyReport.load(.morning, builder, defaults: try freshDefaults())
         let training = try #require(morning.training ?? morning.focus)
+        // Whatever the rating, the morning suggests the session the Training Readiness card advises.
+        let advice = try await builder.trainingRecommendation()
+        #expect(training.symbol == advice.symbol)
+        #expect(training.reason == advice.reason)
         if card.rating == .poor {
             let calm = [TrainingPlan.Level.rest, .easy].map(\.symbol)
             #expect(calm.contains(training.symbol), "Low readiness never suggests moderate or hard training")
