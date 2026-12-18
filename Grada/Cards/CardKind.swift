@@ -169,7 +169,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
         case .strain: String(localized: "Strain")
         case .recoveryTime: String(localized: "Recovery Time")
         case .vo2Max: String(localized: "VO₂ Max")
-        case .heartRateRecovery: String(localized: "Heart Rate Recovery")
+        case .heartRateRecovery: String(localized: "Recovery Heart Rate")
         case .weight: String(localized: "Weight")
         case .bloodPressure: String(localized: "Blood Pressure")
         case .mobility: String(localized: "Mobility")

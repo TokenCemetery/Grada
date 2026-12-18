@@ -60,7 +60,8 @@ struct CardView: View {
 
     private var header: some View {
         HStack {
-            Text(kind.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+            // 70% lets the longest translated titles fit a square card on a 393pt-wide iPhone (#267).
+            Text(kind.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             Image(systemName: kind.symbol).foregroundStyle(color)
         }

@@ -20,7 +20,7 @@ Each theme is a [GitHub milestone](https://github.com/TokenCemetery/Grada/milest
 
 - Home Screen and Lock Screen widgets for any single-value card ([#129](https://github.com/TokenCemetery/Grada/issues/129))
 - Nine languages: English, Spanish, Simplified Chinese, Hindi, Portuguese, Russian, French, German, Italian ([#139](https://github.com/TokenCemetery/Grada/issues/139))
-- Weight and body composition ([#132](https://github.com/TokenCemetery/Grada/issues/132)), Blood Pressure ([#135](https://github.com/TokenCemetery/Grada/issues/135)), Mobility ([#136](https://github.com/TokenCemetery/Grada/issues/136)) and Heart Rate Recovery ([#131](https://github.com/TokenCemetery/Grada/issues/131)) cards
+- Weight and body composition ([#132](https://github.com/TokenCemetery/Grada/issues/132)), Blood Pressure ([#135](https://github.com/TokenCemetery/Grada/issues/135)), Mobility ([#136](https://github.com/TokenCemetery/Grada/issues/136)) and Recovery Heart Rate ([#131](https://github.com/TokenCemetery/Grada/issues/131)) cards
 - Training monotony and strain ([#133](https://github.com/TokenCemetery/Grada/issues/133)); workout effort ratings and session-RPE load ([#134](https://github.com/TokenCemetery/Grada/issues/134))
 - Menstrual cycle on the Calendar ([#137](https://github.com/TokenCemetery/Grada/issues/137)), with next-period prediction and ovulation from evidence ([#138](https://github.com/TokenCemetery/Grada/issues/138))
 - Journal suggests Alcohol and Caffeine from drinks and caffeine in Apple Health ([#130](https://github.com/TokenCemetery/Grada/issues/130))

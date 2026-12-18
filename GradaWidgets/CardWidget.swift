@@ -99,7 +99,7 @@ struct CardWidgetView: View {
     private var home: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                Text(verbatim: entry.card?.title ?? "Grada").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(verbatim: entry.card?.title ?? "Grada").font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 4)
                 Image(systemName: entry.card?.symbol ?? "heart.text.square").foregroundStyle(entry.card?.tint.color ?? .green)
             }

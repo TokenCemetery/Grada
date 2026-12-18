@@ -35,7 +35,7 @@ final class HealthKitReader: HealthSource {
             HKQuantityType(.timeInDaylight),
             HKQuantityType(.numberOfAlcoholicBeverages),
             HKQuantityType(.dietaryCaffeine),
-            // Workout screens and the Heart Rate Recovery card.
+            // Workout screens and the Recovery Heart Rate card.
             HKQuantityType(.heartRateRecoveryOneMinute),
             // The Cycle calendar and Journal's cycle day (#137), and ovulation evidence (#138).
             HKCategoryType(.menstrualFlow),

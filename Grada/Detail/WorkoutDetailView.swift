@@ -97,10 +97,10 @@ struct WorkoutDetailView: View {
         if let average = workout.averageHeartRate { items.append((String(localized: "Avg Heart Rate"), String(localized: "\(average.formatted(whole)) bpm", comment: "Heart rate in beats per minute"))) }
         if let highest = detail?.maxHeartRate { items.append((String(localized: "Max Heart Rate"), String(localized: "\(highest.formatted(whole)) bpm", comment: "Heart rate in beats per minute"))) }
         if let climb = detail?.elevationGain { items.append((String(localized: "Elevation Gain"), units.elevation(climb))) }
-        // Colored like the Heart Rate Recovery card: orange at or below Cole's cut-off (#131).
+        // Colored like the Recovery Heart Rate card: orange at or below Cole's cut-off (#131).
         var colors: [String: Color] = [:]
         if let recovery = detail?.heartRateRecovery {
-            let label = String(localized: "HR Recovery", comment: "Heart rate fall in the minute after the workout")
+            let label = String(localized: "Recovery HR", comment: "Heart rate fall in the minute after the workout")
             items.append((label, String(localized: "\(recovery.formatted(whole)) bpm", comment: "Heart rate in beats per minute")))
             colors[label] = HeartRateRecovery.rating(recovery).text(colorBlind: colorBlind)
         }
