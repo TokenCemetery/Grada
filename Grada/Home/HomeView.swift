@@ -50,19 +50,28 @@ struct HomeView: View {
             .toolbar {
                 Button("Edit") { isCustomizing = true }
             }
-            .refreshable { await refresh() }
+            .refreshable { await refresh(.userRefresh) }
             .sheet(isPresented: $isCustomizing) {
                 CustomizeView()
             }
         }
         .task {
-            // Data already imported first: the refresh imports before it builds cards, which can take minutes on launch
-            // while the history imports or the permission sheet waits, and Health Status has no other way in (#178).
+            // Once per launch: the task runs again each time the Home tab appears, with nothing new to show (#268).
+            guard !model.didFirstLoad else { return }
+            // Data already imported first: the import can take minutes on launch while the history imports or the
+            // permission sheet waits, and Health Status has no other way in (#178).
             await model.reload([healthStatus] + cardIDs, goals: goals)
-            await refresh()
+            // Leaving the tab cancels the task; the next visit then loads again.
+            if !Task.isCancelled { model.didFirstLoad = true }
+            await refresh(.newData)
         }
+        // A backstop for changes the sources didn't report; cards reload only if it finds any (#268).
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await refresh() } }
+            if phase == .active { Task { await refresh(.appReturned) } }
+        }
+        // Midnight, also when it passed while the app was suspended: "Today" and "last n days" mean other days now.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
         }
         .onChange(of: cardIDs) { oldCards, newCards in
             removeDuplicateCards()
@@ -85,14 +94,14 @@ struct HomeView: View {
         CardLink(kind: card.kind, snapshot: model.snapshots[card])
     }
 
-    private func refresh() async {
+    private func refresh(_ reason: RecentImportReason) async {
         refreshes += 1
         defer { refreshes -= 1 }
         let store = GoalStore(context: modelContext, source: healthSource)
         do { try await store.adjustIfNeeded() } catch {
             Logger(subsystem: "Grada", category: "Goals").error("Adjusting goals failed: \(error.localizedDescription)")
         }
-        await model.refresh([healthStatus] + cardIDs, goals: store.history())
+        await model.refresh([healthStatus] + cardIDs, goals: store.history(), reason: reason)
     }
 
     private func removeDuplicateCards() {

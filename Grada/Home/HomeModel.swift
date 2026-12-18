@@ -37,10 +37,15 @@ final class HomeModel {
         source.providesProfile()
     }
 
-    /// Pulls the latest days from Apple Health, then rebuilds the cards.
-    func refresh(_ cards: [CardID], goals: GoalHistory) async {
-        await importer?.importRecent()
-        // Pulled to refresh or back in the app: fresh reads, even when the import found nothing new (#258).
+    /// Whether Home has built its cards since launch. Home's first-load task runs again whenever its tab appears.
+    @ObservationIgnored var didFirstLoad = false
+
+    /// Pulls the latest days from the sources. An import that changes something bumps the importer's `revision`,
+    /// and Home reloads on that, so only pull to refresh rebuilds the cards here: fresh reads, even when the import
+    /// found nothing new (#258, #268).
+    func refresh(_ cards: [CardID], goals: GoalHistory, reason: RecentImportReason) async {
+        await importer?.importRecent(reason)
+        guard reason == .userRefresh else { return }
         importer?.readCache.clear()
         await reload(cards, goals: goals)
     }

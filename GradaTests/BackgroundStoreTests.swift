@@ -86,6 +86,38 @@ struct BackgroundStoreTests {
         #expect(try main.fetch(FetchDescriptor<WorkoutRecord>()).map(\.activityType) == [52])
     }
 
+    /// Most refreshes read back what's stored; those mustn't make every screen, widget and notification rebuild (#268).
+    @Test func savingWhatsStoredChangesNothing() async throws {
+        #expect(try await importer.save(steps(4000), from: "appleHealth"))
+        let revision = importer.revision
+        #expect(try await importer.save(steps(4000), from: "appleHealth") == false)
+        // Apple Health may add the same samples up in another order.
+        #expect(try await importer.save(steps(4000.000_000_001), from: "appleHealth") == false)
+        #expect(try await importer.save(HealthBatch(days: steps(0).days), from: "other") == false)
+        #expect(importer.revision == revision)
+
+        #expect(try await importer.save(steps(4001), from: "appleHealth"))
+        #expect(importer.revision == revision + 1)
+    }
+
+    /// A new workout and one deleted from the source each change the store, as does a duplicate row removed.
+    @Test func insertsAndDeletesAreChanges() async throws {
+        let today = calendar.startOfDay(for: .now)
+        var batch = HealthBatch(days: steps(0).days)
+        batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, name: "Walk",
+                                         symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: 52)]
+        #expect(try await importer.save(batch, from: "appleHealth"))
+        #expect(try await importer.save(batch, from: "appleHealth") == false)
+        #expect(try await importer.save(HealthBatch(days: batch.days), from: "appleHealth"))
+
+        #expect(try await importer.save(steps(4000), from: "appleHealth"))
+        let main = container.mainContext
+        main.insert(DaySummary(day: today, dayKey: DayKey.make(today, calendar: calendar), source: "appleHealth"))
+        try main.save()
+        #expect(try await importer.save(steps(4000), from: "appleHealth"))
+        #expect(try main.fetchCount(FetchDescriptor<DaySummary>()) == 1)
+    }
+
     @Test func importSavesRunOffTheMainThread() async throws {
         #expect(await importer.withWriter { await $0.runsOnMainThread() } == false)
     }

@@ -76,15 +76,13 @@ nonisolated final class DaySummary {
         return SleepNight(wakeDay: day, stages: stages, unspecified: sleepUnspecified ?? 0)
     }
 
-    func setSleep(_ night: SleepNight?) {
-        sleepCore = night?.stages[.core]
-        sleepDeep = night?.stages[.deep]
-        sleepREM = night?.stages[.rem]
-        sleepAwake = night?.stages[.awake]
-        sleepUnspecified = night.map(\.unspecified)
+    /// Each stored sleep field with what `night` puts there, for writing a night field by field.
+    static func sleepFields(_ night: SleepNight?) -> [(ReferenceWritableKeyPath<DaySummary, Double?>, Double?)] {
+        [(\.sleepCore, night?.stages[.core]), (\.sleepDeep, night?.stages[.deep]), (\.sleepREM, night?.stages[.rem]),
+         (\.sleepAwake, night?.stages[.awake]), (\.sleepUnspecified, night.map(\.unspecified))]
     }
 
-    private static func keyPath(for metric: QuantityMetric) -> ReferenceWritableKeyPath<DaySummary, Double?> {
+    static func keyPath(for metric: QuantityMetric) -> ReferenceWritableKeyPath<DaySummary, Double?> {
         switch metric {
         case .restingHeartRate: \.restingHeartRate
         case .hrv: \.hrv

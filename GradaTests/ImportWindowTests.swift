@@ -112,6 +112,64 @@ struct ImportWindowTests {
         #expect(importer.importing.isEmpty)
     }
 
+    /// Back in the app soon after an import there's nothing new to find: sources report changes as they come (#268).
+    @Test func returningSoonAfterAnImportSkipsIt() async {
+        await importer.importRecent(.appReturned)
+        #expect(source.batches.count == 1)
+        await importer.importRecent(.appReturned)
+        #expect(source.batches.count == 1)
+        // A source reporting new data and pull to refresh aren't held back.
+        await importer.importRecent(.newData)
+        #expect(source.batches.count == 2)
+        await importer.importRecent(.userRefresh)
+        #expect(source.batches.count == 3)
+
+        importer.returnInterval = 0
+        await importer.importRecent(.appReturned)
+        #expect(source.batches.count == 4)
+    }
+
+    /// Screens, widgets and notifications rebuild only when an import changed something (#268).
+    @Test func importsThatChangeNothingDontRebuild() async {
+        var hooks = 0
+        importer.onRecentImport = { hooks += 1 }
+        let revision = importer.revision
+        await importer.importRecent()
+        #expect(source.batches.count == 1)
+        #expect(hooks == 0)
+        #expect(importer.revision == revision)
+
+        source.steps = 4000
+        await importer.importRecent()
+        #expect(hooks == 1)
+        #expect(importer.revision == revision + 1)
+    }
+
+    /// Heart rate is read live, not imported, so a return checks it: Stress and Resources follow it while nothing
+    /// imported changes, e.g. sitting still (#268).
+    @Test func returningAfterNewHeartRateRebuilds() async {
+        var hooks = 0
+        importer.onRecentImport = { hooks += 1 }
+        importer.returnInterval = 0
+        source.heartRate = [TimedValue(date: today, value: 60)]
+        // The first check only notes what the cards were built from.
+        await importer.importRecent(.appReturned)
+        #expect(hooks == 0)
+        await importer.importRecent(.appReturned)
+        #expect(hooks == 0)
+
+        let revision = importer.revision
+        source.heartRate.append(TimedValue(date: today.addingTimeInterval(60), value: 70))
+        await importer.importRecent(.appReturned)
+        #expect(hooks == 1)
+        #expect(importer.revision == revision + 1)
+
+        // Other imports don't read it: their sources report changes themselves.
+        source.heartRate.append(TimedValue(date: today.addingTimeInterval(120), value: 80))
+        await importer.importRecent(.newData)
+        #expect(hooks == 1)
+    }
+
     @Test func totalsDifferingOnlyByRoundingAreTheSame() {
         #expect(HealthImporter.sameTotals(["steps": 1_000_000], ["steps": 1_000_000.000_001]))
         #expect(!HealthImporter.sameTotals(["steps": 1_000], ["steps": 1_001]))
@@ -139,6 +197,9 @@ private final class ImportSource: HealthSource {
     var totals: [Date: [String: Double]] = [:]
     var needsSheet = false
     var onBatch: (() -> Void)?
+    /// Today's steps in each batch, nil for none.
+    var steps: Double?
+    var heartRate: [TimedValue] = []
     private(set) var batches: [DateInterval] = []
     private(set) var authorizations = 0
     private(set) var observing = false
@@ -154,6 +215,9 @@ private final class ImportSource: HealthSource {
     func batch(for days: DateInterval) async throws -> HealthBatch {
         batches.append(days)
         onBatch?()
-        return HealthBatch(days: days)
+        var batch = HealthBatch(days: days)
+        if let steps { batch.daily[.steps] = [DayValue(day: Calendar.current.startOfDay(for: .now), value: steps)] }
+        return batch
     }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { heartRate }
 }

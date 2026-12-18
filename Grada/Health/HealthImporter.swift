@@ -16,6 +16,18 @@ nonisolated struct HealthBatch {
     var origins: [DataKind: [Date: [String]]] = [:]
 }
 
+/// Why recent days are imported, which decides what may skip them. Ordered by how much the caller insists, so
+/// overlapping calls run the pass the most insistent one asked for.
+enum RecentImportReason: Comparable {
+    /// The app came back on screen: a backstop for changes the sources didn't report, at most every
+    /// `HealthImporter.returnInterval`.
+    case appReturned
+    /// A source reported new data, or a screen needs it now.
+    case newData
+    /// Pull to refresh.
+    case userRefresh
+}
+
 /// Copies each source's data into the app's store: the whole history on first launch,
 /// then the last few days on every refresh, and once a day any past month whose data changed since.
 @Observable
@@ -27,7 +39,8 @@ final class HealthImporter {
     /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
     /// A list, not one name, because a FIT import can overlap a refresh.
     private(set) var importing: [String] = []
-    /// Changes whenever new data is saved, so screens know to reload. Bump it only through `dataChanged()`.
+    /// Changes whenever new data is saved or live heart rate moved on, so screens know to reload. Bump it only through
+    /// `dataChanged()` or `liveDataChanged()`.
     private(set) var revision = 0
     /// Reads every screen shares, dropped on each save before screens hear of it (#258).
     @ObservationIgnored let readCache = ReadCache()
@@ -41,12 +54,15 @@ final class HealthImporter {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private var authorization: Task<Void, Never>?
     @ObservationIgnored private var recentImport: Task<Void, Never>?
-    @ObservationIgnored private var recentImportPending = false
+    /// The pass asked for while one runs; overlapping asks share it.
+    @ObservationIgnored private var pendingRecentImport: RecentImportReason?
     @ObservationIgnored private var didStartBackgroundUpdates = false
-    /// Runs after each import of recent days, e.g. to send the morning report.
+    /// Runs after an import of recent days that changed what's stored, e.g. to send the morning report.
     @ObservationIgnored var onRecentImport: (() async -> Void)?
     /// When each source's recent days were last imported, for `HealthSource.refreshInterval`.
     @ObservationIgnored private var lastRecentImport: [String: Date] = [:]
+    /// Today's heart rate as last checked on a return to the app; it's read live, not imported or observed (#268).
+    @ObservationIgnored private var checkedHeartRate: (day: Date, values: [[TimedValue]])?
     private let logger = Logger(subsystem: "Grada", category: "HealthImporter")
 
     /// Oldest day imported so far, per source; lets an interrupted history import resume.
@@ -56,6 +72,9 @@ final class HealthImporter {
     /// v6 adds blood pressure; v7 walking speed, step length, asymmetry and Walking Steadiness.
     private static func importedFromKey(_ source: any HealthSource) -> String { "historyImportedFrom.\(source.id).v7" }
     private static func historyDoneKey(_ source: any HealthSource) -> String { "historyImportDone.\(source.id).v7" }
+    /// Shortest time between imports of a source's recent days when the app comes back on screen. Sources report
+    /// their changes as they come, so returning a minute later has nothing new to find (#268).
+    @ObservationIgnored var returnInterval: TimeInterval = 15 * 60
     /// Re-imported on every refresh: today, plus nights and late-syncing watches from the days before.
     static let recentDays = 3
     /// The day each source's recent days were last imported through, so a refresh after days away also re-imports
@@ -179,40 +198,46 @@ final class HealthImporter {
 
     /// Several data types often change together (a workout brings energy, distance and heart rate),
     /// so overlapping calls share one import, plus one more pass if data changed while it ran.
-    func importRecent() async {
+    func importRecent(_ reason: RecentImportReason = .newData) async {
         guard !availableSources.isEmpty else { return }
         if let running = recentImport {
-            recentImportPending = true
+            pendingRecentImport = max(pendingRecentImport ?? reason, reason)
             await running.value
             return
         }
         let task = Task {
             // The hook runs inside the loop, so a call that arrives while it runs still gets its pass.
-            repeat {
-                recentImportPending = false
-                await importRecentDays()
-                await onRecentImport?()
-            } while recentImportPending
+            var next: RecentImportReason? = reason
+            while let reason = next {
+                pendingRecentImport = nil
+                if await importRecentDays(reason) { await onRecentImport?() }
+                next = pendingRecentImport
+            }
             recentImport = nil
         }
         recentImport = task
         await task.value
     }
 
-    private func importRecentDays() async {
+    /// Returns whether anything changed: stored data, or on a return to the app, live heart rate.
+    private func importRecentDays(_ reason: RecentImportReason) async -> Bool {
         await authorize()
         let today = calendar.startOfDay(for: .now)
         let recentStart = calendar.dayStart(byAdding: -(Self.recentDays - 1), to: today)
         let earliestCatchUp = calendar.dayStart(byAdding: -(Self.maximumCatchUpDays - 1), to: today)
         let end = calendar.dayStart(byAdding: 1, to: today)
+        var changed = false
+        var imported = false
         for source in availableSources {
-            if let last = lastRecentImport[source.id], Date.now.timeIntervalSince(last) < source.refreshInterval { continue }
+            let elapsed = lastRecentImport[source.id].map { Date.now.timeIntervalSince($0) } ?? .infinity
+            if elapsed < source.refreshInterval || (reason == .appReturned && elapsed < returnInterval) { continue }
+            imported = true
             startImporting(source.name)
             defer { stopImporting(source.name) }
             let lastDay = (defaults.object(forKey: Self.recentImportedKey(source)) as? Date).map { calendar.startOfDay(for: $0) }
             let start = max(earliestCatchUp, min(recentStart, lastDay ?? recentStart))
             do {
-                try await importDays(DateInterval(start: start, end: end), from: source)
+                if try await importDays(DateInterval(start: start, end: end), from: source) { changed = true }
                 lastRecentImport[source.id] = .now
                 defaults.set(today, forKey: Self.recentImportedKey(source))
             } catch {
@@ -220,27 +245,54 @@ final class HealthImporter {
             }
             guard defaults.object(forKey: Self.monthsCheckedKey(source)) as? Date != today else { continue }
             do {
-                try await reimportChangedMonths(of: source)
+                if try await reimportChangedMonths(of: source) { changed = true }
                 defaults.set(today, forKey: Self.monthsCheckedKey(source))
             } catch {
                 logger.error("Checking past months of \(source.id) failed: \(error.localizedDescription)")
             }
         }
+        // Heart rate keeps arriving while nothing that's imported changes, e.g. sitting still, and Stress, Resources,
+        // Strain and Training Readiness read it live. A return past the window checks it instead.
+        // Checked even when stored data changed, so the next return compares with what these cards were built from.
+        if reason == .appReturned, imported, await heartRateChanged(), !changed {
+            liveDataChanged()
+            return true
+        }
+        return changed
+    }
+
+    /// Whether today's heart rate differs from the last check. The first check only notes it: the cards were just
+    /// built from it. Values rather than the newest time, since a watch syncs readings minutes after they're taken.
+    private func heartRateChanged() async -> Bool {
+        let today = calendar.startOfDay(for: .now)
+        var values: [[TimedValue]] = []
+        for source in availableSources {
+            do { values.append(try await source.heartRate(in: DateInterval(start: today, end: max(today, .now)))) }
+            catch {
+                logger.error("Checking heart rate from \(source.id) failed: \(error.localizedDescription)")
+                return false
+            }
+        }
+        defer { checkedHeartRate = (today, values) }
+        guard let checked = checkedHeartRate, checked.day == today else { return checkedHeartRate != nil }
+        return checked.values != values
     }
 
     /// Re-imports finished months whose totals changed since their import: older data can reach a source after its
     /// history imported, e.g. when access to more types is allowed later or a new iPad syncs years of Apple Health
     /// from iCloud over several days (#191). The current month is left to the recent imports, as it changes daily.
     /// Months without saved totals, such as on installs from before the check, are imported again once.
-    func reimportChangedMonths(of source: any HealthSource) async throws {
-        guard defaults.bool(forKey: Self.historyDoneKey(source)) else { return }
+    /// Returns whether a re-import changed what's stored.
+    @discardableResult
+    func reimportChangedMonths(of source: any HealthSource) async throws -> Bool {
+        guard defaults.bool(forKey: Self.historyDoneKey(source)) else { return false }
         let current = monthKeyed(try await source.monthlyTotals(before: currentMonthStart))
         var saved = defaults.dictionary(forKey: Self.monthTotalsKey(source)) as? [String: [String: Double]] ?? [:]
         let changed = Set(current.keys).union(saved.keys)
             .filter { !Self.sameTotals(current[$0] ?? [:], saved[$0] ?? [:]) }
             .compactMap(monthStart(forKey:))
             .sorted(by: >)
-        guard !changed.isEmpty else { return }
+        guard !changed.isEmpty else { return false }
         logger.info("Re-importing \(changed.count) months from \(source.id) that changed since their import")
 
         // Newest first, like the history import, with neighbouring months read together.
@@ -253,15 +305,17 @@ final class HealthImporter {
                 runs.append([month])
             }
         }
+        var stored = false
         for run in runs {
             let end = calendar.date(byAdding: .month, value: 1, to: run.first!)!
-            try await importDays(DateInterval(start: run.last!, end: end), from: source)
+            if try await importDays(DateInterval(start: run.last!, end: end), from: source) { stored = true }
             for month in run {
                 let key = monthKey(month)
                 saved[key] = current[key]
             }
             defaults.set(saved, forKey: Self.monthTotalsKey(source))
         }
+        return stored
     }
 
     private var currentMonthStart: Date { calendar.dateInterval(of: .month, for: .now)!.start }
@@ -339,9 +393,11 @@ final class HealthImporter {
     }
 #endif
 
-    private func importDays(_ days: DateInterval, from source: any HealthSource) async throws {
+    /// Returns whether the store changed.
+    @discardableResult
+    private func importDays(_ days: DateInterval, from source: any HealthSource) async throws -> Bool {
         let batch = try await source.batch(for: days)
-        try await save(batch, from: source.id)
+        return try await save(batch, from: source.id)
     }
 
     /// Reads FIT files the user picked, and adds what they hold to what earlier imports saved.
@@ -354,11 +410,14 @@ final class HealthImporter {
         return files
     }
 
-    /// Saves one source's batch on the background `writer`, then bumps `revision` so screens reload.
-    func save(_ batch: HealthBatch, from source: String, merging: Bool = false) async throws {
+    /// Saves one source's batch on the background `writer`, then, if that changed the store, bumps `revision` so
+    /// screens reload. Returns whether it did.
+    @discardableResult
+    func save(_ batch: HealthBatch, from source: String, merging: Bool = false) async throws -> Bool {
         let calendar = calendar
-        try await withWriter { try await $0.save(batch, from: source, merging: merging, calendar: calendar) }
-        dataChanged()
+        let changed = try await withWriter { try await $0.save(batch, from: source, merging: merging, calendar: calendar) }
+        if changed { dataChanged() }
+        return changed
     }
 
     private func startImporting(_ name: String) { importing.append(name) }
@@ -370,6 +429,12 @@ final class HealthImporter {
     /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
     private func dataChanged() {
         readCache.clear()
+        revision += 1
+    }
+
+    /// Tells screens to reload for live data. Stored reads stay cached: nothing was saved, and live reads last
+    /// `ReadCache.liveLifetime`, well under `returnInterval`.
+    private func liveDataChanged() {
         revision += 1
     }
 
