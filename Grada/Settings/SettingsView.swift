@@ -31,7 +31,9 @@ struct SettingsView: View {
                     .padding(.top)
                 }
             }
-            .navigationTitle("Settings")
+            .tabTitle("Settings")
+            // A grouped list starts with a tall gap the other tabs don't have.
+            .contentMargins(.top, 8, for: .scrollContent)
         }
     }
 }

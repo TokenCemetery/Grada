@@ -9,7 +9,6 @@ struct CalendarView: View {
     @Query private var goalChanges: [GoalChange]
     @AppStorage(SettingsKey.calendarMetric) private var metric: CalendarMetric = .health
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
-    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var selectedDay: Date?
     @State private var showsCycleInfo = false
 
@@ -43,7 +42,7 @@ struct CalendarView: View {
                 // Opens on the current month; no Today button needed.
                 .defaultScrollAnchor(.bottom)
             }
-            .toolbar(.hidden, for: .navigationBar)
+            .tabTitle("Calendar")
             .background(Color(.systemGroupedBackground))
             // A flag, not `sheet(item:)`: tapping another day while the sheet is open updates it in place.
             .sheet(isPresented: Binding(get: { selectedDay != nil }, set: { if !$0 { selectedDay = nil } })) {
@@ -78,13 +77,6 @@ struct CalendarView: View {
     /// Stays put while the months scroll, so the picker and legend are always in view.
     private var header: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // A landscape iPhone is too short for the title; the tab bar already names the screen.
-            if verticalSizeClass != .compact {
-                Text("Calendar")
-                    .font(.largeTitle.bold())
-                    .accessibilityAddTraits(.isHeader)
-                    .padding(.horizontal)
-            }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(CalendarMetric.allCases.filter { $0 != .cycle || model.showsCycle }) { option in

@@ -23,9 +23,6 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide)))
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
                     if let importer = model.importer {
                         if let progress = importer.historyProgress {
                             ImportProgressView(progress: progress, source: importer.historySource ?? "Apple Health")
@@ -40,15 +37,16 @@ struct HomeView: View {
                     HomeGrid(items: cardIDs) { card($0) }
                 }
                 .padding(.horizontal)
+                .padding(.top, 8)
                 .padding(.bottom)
                 .readableWidth()
             }
             .background(Color(.systemGroupedBackground))
-            .navigationTitle("Today")
+            .tabTitle("Today")
             .navigationDestination(for: MetricRoute.self) { MetricDetailView(route: $0) }
             .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
             .toolbar {
-                Button("Edit") { isCustomizing = true }
+                Button("Edit", systemImage: "slider.horizontal.3") { isCustomizing = true }
             }
             .refreshable { await refresh(.userRefresh) }
             .sheet(isPresented: $isCustomizing) {
@@ -113,6 +111,38 @@ extension View {
     /// Centers content in a column of limited width, so wide screens (iPad, landscape) don't stretch it.
     func readableWidth() -> some View {
         frame(maxWidth: 720).frame(maxWidth: .infinity)
+    }
+
+    /// A tab's title: large like the Calendar's, but on the same row as the toolbar buttons instead of a row of its own.
+    func tabTitle(_ title: LocalizedStringKey) -> some View {
+        // Still set: it names the back button on screens opened from the tab.
+        navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { TabTitle(title: title) }
+    }
+}
+
+private struct TabTitle: ToolbarContent {
+    let title: LocalizedStringKey
+
+    var body: some ToolbarContent {
+        // Replaces the small centered title, which would repeat the large one.
+        ToolbarItem(placement: .principal) { Text(verbatim: "").accessibilityHidden(true) }
+        if #available(iOS 26, *) {
+            // Without this, iOS 26 draws a glass bubble around the title as if it were a button.
+            label.sharedBackgroundVisibility(.hidden)
+        } else {
+            label
+        }
+    }
+
+    private var label: some ToolbarContent {
+        ToolbarItem(placement: .topBarLeading) {
+            Text(title)
+                .font(.largeTitle.bold())
+                .fixedSize()
+                .accessibilityAddTraits(.isHeader)
+        }
     }
 }
 

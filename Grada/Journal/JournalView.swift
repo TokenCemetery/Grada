@@ -93,7 +93,9 @@ struct JournalView: View {
                     }
                 }
             }
-            .navigationTitle("Journal")
+            .tabTitle("Journal")
+            // A grouped list starts with a tall gap the other tabs don't have.
+            .contentMargins(.top, 8, for: .scrollContent)
             .toolbar {
                 NavigationLink { MonthSummaryView(day: day) } label: {
                     Label("Month Summary", systemImage: "calendar.badge.clock")
