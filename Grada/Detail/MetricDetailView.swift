@@ -317,14 +317,16 @@ private struct TrendChart: View {
             }
             ForEach(trend.points) { point in
                 if let goal = point.goal {
-                    LineMark(x: .value("Day", point.date, unit: unit), y: .value("Goal", goal), series: .value("Series", "Goal"))
-                        .foregroundStyle(DayRating.good.fill(colorBlind: colorBlind))
+                    let series = point.isGoalLearning ? "Learning" : "Goal"
+                    LineMark(x: .value("Day", point.date, unit: unit), y: .value("Goal", goal), series: .value("Series", series))
+                        .foregroundStyle(point.isGoalLearning ? Color.secondary : DayRating.good.fill(colorBlind: colorBlind))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 2]))
                         .interpolationMethod(.stepEnd)
                         .accessibilityHidden(true)
                         .annotation(position: .top, alignment: .leading, spacing: 2) {
-                            if point.id == trend.points.first?.id {
-                                Text("Goal").font(.caption2).foregroundStyle(.secondary)
+                            if point.id == trend.points.first(where: { $0.goal != nil && $0.isGoalLearning == point.isGoalLearning })?.id {
+                                Text(point.isGoalLearning ? String(localized: "Learning") : String(localized: "Goal"))
+                                    .font(.caption2).foregroundStyle(.secondary)
                             }
                         }
                 }
@@ -358,6 +360,10 @@ private struct TrendChart: View {
                     .annotation(position: .top, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                         VStack(spacing: 0) {
                             Text("\(trend.formatted(value)) \(trend.unit)").font(.caption.weight(.semibold))
+                            if let goal = point.goal {
+                                Text(SnapshotBuilder.intensityGoalComparison(value, goal: goal, isLearning: point.isGoalLearning))
+                                    .font(.caption2).foregroundStyle(.secondary)
+                            }
                             Text(pointLabel(point))
                                 .font(.caption2).foregroundStyle(.secondary)
                         }
@@ -380,6 +386,9 @@ private struct TrendChart: View {
     /// What VoiceOver reads for a point: its value with unit, and its rating, which the bar shows only by color (#207).
     private func pointValue(_ point: TrendPoint, _ value: Double) -> String {
         let text = "\(trend.formatted(value)) \(trend.unit)".trimmingCharacters(in: .whitespaces)
+        if let goal = point.goal {
+            return "\(text), \(SnapshotBuilder.intensityGoalComparison(value, goal: goal, isLearning: point.isGoalLearning))"
+        }
         return point.rating.map { "\(text), \($0.title)" } ?? text
     }
 

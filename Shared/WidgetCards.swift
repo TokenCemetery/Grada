@@ -14,6 +14,8 @@ nonisolated struct WidgetCard: Codable, Hashable, Identifiable {
     let comparison: String?
     let comparisonWarns: Bool
     let style: CardValueStyle
+    /// Optional so an existing widget cache can still be decoded.
+    var isGoalLearning: Bool? = nil
 }
 
 /// The cards the app last wrote for the widgets. Stays in the App Group container on this device: no iCloud,

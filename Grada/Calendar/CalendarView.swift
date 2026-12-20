@@ -194,6 +194,9 @@ struct CalendarView: View {
             } icon: {
                 Circle().strokeBorder(.secondary, lineWidth: 1).frame(width: 10, height: 10)
             }
+            if metric == .activity, !model.learningDays.isEmpty {
+                Label("Learning", systemImage: "hourglass")
+            }
         }
         .labelStyle(LegendLabelStyle())
         .font(.caption)
@@ -350,6 +353,7 @@ private struct MonthView: View {
             } else {
                 DayCell(day: day,
                         rating: model.ratings[day],
+                        isLearning: metric == .activity && model.learningDays.contains(day),
                         isToday: day == today,
                         isFuture: day > today,
                         isSelected: day == selected,
@@ -414,6 +418,7 @@ private struct MonthView: View {
 private struct DayCell: View {
     let day: Date
     let rating: DayRating?
+    let isLearning: Bool
     let isToday: Bool
     let isFuture: Bool
     let isSelected: Bool
@@ -440,6 +445,14 @@ private struct DayCell: View {
                 Circle().strokeBorder(.primary, lineWidth: 1.5).padding(-3)
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            if isLearning {
+                Image(systemName: "hourglass")
+                    .font(.system(size: 8, weight: .semibold))
+                    .padding(2)
+                    .background(.background, in: Circle())
+            }
+        }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 2)
         .contentShape(Rectangle())
@@ -461,7 +474,12 @@ private struct DayCell: View {
 
     private var accessibilityText: String {
         var parts = [day.formatted(date: .complete, time: .omitted)]
-        parts.append(rating?.title ?? (isFuture ? String(localized: "Upcoming") : String(localized: "No data")))
+        if let rating { parts.append(rating.title) }
+        if isLearning {
+            parts.append(String(localized: "Learning"))
+        } else if rating == nil {
+            parts.append(isFuture ? String(localized: "Upcoming") : String(localized: "No data"))
+        }
         return parts.joined(separator: ", ")
     }
 }

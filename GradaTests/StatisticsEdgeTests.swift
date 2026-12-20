@@ -830,8 +830,7 @@ struct MonthSummaryEdgeTests {
 /// Same defect as #254 outside the journal (#255): day lists, day loops, stored heart rate by day and goal weeks that
 /// step from a day start that is 01:00.
 struct MidnightDaylightSavingTests {
-    /// A week of steps above the goal, ending the day before Santiago's change, raises the goal from the next week
-    /// start. The calendar's week starts on the day the change starts (forward) or ends (back).
+    /// The second strong week raises the goal on the local week start even when clocks change at midnight.
     @Test(arguments: [true, false])
     func goalWeekBeforeAMidnightChangeIsMeasured(forward: Bool) throws {
         var calendar = gregorian("America/Santiago")
@@ -840,10 +839,10 @@ struct MidnightDaylightSavingTests {
         calendar.firstWeekday = calendar.component(.weekday, from: boundary)
         let boundaryNoon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: boundary)!
         let dayStart = { (offset: Int) in calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: boundaryNoon)!) }
-        let history = GoalHistory([GoalEntry(metric: .steps, value: 8_000, effectiveFrom: dayStart(-7), reason: .preset)], calendar: calendar)
-        let daily = Dictionary(uniqueKeysWithValues: (1...7).map { (dayStart(-$0), 9_000.0) })
-        let adjustments = Goals.adjustments(.steps, history: history, daily: daily, today: boundaryNoon, calendar: calendar)
-        #expect(adjustments == [GoalEntry(metric: .steps, value: 8_500, effectiveFrom: boundary, reason: .automatic)])
+        let entry = GoalEntry(metric: .steps, value: 8_000, effectiveFrom: dayStart(-14), reason: .preset)
+        let daily = Dictionary(uniqueKeysWithValues: (1...14).map { (dayStart(-$0), 9_000.0) })
+        let result = Goals.review(entry, daily: daily, today: boundaryNoon, calendar: calendar, increaseVeto: false)
+        #expect(result.changes == [GoalEntry(metric: .steps, value: 8_250, effectiveFrom: boundary, reason: .automatic)])
     }
 
     /// Lists of the last days, as the cards, stored data and trends build them, opened at the start, at noon and at
@@ -909,8 +908,8 @@ struct MidnightDaylightSavingTests {
     }
 
     /// Goals adjust on week starts. Set from the day before the week the change starts (forward) or ends (back)
-    /// through 3 days after, a goal next adjusts on the first week start a full week on; with every day far above
-    /// the goal, it rises on each week start before and after the change, whichever of the next 4 days it's opened.
+    /// through 3 days after, a goal's first review comes after a full week. Two strong weeks at a target raise it on
+    /// the week start, whichever of the next four days the app opens.
     @Test(arguments: [true, false])
     func goalAdjustmentsStayOnWeekStartsAroundAMidnightChange(forward: Bool) throws {
         var calendar = gregorian("America/Santiago")
@@ -923,11 +922,11 @@ struct MidnightDaylightSavingTests {
             #expect(Goals.adjustmentDate(after: day(offset), calendar: calendar) == day(offset <= 0 ? 7 : 14), "set \(offset) days on")
         }
 
-        let history = GoalHistory([GoalEntry(metric: .steps, value: 8_000, effectiveFrom: day(-14), reason: .preset)], calendar: calendar)
+        let entry = GoalEntry(metric: .steps, value: 8_000, effectiveFrom: day(-14), reason: .preset)
         let daily = Dictionary(uniqueKeysWithValues: (-21...17).map { (day($0), 50_000.0) })
         for daysAfter in 0...3 {
-            let adjustments = Goals.adjustments(.steps, history: history, daily: daily, today: day(14 + daysAfter), calendar: calendar)
-            #expect(adjustments.map(\.effectiveFrom) == [-7, 0, 7, 14].map(day), "opened \(daysAfter) days after")
+            let result = Goals.review(entry, daily: daily, today: day(14 + daysAfter), calendar: calendar, increaseVeto: false)
+            #expect(result.changes.map(\.effectiveFrom) == [0, 14].map(day), "opened \(daysAfter) days after")
         }
     }
 }

@@ -13,16 +13,29 @@ nonisolated struct DayPlan: Codable, Equatable {
     var training: TrainingPlan.Level?
     /// Why that training, as the morning report said it.
     var trainingReason: String?
+    /// The goal that drove a training session, if any.
+    var trainingGoal: String?
     var stepsGoal: Double?
     /// Resting heart rate or HRV was off this morning.
     var bodyWarning: Bool?
     /// Tonight's bedtime, as the evening report last gave it.
     var bedtime: Date?
+
+    func isTrainingGoalLearning(in goals: GoalHistory, on day: Date) -> Bool {
+        guard let trainingGoal, let metric = GoalMetric(rawValue: trainingGoal) else { return false }
+        return goals.isLearning(metric, on: day)
+    }
+
+    func canNudgeTraining(in goals: GoalHistory, on day: Date) -> Bool {
+        if trainingGoal != nil { return !isTrainingGoalLearning(in: goals, on: day) }
+        return !goals.isLearning(.workouts, on: day) && !goals.isLearning(.intensityMinutes, on: day)
+    }
 }
 
 /// Each day's plan, keyed by day. The morning part is saved the first time the day's morning report has data, so a
 /// report reloaded after a workout doesn't change the plan the workout followed. Only a body warning that arrives
-/// later, with last night's HRV or resting heart rate, replaces it once: that warning comes before everything else.
+/// later, with last night's HRV or resting heart rate, replaces it once. A plan based on a provisional goal also
+/// gets replaced when its status becomes known.
 /// The bedtime is saved each time the evening report loads, so it's the latest one the user saw.
 nonisolated enum DayPlanStore {
     static let key = "dayPlans"
@@ -33,15 +46,18 @@ nonisolated enum DayPlanStore {
         all(defaults)[DayKey.make(day, calendar: calendar)]
     }
 
-    /// Saves the morning part unless the day has one, or has one without the body warning `plan` brings; returns
-    /// the day's plan either way.
+    /// Saves the morning part if it is new or supersedes the saved advice. Returns the day's plan either way.
     @discardableResult
-    static func saveMorning(_ plan: DayPlan, for day: Date, defaults: UserDefaults, calendar: Calendar) -> DayPlan {
+    static func saveMorning(_ plan: DayPlan, for day: Date, defaults: UserDefaults, calendar: Calendar,
+                            goals: GoalHistory = GoalHistory()) -> DayPlan {
         update(day, defaults: defaults, calendar: calendar) { saved in
-            guard saved.focus == nil || (plan.bodyWarning == true && saved.bodyWarning != true) else { return }
+            let learningSteps = saved.focus == .steps && goals.isLearning(.steps, on: day)
+            guard saved.focus == nil || (plan.bodyWarning == true && saved.bodyWarning != true)
+                    || learningSteps || saved.isTrainingGoalLearning(in: goals, on: day) else { return }
             saved.focus = plan.focus
             saved.training = plan.training
             saved.trainingReason = plan.trainingReason
+            saved.trainingGoal = plan.trainingGoal
             saved.stepsGoal = plan.stepsGoal
             saved.bodyWarning = plan.bodyWarning
         }

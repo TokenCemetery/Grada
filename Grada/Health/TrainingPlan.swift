@@ -46,6 +46,10 @@ nonisolated enum TrainingPlan {
         var workoutsGoal: Double?
         var intensityMinutes: Double?
         var intensityGoal: Double?
+
+        var shouldHoldGoalIncreases: Bool {
+            readiness?.rating == .poor || bodyWarning != nil || TrainingPlan.suggest(self).level == .rest
+        }
     }
 
     struct Suggestion: Equatable {
@@ -53,6 +57,8 @@ nonisolated enum TrainingPlan {
         let reason: String
         /// A body warning or a weekly goal behind: training is then the day's focus.
         let isPriority: Bool
+        /// The established goal driving a moderate or hard session.
+        var weeklyGoal: GoalMetric? = nil
     }
 
     static func suggest(_ input: Input) -> Suggestion {
@@ -84,7 +90,7 @@ nonisolated enum TrainingPlan {
         }
         guard behind else {
             // Met only when there's data to say so; without a workouts goal or intensity minutes, nothing is known.
-            let met = input.workoutsGoal != nil || input.intensityMinutes != nil
+            let met = input.workoutsGoal != nil || (input.intensityMinutes != nil && input.intensityGoal != nil)
             return Suggestion(level: input.readiness?.rating == .good ? .moderate : .easy,
                               reason: met ? String(localized: "Your week's training goals are met, so today's session is a bonus.")
                                   : String(localized: "A comfortable session keeps you moving."),
@@ -95,7 +101,7 @@ nonisolated enum TrainingPlan {
             : String(localized: "\(whole(input.intensityMinutes ?? 0)) of \(whole(input.intensityGoal ?? 0)) intensity minutes in the last 7 days.")
         return Suggestion(level: input.readiness?.rating == .good ? .hard : .moderate,
                           reason: input.readiness?.rating == .good ? String(localized: "Training readiness is high. \(week)") : week,
-                          isPriority: true)
+                          isPriority: true, weeklyGoal: workoutsBehind ? .workouts : .intensityMinutes)
     }
 
     static func recommendation(_ level: Level, reason: String) -> Recommendation {

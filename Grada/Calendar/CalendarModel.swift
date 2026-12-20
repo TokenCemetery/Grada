@@ -7,6 +7,7 @@ import os
 final class CalendarModel {
     /// Start of each rated day → its rating for the loaded type. Empty for Workouts and Cycle.
     private(set) var ratings: [Date: DayRating] = [:]
+    private(set) var learningDays: Set<Date> = []
     /// Start of each day with a workout → its sports.
     private(set) var workoutDays: [Date: WorkoutDay] = [:]
     /// Start of each day with a workout → its workouts, for the Activity and Workouts day sheets.
@@ -60,6 +61,7 @@ final class CalendarModel {
         var ratings: [Date: DayRating]
         var workouts: [WorkoutSummary]
         var showsCycle: Bool
+        var learningDays: Set<Date> = []
         var flow: [FlowDay] = []
         var cycleDays: [Date: Int] = [:]
         var wristTemperature: [Date: Double] = [:]
@@ -80,6 +82,7 @@ final class CalendarModel {
             // Reads don't all stop when cancelled, so a switch of type can't rely on cancellation (#171).
             guard load == loads else { return }
             ratings = loaded.ratings
+            learningDays = loaded.learningDays
             showsCycle = loaded.showsCycle
             flowDays = Dictionary(loaded.flow.map { ($0.day, $0) }) { first, _ in first }
             cycleDays = loaded.cycleDays
@@ -116,11 +119,14 @@ final class CalendarModel {
 
         // Rating reads the same days once per metric, plus the baseline before them.
         let source = metric.isRated ? try await source.withDaysLoaded(days + baselineDays) : source
-        let ratings = try await ratings(metric, days: days, goals: goals, source: source, calendar: calendar,
-                                        baselineDays: baselineDays)
+        let steps = metric == .activity ? try await source.daily(.steps, days: days) : []
+        let ratings = metric == .activity
+            ? DayRatings.rateSteps(steps, goals: goals, today: today)
+            : try await healthRatings(metric, days: days, goals: goals, source: source, calendar: calendar, baselineDays: baselineDays)
         let workouts = try await source.workouts(days: days)
         var loaded = Loaded(earliest: earliest, start: start, ratings: ratings, workouts: workouts,
                             showsCycle: await Cycle.isShown(source: source))
+        loaded.learningDays = Set(steps.filter { $0.value != nil && goals.isLearning(.steps, on: $0.day) }.map(\.day))
         // Read live each time and kept only in memory: cycle data isn't stored (#137).
         if metric == .cycle, loaded.showsCycle {
             let flow = try await source.menstrualFlow(days: max(days + Cycle.lookbackDays, Cycle.predictionDays))
@@ -199,7 +205,7 @@ final class CalendarModel {
             .map(builder.workoutSnapshot)
     }
 
-    private nonisolated static func ratings(_ metric: CalendarMetric, days: Int, goals: GoalHistory, source: HealthDataSource,
+    private nonisolated static func healthRatings(_ metric: CalendarMetric, days: Int, goals: GoalHistory, source: HealthDataSource,
                                 calendar: Calendar, baselineDays: Int) async throws -> [Date: DayRating] {
         switch metric {
         case .health:
@@ -216,10 +222,7 @@ final class CalendarModel {
             return Dictionary(try await builder.recoveryDays(days).compactMap { day in
                 day.result.map { (day.day, $0.rating) }
             }, uniquingKeysWith: { first, _ in first })
-        case .activity:
-            let today = calendar.startOfDay(for: .now)
-            return DayRatings.rateSteps(try await source.daily(.steps, days: days), goals: goals, today: today)
-        case .workouts, .cycle:
+        case .activity, .workouts, .cycle:
             return [:]
         }
     }

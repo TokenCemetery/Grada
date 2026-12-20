@@ -14,6 +14,7 @@ struct HomeView: View {
     @State private var isCustomizing = false
     /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
     @State private var refreshes = 0
+    @State private var checkedGoalDay: Date?
 
     private var cardIDs: [CardID] { cards.compactMap(\.cardID) }
     private let healthStatus = CardID(kind: .healthStatus)
@@ -69,7 +70,10 @@ struct HomeView: View {
         }
         // Midnight, also when it passed while the app was suspended: "Today" and "last n days" mean other days now.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
+            Task {
+                await reviewGoals()
+                await model.reload([healthStatus] + cardIDs, goals: goals)
+            }
         }
         .onChange(of: cardIDs) { oldCards, newCards in
             removeDuplicateCards()
@@ -95,11 +99,35 @@ struct HomeView: View {
     private func refresh(_ reason: RecentImportReason) async {
         refreshes += 1
         defer { refreshes -= 1 }
+        // Let late measurements arrive before closing the previous week's review.
+        await model.importer?.importRecent(reason)
+        await reviewGoals()
+        // Other refreshes reload through revision and goal changes. Pull-to-refresh always reads afresh (#268).
+        if reason == .userRefresh {
+            model.importer?.readCache.clear()
+            await model.reload([healthStatus] + cardIDs, goals: GoalHistory.orEmpty(context: modelContext))
+        }
+    }
+
+    private func reviewGoals() async {
         let store = GoalStore(context: modelContext, source: healthSource)
-        do { try await store.adjustIfNeeded() } catch {
+        let day = Calendar.current.startOfDay(for: .now)
+        // At midnight an existing observation can become a completed day or week without a new import.
+        if checkedGoalDay != day {
+            do {
+                if try await store.recalibrateIfNeeded() { await model.importer?.publishUpdates?() }
+                checkedGoalDay = day
+            } catch {
+                Logger(subsystem: "Grada", category: "Goals").error("Calibrating goals failed: \(error.localizedDescription)")
+            }
+        }
+        do {
+            try await store.adjustIfNeeded {
+                try await SnapshotBuilder(source: healthSource).shouldHoldGoalIncreases()
+            }
+        } catch {
             Logger(subsystem: "Grada", category: "Goals").error("Adjusting goals failed: \(error.localizedDescription)")
         }
-        await model.refresh([healthStatus] + cardIDs, goals: store.history(), reason: reason)
     }
 
     private func removeDuplicateCards() {

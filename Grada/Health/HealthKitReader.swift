@@ -103,6 +103,9 @@ final class HealthKitReader: HealthSource {
     func earliestSampleDate() async throws -> Date? {
         let dates = [
             try await earliest(.quantitySample(type: HKQuantityType(.stepCount))),
+            try await earliest(.quantitySample(type: HKQuantityType(.flightsClimbed))),
+            try await earliest(.quantitySample(type: HKQuantityType(.activeEnergyBurned))),
+            try await earliest(.quantitySample(type: HKQuantityType(.appleExerciseTime))),
             try await earliest(.quantitySample(type: HKQuantityType(.heartRate))),
             try await earliest(.categorySample(type: HKCategoryType(.sleepAnalysis))),
             try await earliest(.workout()),

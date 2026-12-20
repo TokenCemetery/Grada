@@ -10,8 +10,6 @@ nonisolated enum SleepNeed {
     static let learningDays = 28
     /// Free nights needed before they replace the baseline. Grada's choice.
     static let minimumFreeNights = 4
-    /// The sleep goal setup starts from, whatever was learned: the middle of the NSF's 7–9 hours.
-    static let startingGoal: TimeInterval = 8 * 3600
 
     /// The NSF's recommended sleep for adults: 7–9 hours, 7–8 from 65.
     static func range(age: Int?) -> ClosedRange<TimeInterval> {

@@ -178,7 +178,7 @@ nonisolated enum ReportText {
         if let minutes = intensityMinutes, let goal = intensityGoal, minutes < goal {
             return String(localized: "Tomorrow: your week still needs \(whole(goal - minutes)) intensity minutes. A good night tonight sets them up.")
         }
-        guard workoutsGoal != nil || intensityMinutes != nil else { return nil }
+        guard workoutsGoal != nil || (intensityMinutes != nil && intensityGoal != nil) else { return nil }
         return String(localized: "Tomorrow: your week's training goals are met, so it can be whatever feels right.")
     }
 

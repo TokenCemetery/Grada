@@ -13,13 +13,23 @@ Grada is an iPhone and iPad app that reads Apple Health and turns it into daily 
 | **Home** | Cards for recovery, sleep, heart and vitals, activity, training and body, for today or the last 7 days where both apply. First launch starts with a Health, Recovery or Training set; add, remove and reorder cards from there. |
 | **Calendar** | Colors days by Health, Recovery or Activity (steps against your Steps goal), draws each day's sports under Workouts, or shows your Cycle. Each day opens a sheet. |
 | **Detail screens** | Each metric's trend, breakdown, meaning and inputs. Some add today's advice: steps left as walking minutes, intensity minutes left this week, today's training session, a bedtime for your usual weekday wake-up (at most an hour later on weekends) and your own sleep need, a regular sleep schedule when sleep consistency is poor, or easing off when resting heart rate, HRV or training load is out of range. |
-| **Goals and journal** | Goal presets that adjust weekly, and a daily journal of habits such as alcohol, caffeine, naps or travel, with tags suggested from health data. |
+| **Goals and journal** | Personal goals based on your history, and a daily journal of habits such as alcohol, caffeine, naps or travel, with tags suggested from health data. |
 | **Reports** | A morning report that plans the day (focus and a rest, easy, moderate or hard training suggestion) and an evening report that checks in on it, says what drained and restored Resources, what the week still needs and tonight's bedtime. Journal shows the half that's current in one Recommendations card above both reports' cards. Follow-ups are judged from health data only, with no scores or streaks. Journal also has a month summary and shows how alcohol and caffeine affect the next night. |
 | **Notifications** | **Settings > Profile > Sleep Schedule** sends both reports, plus an afternoon check-in only when a goal is behind but still reachable. Each is one warm sentence: a greeting, by the name in **Settings > Profile** if you add one, then how things stand and the one thing to do. |
 | **Widgets** | Any single-value card, such as Recovery or Training Readiness, on the Home Screen (small, medium) or Lock Screen (circular, rectangular). Touch and hold the widget > **Edit Widget** to pick a card. It matches the Home card, updates after each Apple Health import, and clears at midnight until the next one. |
 | **Cycle** | For Female users, Calendar shows period days logged to Apple Health (Cycle Tracking, Clue, Flo…), the cycle day and sleeping wrist temperature. After 3 cycles it predicts the next period as a range. Ovulation is marked only from a positive LH test or a sustained temperature rise (three-over-six rule), never ahead. There is no fertile window; it is not for birth control or pregnancy planning, and Grada only reads this data and never stores it. |
 
 Grada follows the device language, or the one picked in Settings › Appearance › Language: English, Spanish, Simplified Chinese, Hindi, Portuguese, Russian, French, German or Italian.
+
+## How goals work
+
+On first launch, allow Health access and review your goals while Grada imports your history. Once the import finishes, continue to choose your Home cards. You can add missing profile details in **Settings > Profile**.
+
+Grada uses the median of measured days for steps and active energy (7 days out of 14) and floors (10 out of 21). It uses complete weekly totals for intensity minutes (3 weeks out of 4) and workouts (4 out of 6). Sleep Need uses 4 weekend nights in the last 28 days.
+
+**Learning** shows how much data is available. Until a goal is ready, Grada uses the Balanced activity preset or a seven-hour sleep estimate and skips reminders about falling behind. You can edit goals or choose a preset in **Settings > Goals**. Your personal intensity goal can be lower than the longer-term guidance.
+
+Grada reviews activity goals weekly. A difficult week can ease the target. Two strong weeks at the same target can lead to a small increase when recovery allows. If rounding would make the increase too large, the goal stays the same.
 
 ## Data
 

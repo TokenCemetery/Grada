@@ -52,6 +52,7 @@ struct TrendPoint: Identifiable {
     var isPartial = false
     /// The goal in effect on this day, drawn as a stepped line (Intensity Minutes' weekly goal, #201).
     var goal: Double?
+    var isGoalLearning = false
 
     var id: Date { date }
 }
@@ -270,7 +271,9 @@ struct TrendBuilder {
     private func sleepNeed(_ period: TrendPeriod) async throws -> Trend? {
         let withLead = period.days + period.movingAverageDays - 1
         guard let nights = try await cardBuilder.sleepDebt(withLead) else { return nil }
-        let debt = zip(lastDays(withLead), nights).map { DayValue(day: $0, value: $1.debt / 3600) }
+        let debt = zip(lastDays(withLead), nights).map { day, night in
+            DayValue(day: day, value: goals.isLearning(.sleep, on: day) ? nil : night.debt / 3600)
+        }
         // A balance carried night to night, so a line like the other levels (#199).
         return make(debt, period, style: .line, unit: "", format: .hours, title: String(localized: "Sleep debt"), movingAverage: true)
     }
@@ -319,7 +322,8 @@ struct TrendBuilder {
             // A weekly point is dated its week's start but holds the total at the week's end, so take that day's goal.
             let date = trend.points[index].date
             let day = period.isWeekly ? min(calendar.dayStart(byAdding: 6, to: date), lastDay) : date
-            trend.points[index].goal = goals.value(.intensityMinutes, on: day) ?? IntensityMinutes.weeklyTarget
+            trend.points[index].goal = goals.value(.intensityMinutes, on: day)
+            trend.points[index].isGoalLearning = goals.isLearning(.intensityMinutes, on: day)
         }
         return trend
     }

@@ -20,7 +20,7 @@ nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
     /// Weekly goals are judged on the week's total; daily goals day by day.
     var isWeekly: Bool { self == .intensityMinutes || self == .workouts }
 
-    /// Goals are rounded to this, and an adjustment moves at least this far. Sleep is in seconds.
+    /// Goal increment. Sleep is in seconds.
     var step: Double {
         switch self {
         case .steps: 250
@@ -33,15 +33,16 @@ nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
 
     var limits: ClosedRange<Double> {
         switch self {
-        case .steps: 3_000...30_000
+        case .steps: 250...30_000
         case .floors: 1...100
-        case .activeEnergy: 50...3_000
-        // The WHO minimum is the floor.
-        case .intensityMinutes: IntensityMinutes.weeklyTarget...1_000
+        case .activeEnergy: 10...3_000
+        case .intensityMinutes: 5...1_000
         case .workouts: 1...14
         case .sleep: 5 * 3600...11 * 3600
         }
     }
+
+    var optionalGuidance: Double? { self == .intensityMinutes ? IntensityMinutes.weeklyTarget : nil }
 
     func formatted(_ value: Double) -> String {
         switch self {
@@ -95,12 +96,19 @@ nonisolated enum GoalPreset: String, CaseIterable, Identifiable {
 /// One goal change. `effectiveFrom` is the start of the first day it applies to.
 nonisolated struct GoalEntry: Equatable {
     /// The raw value is persisted, so don't rename cases.
-    enum Reason: String { case preset, lastWeek, automatic, edit }
+    enum Reason: String { case preset, lastWeek, automatic, edit, learning, calibrated }
 
     let metric: GoalMetric
     let value: Double
     let effectiveFrom: Date
     let reason: Reason
+    var observationCount = 0
+    var review: GoalReview?
+}
+
+nonisolated struct GoalReview: Equatable {
+    let boundary: Date
+    let strongWeeks: Int
 }
 
 /// Every goal change, so past days are rated against the goal they had.
@@ -116,21 +124,35 @@ nonisolated struct GoalHistory: Equatable {
 
     var isEmpty: Bool { entries.isEmpty }
 
-    /// The change in effect on `day`; for sleep, only a user edit that hasn't expired yet. Days before a metric's
-    /// first goal use that goal, so days before setup are judged by the goal the user picked (#215).
+    /// The change in effect on `day`. Days before setup use the first goal's value (#215).
+    /// Sleep follows Sleep Need after calibration or when the user's override expires.
     func entry(_ metric: GoalMetric, on day: Date) -> GoalEntry? {
-        if metric == .sleep {
-            guard let entry = entries.last(where: { $0.metric == metric && $0.effectiveFrom <= day }),
-                  day < Goals.adjustmentDate(after: entry.effectiveFrom, calendar: calendar) else { return nil }
-            return entry
-        }
-        return entries.last(where: { $0.metric == metric && $0.effectiveFrom <= day })
+        let entry = entries.last(where: { $0.metric == metric && $0.effectiveFrom <= day })
             ?? entries.first(where: { $0.metric == metric })
+        guard metric == .sleep, let entry else { return entry }
+        if entry.reason == .learning { return entry }
+        guard entry.reason != .calibrated, entry.effectiveFrom <= day,
+              day < Goals.adjustmentDate(after: entry.effectiveFrom, calendar: calendar) else { return nil }
+        return entry
     }
 
     /// Nil without a goal; for sleep, nil means it follows Sleep need.
     func value(_ metric: GoalMetric, on day: Date) -> Double? {
         entry(metric, on: day)?.value
+    }
+
+    func isLearning(_ metric: GoalMetric, on day: Date) -> Bool {
+        entry(metric, on: day)?.reason == .learning
+    }
+
+    func learningProgress(_ metric: GoalMetric, on day: Date) -> GoalCalibration? {
+        guard let entry = entry(metric, on: day), entry.reason == .learning else { return nil }
+        return GoalCalibration(metric: metric, value: entry.value, observationCount: entry.observationCount)
+    }
+
+    func latestStrongWeek(_ metric: GoalMetric) -> Date? {
+        guard let review = entries.last(where: { $0.metric == metric })?.review, review.strongWeeks == 1 else { return nil }
+        return review.boundary
     }
 
     /// The latest change and the value before it, for "Raised from 8,000 to 8,500 on 10 Nov".
@@ -139,92 +161,92 @@ nonisolated struct GoalHistory: Equatable {
         guard let latest = changes.last else { return nil }
         return (latest, changes.dropLast().last?.value)
     }
-
-    mutating func append(_ entry: GoalEntry) {
-        entries.append(entry)
-        entries.sort { $0.effectiveFrom < $1.effectiveFrom }
-    }
 }
 
 /// How goals start and how they adjust every week.
 nonisolated enum Goals {
-    /// A goal needs this many measured days in the week to adjust (a weekly one, to be lowered), so missing data
-    /// doesn't lower it.
-    static let minimumMeasuredDays = 4
-    /// Mondays left unprocessed longer ago than this are skipped instead of caught up.
+    /// Week boundaries left unprocessed longer ago than this are skipped.
     static let maximumCatchUpWeeks = 4
-    private static let change = 0.05
 
     /// The first week start on or after a full week from `date`: a new or edited goal holds at least a week.
     static func adjustmentDate(after date: Date, calendar: Calendar) -> Date {
         let weekLater = calendar.dayStart(byAdding: 7, to: date)
-        let weekStart = calendar.dateInterval(of: .weekOfYear, for: weekLater)!.start
+        let weekStart = self.weekStart(on: weekLater, calendar: calendar)
         return weekStart == weekLater ? weekStart : calendar.dayStart(byAdding: 7, to: weekStart)
     }
 
-    /// Goals from the last 7 days: the median for daily goals, the total for weekly goals. Metrics
-    /// without data use `fallback`.
-    static func fromLastWeek(_ daily: [GoalMetric: [Double?]], fallback: GoalPreset) -> [GoalMetric: Double] {
-        var goals = fallback.goals
-        for (metric, values) in daily where metric != .sleep {
-            let measured = values.compactMap { $0 }
-            guard !measured.isEmpty else { continue }
-            let value = metric.isWeekly ? measured.reduce(0, +) : median(measured)
-            goals[metric] = metric.rounded(value)
-        }
-        return goals
+    static func weekStart(on day: Date, calendar: Calendar) -> Date {
+        calendar.startOfDay(for: calendar.dateInterval(of: .weekOfYear, for: day)!.start)
     }
 
-    /// Automatic changes due between the latest entry and `today`, oldest first. `daily` holds the
-    /// metric's value per day start; missing days have no key.
-    static func adjustments(_ metric: GoalMetric, history: GoalHistory, daily: [Date: Double],
-                            today: Date, calendar: Calendar) -> [GoalEntry] {
-        guard metric != .sleep else { return [] }
-        let ownEntries = history.entries.filter { $0.metric == metric }
-        guard let latest = ownEntries.last else { return [] }
+    static func workoutDays(_ workouts: [WorkoutSummary], steps: [DayValue], from first: Date, before end: Date,
+                            calendar: Calendar) -> [Date: Double] {
+        let covered = workouts.filter { $0.start >= first && $0.start < end }
+        guard !covered.isEmpty else { return [:] }
+        let counts = Dictionary(grouping: covered) { calendar.startOfDay(for: $0.start) }.mapValues { Double($0.count) }
+        // Sessions measure their own days. Other days need step data to supply a measured zero (#157).
+        let proxy = steps.filter { $0.day >= first && $0.day < end && $0.value != nil }
+        return counts.merging(proxy.map { ($0.day, 0) }) { count, _ in count }
+    }
 
-        let earliestCatchUp = calendar.dayStart(byAdding: -7 * maximumCatchUpWeeks, to: today)
-        var history = history
-        var result: [GoalEntry] = []
-        var boundary = adjustmentDate(after: latest.effectiveFrom, calendar: calendar)
+    static func nextReview(for entry: GoalEntry, today: Date, calendar: Calendar) -> Date {
+        let first = adjustmentDate(after: entry.effectiveFrom, calendar: calendar)
+        let cutoff = calendar.dayStart(byAdding: -7 * maximumCatchUpWeeks, to: today)
+        let cutoffWeek = weekStart(on: cutoff, calendar: calendar)
+        let oldest = cutoffWeek == cutoff ? cutoffWeek : calendar.dayStart(byAdding: 7, to: cutoffWeek)
+        let next = entry.review.map { calendar.dayStart(byAdding: 7, to: $0.boundary) } ?? first
+        return max(first, next, oldest)
+    }
+
+    /// Activity reviews consume complete weeks at one target. A new target starts a new streak.
+    static func review(_ entry: GoalEntry, daily: [Date: Double], today: Date, calendar: Calendar,
+                       increaseVeto: Bool) -> (changes: [GoalEntry], latestReview: GoalReview?) {
+        let metric = entry.metric
+        guard metric != .sleep, entry.reason != .learning else { return ([], nil) }
+        var boundary = nextReview(for: entry, today: today, calendar: calendar)
+        var review = entry.review
+        var current = entry.value
+        var changes: [GoalEntry] = []
         while boundary <= today {
-            defer { boundary = calendar.dayStart(byAdding: 7, to: boundary) }
-            guard boundary >= earliestCatchUp,
-                  let current = history.value(metric, on: calendar.dayStart(byAdding: -1, to: boundary)),
-                  let direction = direction(metric, history: history, daily: daily, weekEnding: boundary, calendar: calendar)
-            else { continue }
-            var next = metric.rounded(current * (1 + direction * change))
-            if next == current { next = metric.rounded(current + direction * metric.step) }
-            guard next != current else { continue }
-            let entry = GoalEntry(metric: metric, value: next, effectiveFrom: boundary, reason: .automatic)
-            history.append(entry)
-            result.append(entry)
+            let weekStart = calendar.dayStart(byAdding: -7, to: boundary)
+            let days = calendar.dayStarts(7, endingOn: calendar.dayStart(byAdding: -1, to: boundary))
+            let measured = days.compactMap { daily[$0] }
+            let classification = classify(metric, target: current, measured: measured)
+            let previousStreak = review?.boundary == weekStart ? review?.strongWeeks ?? 0 : 0
+            let strongWeeks = classification == .strong ? min(previousStreak + 1, 2) : 0
+            review = GoalReview(boundary: boundary, strongWeeks: strongWeeks)
+            let next = switch classification {
+            case .difficult: metric.rounded(current * 0.95)
+            case .strong where strongWeeks >= 2 && !increaseVeto: increased(metric, current: current)
+            default: current
+            }
+            if next != current {
+                changes.append(GoalEntry(metric: metric, value: next, effectiveFrom: boundary, reason: .automatic))
+                current = next
+                review = nil
+            }
+            boundary = calendar.dayStart(byAdding: 7, to: boundary)
         }
-        return result
+        return (changes, review)
     }
 
-    /// +1 to raise, −1 to lower, nil to keep, judged on the 7 days before `weekEnding`.
-    private static func direction(_ metric: GoalMetric, history: GoalHistory, daily: [Date: Double],
-                                  weekEnding: Date, calendar: Calendar) -> Double? {
-        let days = calendar.dayStarts(7, endingOn: calendar.dayStart(byAdding: -1, to: weekEnding))
-        let measured = days.compactMap { day in daily[day].map { (day, $0) } }
+    private enum Week { case difficult, steady, strong }
+
+    private static func classify(_ metric: GoalMetric, target: Double, measured: [Double]) -> Week {
         if metric.isWeekly {
-            guard !measured.isEmpty, let goal = history.value(metric, on: days.last!) else { return nil }
-            let total = measured.reduce(0) { $0 + $1.1 }
-            if total >= goal { return 1 }
-            // Days without data would read as a short week.
-            guard measured.count >= minimumMeasuredDays else { return nil }
-            return total < 0.7 * goal ? -1 : nil
+            guard measured.count == 7 else { return .steady }
+            let total = measured.reduce(0, +)
+            if total >= target { return .strong }
+            return total < 0.7 * target ? .difficult : .steady
         }
-        guard measured.count >= minimumMeasuredDays else { return nil }
-        let hits = measured.filter { day, value in history.value(metric, on: day).map { value >= $0 } ?? false }.count
-        if hits >= 5 { return 1 }
-        return hits <= 2 ? -1 : nil
+        let hits = measured.filter { $0 >= target }.count
+        if hits >= 5 { return .strong }
+        return measured.count == 7 && hits <= 2 ? .difficult : .steady
     }
 
-    private static func median(_ values: [Double]) -> Double {
-        let sorted = values.sorted()
-        let middle = sorted.count / 2
-        return sorted.count.isMultiple(of: 2) ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle]
+    private static func increased(_ metric: GoalMetric, current: Double) -> Double {
+        let desired = min(current * 1.05, metric.limits.upperBound)
+        let next = (desired / metric.step).rounded(.down) * metric.step
+        return next >= current * 1.03 ? next : current
     }
 }

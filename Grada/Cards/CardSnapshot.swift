@@ -61,6 +61,7 @@ nonisolated struct CardSnapshot {
     var value: String?
     var unit: String = ""
     var comparison: String?
+    var isGoalLearning = false
     var tone: Tone = .neutral
     /// Colors the value red, yellow or green. Nil keeps it neutral.
     var rating: DayRating?

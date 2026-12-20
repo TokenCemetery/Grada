@@ -95,6 +95,21 @@ struct DayPlanTests {
         #expect(unknown.reason == "A comfortable session keeps you moving.", "No workouts goal and no intensity minutes")
         #expect(!unknown.isPriority)
         #expect(ReportText.tomorrow(workouts: 0, workoutsGoal: nil, intensityMinutes: nil, intensityGoal: 150) == nil)
+        input.intensityMinutes = 60
+        input.intensityGoal = nil
+        #expect(TrainingPlan.suggest(input).reason == "A comfortable session keeps you moving.")
+        #expect(ReportText.tomorrow(workouts: 0, workoutsGoal: nil, intensityMinutes: 60, intensityGoal: nil) == nil)
+    }
+
+    @Test func learningWorkoutsDoNotBlockAdviceForAnEstablishedIntensityGoal() {
+        let goals = GoalHistory([
+            GoalEntry(metric: .workouts, value: 3, effectiveFrom: today, reason: .learning),
+            GoalEntry(metric: .intensityMinutes, value: 60, effectiveFrom: today, reason: .calibrated),
+        ])
+        var plan = DayPlan(focus: .training, training: .moderate, trainingGoal: GoalMetric.intensityMinutes.rawValue)
+        #expect(plan.canNudgeTraining(in: goals, on: today))
+        plan.trainingGoal = GoalMetric.workouts.rawValue
+        #expect(!plan.canNudgeTraining(in: goals, on: today))
     }
 
     // MARK: - Follow-up

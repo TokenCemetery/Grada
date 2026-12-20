@@ -66,7 +66,7 @@ struct MonthSummaryView: View {
     private func per(_ row: MonthSummary.Row) -> String {
         switch row.metric {
         case .steps: String(localized: "a day")
-        case .exercise: String(localized: "a week · goal 150 min")
+        case .exercise: String(localized: "a week")
         case .restingHeartRate: String(localized: "average", comment: "Month summary: the value shown is an average")
         case .hrv: String(localized: "overnight average")
         case .sleep: String(localized: "a night")

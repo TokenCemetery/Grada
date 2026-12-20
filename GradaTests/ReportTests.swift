@@ -157,7 +157,9 @@ struct ReportTests {
     @MainActor
     @Test func sampleDataHasBothReports() async throws {
         let defaults = try freshDefaults()
-        let builder = SnapshotBuilder(source: SampleDataSource())
+        var builder = SnapshotBuilder(source: SampleDataSource())
+        let start = builder.calendar.startOfDay(for: builder.now)
+        builder.goals = GoalHistory([GoalEntry(metric: .intensityMinutes, value: 150, effectiveFrom: start, reason: .preset)])
         let morning = try await DailyReport.load(.morning, builder, defaults: defaults)
         #expect(morning.hasData)
         #expect(morning.snapshots[.sleepDuration]?.value != nil)
@@ -175,6 +177,57 @@ struct ReportTests {
         #expect(evening.tomorrow != nil)
         let saved = try #require(DayPlanStore.plan(for: Calendar.current.startOfDay(for: .now), defaults: defaults, calendar: .current))
         #expect(saved.focus != nil && saved.training != nil && saved.bedtime != nil, "Saved for tomorrow's follow-up")
+    }
+
+    @MainActor
+    @Test func learningGoalsKeepProgressAndBedtimeWithoutCatchUpAdvice() async throws {
+        let defaults = try freshDefaults()
+        var builder = SnapshotBuilder(source: SampleDataSource())
+        let day = builder.calendar.startOfDay(for: builder.now)
+        builder.goals = GoalHistory(GoalMetric.allCases.map {
+            GoalEntry(metric: $0, value: $0.startingValue, effectiveFrom: day, reason: .learning)
+        })
+        let checkInSteps = try #require(try await builder.source.daily(.steps, days: 1).last?.value)
+        let reportSteps = try #require(try await builder.source.daily(.steps, days: 2).last?.value)
+        let steps = max(checkInSteps, reportSteps)
+        DayPlanStore.saveMorning(DayPlan(focus: .steps, stepsGoal: steps + 1000),
+                                 for: day, defaults: defaults, calendar: builder.calendar)
+
+        var established = builder
+        established.goals = GoalHistory([GoalEntry(metric: .steps, value: steps + 1000, effectiveFrom: day, reason: .edit)])
+        #expect(try await CheckIn.message(established, defaults: defaults) != nil)
+        #expect(try await CheckIn.message(builder, defaults: defaults) == nil)
+        let evening = try await DailyReport.load(.evening, builder, defaults: defaults, forNotification: true)
+        #expect(evening.snapshots[.steps]?.isGoalLearning == true)
+        #expect(evening.snapshots[.steps]?.comparison?.hasSuffix("Learning") == true)
+        #expect(evening.snapshots[.intensityMinutes]?.value != nil)
+        #expect(evening.followUps.isEmpty && evening.tomorrow == nil)
+        #expect(evening.bedtime != nil)
+        #expect(evening.focus?.reason.contains("paying it back") == false)
+
+        let morning = try await DailyReport.load(.morning, builder, defaults: defaults)
+        #expect(morning.focus?.text.hasPrefix("Reach") == false)
+        #expect(morning.snapshots[.sleepDuration]?.isGoalLearning == true)
+        let suggestion = try await builder.trainingSuggestion(warning: nil)
+        #expect(suggestion.weeklyGoal == nil && suggestion.level != .hard)
+    }
+
+    @MainActor
+    @Test func historicalLearningMissesStaySuppressedAfterCalibration() async throws {
+        let defaults = try freshDefaults()
+        var builder = SnapshotBuilder(source: SampleDataSource())
+        let day = builder.calendar.startOfDay(for: builder.now)
+        let yesterday = builder.calendar.dayStart(byAdding: -1, to: day)
+        builder.goals = GoalHistory([GoalMetric.steps, .sleep].flatMap {
+            [GoalEntry(metric: $0, value: $0.startingValue, effectiveFrom: yesterday, reason: .learning),
+             GoalEntry(metric: $0, value: $0.startingValue, effectiveFrom: day, reason: .calibrated)]
+        })
+        DayPlanStore.saveMorning(DayPlan(focus: .steps, stepsGoal: 30_000), for: yesterday,
+                                 defaults: defaults, calendar: builder.calendar)
+        DayPlanStore.saveBedtime(yesterday, for: yesterday, defaults: defaults, calendar: builder.calendar)
+        let morning = try await DailyReport.load(.morning, builder, defaults: defaults)
+        #expect(morning.followUps.isEmpty)
+        #expect(morning.focusOutcome == nil)
     }
 
     /// Past days' reports are kept until the data, goals or day change; today's are always rebuilt (#257).

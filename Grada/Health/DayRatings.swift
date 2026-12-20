@@ -13,13 +13,19 @@ nonisolated enum DayRatings {
         return share >= 0.7 ? .fair : .poor
     }
 
+    static func goalProgress(_ value: Double, goal target: Double, isLearning: Bool) -> DayRating? {
+        let rating = goal(value, goal: target)
+        return isLearning && rating != .good ? nil : rating
+    }
+
     /// Activity days: steps against the Steps goal in effect that day, or `stepsGoal` without one. Days without steps
     /// get no rating, and neither does `today` until its goal is reached, so a day under way doesn't read as poor.
     static func rateSteps(_ series: [DayValue], goals: GoalHistory, today: Date) -> [Date: DayRating] {
         var ratings: [Date: DayRating] = [:]
         for entry in series {
             guard let steps = entry.value else { continue }
-            let rating = goal(steps, goal: goals.value(.steps, on: entry.day) ?? stepsGoal)
+            guard let rating = goalProgress(steps, goal: goals.value(.steps, on: entry.day) ?? stepsGoal,
+                                            isLearning: goals.isLearning(.steps, on: entry.day)) else { continue }
             if entry.day < today || rating == .good { ratings[entry.day] = rating }
         }
         return ratings

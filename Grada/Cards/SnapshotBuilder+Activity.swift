@@ -8,32 +8,43 @@ nonisolated extension SnapshotBuilder {
         if metric == .distance, !usesMetric {
             series = series.map { DayValue(day: $0.day, value: $0.value.map { Units.distance($0, usesMetric: false) }) }
         }
-        let goalValue = goal.flatMap { goals.value($0, on: calendar.startOfDay(for: now)) }
+        let day = calendar.startOfDay(for: now)
+        let goalValue = goal.flatMap { goals.value($0, on: day) }
+        let isLearning = goal.map { goals.isLearning($0, on: day) } ?? false
         var snapshot = totals(series, decimals: metric.decimals, unit: metric == .distance && !usesMetric ? Units.miles : metric.unit,
-                              goal: goalValue, variant: variant)
-        if metric == .steps, isToday, let goalValue, snapshot.value != nil {
-            snapshot.recommendation = Recommendations.steps(today: series.last?.value ?? 0, goal: goalValue)
+                              goal: goalValue, isLearning: isLearning, variant: variant)
+        if metric == .steps, isToday, let goalValue, let steps = series.last?.value, !isLearning || steps >= goalValue {
+            snapshot.recommendation = Recommendations.steps(today: steps, goal: goalValue)
         }
         return snapshot
     }
 
-    /// The last 7 days' total against the weekly goal, or the WHO target without one.
+    /// The last 7 days' total against the personal weekly goal.
     func intensityMinutes() async throws -> CardSnapshot {
         let period = String(localized: "Last 7 days")
         let days = try await intensityDays(7)
         guard days.contains(where: { $0.value != nil }) else { return .noData(period: period) }
 
         let total = days.compactMap(\.value).reduce(0, +)
-        let target = goals.value(.intensityMinutes, on: calendar.startOfDay(for: now)) ?? IntensityMinutes.weeklyTarget
-        return CardSnapshot(
-            period: period,
-            value: format(total, 0),
-            unit: String(localized: "min", comment: "Unit: minutes"),
-            comparison: Self.goalComparison(total, goal: target, decimals: 0),
-            tone: total >= target ? .good : .neutral,
-            chart: .progress(value: total, goal: target),
-            recommendation: isToday ? Recommendations.intensityMinutes(total: total, target: target) : nil
-        )
+        var snapshot = CardSnapshot(period: period, value: format(total, 0), unit: String(localized: "min", comment: "Unit: minutes"))
+        let day = calendar.startOfDay(for: now)
+        guard let target = goals.value(.intensityMinutes, on: day) else { return snapshot }
+        let isLearning = goals.isLearning(.intensityMinutes, on: day)
+        snapshot.isGoalLearning = isLearning
+        snapshot.comparison = Self.intensityGoalComparison(total, goal: target, isLearning: isLearning)
+        snapshot.tone = total >= target ? .good : .neutral
+        snapshot.chart = .progress(value: total, goal: target)
+        if isToday, !isLearning || total >= target {
+            snapshot.recommendation = Recommendations.intensityMinutes(total: total, target: target)
+        }
+        return snapshot
+    }
+
+    static func intensityGoalComparison(_ value: Double, goal: Double, isLearning: Bool) -> String {
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
+        if isLearning { return learningProgress(value.formatted(style), of: goal.formatted(style)) }
+        if value >= goal { return String(localized: "\(value.formatted(style)) of \(goal.formatted(style)) · Goal reached") }
+        return goalComparison(value, goal: goal, decimals: 0)
     }
 
     /// Today's waking time at light effort or harder, with the last 7 days split by ACSM band.
@@ -98,13 +109,16 @@ nonisolated extension SnapshotBuilder {
     /// Current shows a progress bar toward the goal or that average; 7 days shows bars filling toward the goal.
     // No arrow against the average: today's total is still building while the average covers full days (#39).
     func totals(_ series: [DayValue], decimals: Int, unit: String, goal: Double? = nil,
-                        variant: CardVariant) -> CardSnapshot {
+                isLearning: Bool = false, variant: CardVariant) -> CardSnapshot {
         guard series.contains(where: { $0.value != nil }) else { return .noData(period: todayLabel) }
+        if isLearning, series.last?.value == nil { return .noData(period: todayLabel) }
         let today = series.last?.value ?? 0
         let average = Baseline.average(series.dropLast().compactMap(\.value))
-        var snapshot = CardSnapshot(period: todayLabel, value: format(today, decimals), unit: unit)
+        var snapshot = CardSnapshot(period: todayLabel, value: format(today, decimals), unit: unit, isGoalLearning: isLearning)
         if let goal {
-            snapshot.comparison = Self.goalComparison(today, goal: goal, decimals: decimals)
+            snapshot.comparison = isLearning
+                ? Self.learningProgress(format(today, decimals), of: format(goal, decimals))
+                : Self.goalComparison(today, goal: goal, decimals: decimals)
             snapshot.tone = today >= goal ? .good : .neutral
         } else {
             snapshot.comparison = average.map { String(localized: "7-day avg \(format($0, decimals))") }
@@ -117,7 +131,7 @@ nonisolated extension SnapshotBuilder {
                 snapshot.chart = .progress(value: today, goal: average, isAverage: true)
             }
         case .week:
-            snapshot.chart = .bars(series.suffix(7).map { $0.value ?? 0 }, target: goal)
+            snapshot.chart = .bars(series.suffix(7).map(\.value), target: isLearning ? nil : goal)
         }
         return snapshot
     }

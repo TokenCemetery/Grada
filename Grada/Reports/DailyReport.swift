@@ -104,11 +104,12 @@ struct DailyReport {
 
     private mutating func planDay(_ builder: SnapshotBuilder, warning: String?, defaults: UserDefaults) async throws {
         let suggestion = try await builder.trainingSuggestion(warning: warning)
-        let stepsGoal = builder.goals.value(.steps, on: day)
+        let stepsGoal = builder.goals.isLearning(.steps, on: day) ? nil : builder.goals.value(.steps, on: day)
         let plan = DayPlanStore.saveMorning(
             DayPlan(focus: suggestion.isPriority || stepsGoal == nil ? .training : .steps, training: suggestion.level,
-                    trainingReason: suggestion.reason, stepsGoal: stepsGoal, bodyWarning: warning != nil),
-            for: day, defaults: defaults, calendar: calendar)
+                    trainingReason: suggestion.reason, trainingGoal: suggestion.weeklyGoal?.rawValue,
+                    stepsGoal: stepsGoal, bodyWarning: warning != nil),
+            for: day, defaults: defaults, calendar: calendar, goals: builder.goals)
         // From the saved plan, so the report keeps saying what it said this morning.
         let training = TrainingPlan.recommendation(plan.training ?? suggestion.level, reason: plan.trainingReason ?? suggestion.reason)
         if plan.focus == .steps, let goal = plan.stepsGoal {
@@ -127,6 +128,7 @@ struct DailyReport {
             var result: (text: String, outcome: FollowUp.Outcome)?
             if item == .bedtime, let planned = past.bedtime, let lastNight,
                let outcome = FollowUp.bedtime(planned: planned, actual: lastNight) {
+                if outcome == .missed, builder.goals.isLearning(.sleep, on: yesterday) { continue }
                 result = (ReportText.bedtime(actual: lastNight, outcome, sleptWell: snapshots[.sleepScore]?.rating == .good,
                                              day: day, calendar: calendar), outcome)
             } else {
@@ -194,6 +196,8 @@ private struct DayChecks {
     let workouts: [WorkoutSummary]
     let maxHeartRate: Double?
     let calendar: Calendar
+    let checkedDay: Date
+    let goals: GoalHistory
 
     /// `day` is today or yesterday.
     init(_ builder: SnapshotBuilder, day: Date) async throws {
@@ -205,6 +209,8 @@ private struct DayChecks {
         maxHeartRate = Resources.maxHeartRate(age: try await builder.source.age(),
                                               highestRecorded: try await builder.source.highestHeartRate(days: 365))
         self.calendar = calendar
+        checkedDay = day
+        goals = builder.goals
     }
 
     /// Training and steps; the bedtime needs the night after, so the morning report checks it itself.
@@ -213,9 +219,13 @@ private struct DayChecks {
         case .training:
             guard let level = plan.training,
                   let outcome = FollowUp.training(level, workouts: workouts, maxHeartRate: maxHeartRate) else { return nil }
+            if outcome == .missed, level == .moderate || level == .hard, !plan.canNudgeTraining(in: goals, on: checkedDay) {
+                return nil
+            }
             return (ReportText.training(level, outcome, when, day: day, calendar: calendar), outcome)
         case .steps:
             guard let goal = plan.stepsGoal, let steps, let outcome = FollowUp.steps(goal: goal, steps: steps) else { return nil }
+            if outcome == .missed, goals.isLearning(.steps, on: checkedDay) { return nil }
             return (ReportText.steps(goal: goal, steps: steps, outcome, when, day: day, calendar: calendar), outcome)
         case .bedtime:
             return nil
@@ -244,13 +254,15 @@ nonisolated enum CheckIn {
         let day = calendar.startOfDay(for: builder.now)
         let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar)
         let name = EnteredProfile.name(defaults: defaults)
-        if plan?.focus == .training, let level = plan?.training, level == .moderate || level == .hard {
+        if let plan, plan.focus == .training, let level = plan.training, level == .moderate || level == .hard,
+           plan.canNudgeTraining(in: builder.goals, on: day) {
             let workouts = try await builder.source.workouts(days: 1).filter { calendar.isDate($0.start, inSameDayAs: day) }
             if FollowUp.training(level, workouts: workouts, maxHeartRate: nil) == .missed {
                 return ReportText.notification(.afternoon, name: name, ReportText.checkInTraining(level, day: day, calendar: calendar))
             }
         }
-        guard let goal = plan?.stepsGoal ?? builder.goals.value(.steps, on: day),
+        guard !builder.goals.isLearning(.steps, on: day),
+              let goal = plan?.stepsGoal ?? builder.goals.value(.steps, on: day),
               let steps = try await builder.source.daily(.steps, days: 1).last?.value,
               let minutes = walkMinutes(left: goal - steps) else { return nil }
         return ReportText.notification(.afternoon, name: name,

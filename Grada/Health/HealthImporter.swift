@@ -14,6 +14,11 @@ nonisolated struct HealthBatch {
     var workouts: [WorkoutSummary] = []
     /// Names of the apps and devices inside the source that each day's values came from.
     var origins: [DataKind: [Date: [String]]] = [:]
+
+    var hasMeasurements: Bool {
+        daily.values.contains { $0.contains { $0.value != nil } }
+            || standHours.contains { $0.value != nil } || !sleepNights.isEmpty || !overnight.isEmpty || !workouts.isEmpty
+    }
 }
 
 /// Why recent days are imported, which decides what may skip them. Ordered by how much the caller insists, so
@@ -28,6 +33,16 @@ enum RecentImportReason: Comparable {
     case userRefresh
 }
 
+struct CalibrationImportResult {
+    var foundData = false
+    var failedSources: Set<String> = []
+
+    mutating func merge(_ other: Self) {
+        foundData = foundData || other.foundData
+        failedSources.formUnion(other.failedSources)
+    }
+}
+
 /// Copies each source's data into the app's store: the whole history on first launch,
 /// then the last few days on every refresh, and once a day any past month whose data changed since.
 @Observable
@@ -36,6 +51,8 @@ final class HealthImporter {
     private(set) var historyProgress: Double?
     /// The `HealthSource.name` whose history is importing now, while `historyProgress` is set.
     private(set) var historySource: String?
+    /// The progress becomes determinate once the source has reported its oldest sample.
+    private(set) var hasHistoryTotal = false
     /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
     /// A list, not one name, because a FIT import can overlap a refresh.
     private(set) var importing: [String] = []
@@ -52,13 +69,17 @@ final class HealthImporter {
     @ObservationIgnored private let writer: HealthStoreWriter
     @ObservationIgnored private let calendar = Calendar.autoupdatingCurrent
     @ObservationIgnored private let defaults: UserDefaults
-    @ObservationIgnored private var authorization: Task<Void, Never>?
-    @ObservationIgnored private var recentImport: Task<Void, Never>?
+    @ObservationIgnored private var authorization: Task<Set<String>, Never>?
+    @ObservationIgnored private var recentImport: Task<CalibrationImportResult, Never>?
+    @ObservationIgnored private var historyImport: Task<CalibrationImportResult, Never>?
+    @ObservationIgnored private var calibrationImport: Task<CalibrationImportResult, Never>?
     /// The pass asked for while one runs; overlapping asks share it.
     @ObservationIgnored private var pendingRecentImport: RecentImportReason?
     @ObservationIgnored private var didStartBackgroundUpdates = false
-    /// Runs after an import of recent days that changed what's stored, e.g. to send the morning report.
-    @ObservationIgnored var onRecentImport: (() async -> Void)?
+    /// Refreshes reports and widgets after health data or goals change.
+    @ObservationIgnored var publishUpdates: (() async -> Void)?
+    /// Runs after a recent, historical or file import changed stored data.
+    @ObservationIgnored var onHealthDataChange: (() async -> Void)?
     /// When each source's recent days were last imported, for `HealthSource.refreshInterval`.
     @ObservationIgnored private var lastRecentImport: [String: Date] = [:]
     /// Today's heart rate as last checked on a return to the app; it's read live, not imported or observed (#268).
@@ -102,71 +123,110 @@ final class HealthImporter {
 
     private var availableSources: [any HealthSource] { sources.filter(\.isAvailable) }
 
-    func authorize() async {
+    @discardableResult
+    func authorize() async -> Set<String> {
         if authorization == nil {
             authorization = Task {
-                var failed = false
+                var failures = Set<String>()
                 for source in availableSources {
                     do { try await source.requestAuthorization() }
                     catch {
-                        failed = true
+                        failures.insert(source.name)
                         logger.error("Authorization for \(source.id) failed: \(error.localizedDescription)")
                     }
                 }
                 // Lets the next call ask again: the Apple Health sheet times out if left unanswered (#128).
-                if failed { authorization = nil }
+                if !failures.isEmpty { authorization = nil }
+                return failures
             }
         }
-        await authorization?.value
+        return await authorization?.value ?? []
+    }
+
+    /// Both paths must finish before calibration can be accepted. A stopped attempt can be retried using the
+    /// history checkpoints or accepted with the data committed so far.
+    func importForCalibration(afterAuthorization previousFailures: Set<String>? = nil) async -> CalibrationImportResult {
+        if let calibrationImport { return await calibrationImport.value }
+        let task = Task {
+            let failures: Set<String>
+            if let previousFailures { failures = previousFailures } else { failures = await authorize() }
+            async let recent = refreshRecent(.userRefresh, authorizationFailures: failures)
+            async let history = refreshHistory(authorizationFailures: failures)
+            var result = await history
+            result.merge(await recent)
+            calibrationImport = nil
+            return result
+        }
+        calibrationImport = task
+        return await task.value
     }
 
     /// Imports everything each source has, a year at a time, newest first so recent cards fill in quickly.
     func importHistoryIfNeeded() async {
-        // Checked after authorizing, so overlapping calls can't both pass the guard while it waits.
-        await authorize()
-        let pending = availableSources.filter { !defaults.bool(forKey: Self.historyDoneKey($0)) }
-        guard !pending.isEmpty, historyProgress == nil else { return }
-        historyProgress = 0
-        defer {
-            historyProgress = nil
-            historySource = nil
-        }
-
-        for (index, source) in pending.enumerated() {
-            historySource = source.name
-            await importHistory(of: source) { progress in
-                self.historyProgress = (Double(index) + progress) / Double(pending.count)
-            }
-        }
+        _ = await refreshHistory(authorizationFailures: await authorize())
     }
 
-    private func importHistory(of source: any HealthSource, progress: (Double) -> Void) async {
+    private func refreshHistory(authorizationFailures: Set<String>) async -> CalibrationImportResult {
+        if let historyImport { return await historyImport.value }
+        let task = Task {
+            var result = CalibrationImportResult(failedSources: authorizationFailures)
+            var changed = false
+            let eligible = availableSources.filter { !authorizationFailures.contains($0.name) }
+            let pending = eligible.filter { !defaults.bool(forKey: Self.historyDoneKey($0)) }
+            result.foundData = eligible.count > pending.count
+            for (index, source) in pending.enumerated() {
+                historySource = source.name
+                historyProgress = Double(index) / Double(pending.count)
+                hasHistoryTotal = false
+                await importHistory(of: source, result: &result, changed: &changed) { progress in
+                    self.hasHistoryTotal = true
+                    self.historyProgress = (Double(index) + progress) / Double(pending.count)
+                }
+            }
+            historyProgress = nil
+            historySource = nil
+            hasHistoryTotal = false
+            if changed {
+                await onHealthDataChange?()
+                await publishUpdates?()
+            }
+            historyImport = nil
+            return result
+        }
+        historyImport = task
+        return await task.value
+    }
+
+    private func importHistory(of source: any HealthSource, result: inout CalibrationImportResult, changed: inout Bool,
+                               progress: (Double) -> Void) async {
         do {
             let today = calendar.startOfDay(for: .now)
-            let tomorrow = calendar.dayStart(byAdding: 1, to: today)
             // The recent days are left to `importRecent`: a year-long read can take minutes, and saving it would
             // overwrite anything newer a refresh saved for those days meanwhile.
             let recentStart = calendar.dayStart(byAdding: -(Self.recentDays - 1), to: today)
             // Nothing readable also means access was denied or not yet granted, so it's asked again next launch rather
             // than marked done; otherwise allowing access later in Settings would never bring in the history.
             guard let earliestSample = try await source.earliestSampleDate() else { return }
+            result.foundData = true
             let earliest = calendar.startOfDay(for: earliestSample)
             var end = (defaults.object(forKey: Self.importedFromKey(source)) as? Date) ?? recentStart
-            let total = max(tomorrow.timeIntervalSince(earliest), 1)
+            let total = max(recentStart.timeIntervalSince(earliest), 1)
+            progress(min(max(recentStart.timeIntervalSince(end) / total, 0), 1))
             // Read before the data, so anything that arrives while the history imports shows up as a change later.
             let totals = try await source.monthlyTotals(before: currentMonthStart)
 
             while end > earliest {
                 let start = max(earliest, calendar.date(byAdding: .year, value: -1, to: end)!)
-                try await importDays(DateInterval(start: start, end: end), from: source)
+                if try await importDays(DateInterval(start: start, end: end), from: source) { changed = true }
                 defaults.set(start, forKey: Self.importedFromKey(source))
-                progress(tomorrow.timeIntervalSince(start) / total)
+                progress(min(recentStart.timeIntervalSince(start) / total, 1))
                 end = start
             }
             defaults.set(monthKeyed(totals), forKey: Self.monthTotalsKey(source))
             defaults.set(true, forKey: Self.historyDoneKey(source))
             logger.info("History import from \(source.id) finished from \(earliest)")
         } catch {
+            result.failedSources.insert(source.name)
             // Resumes from the last saved year on the next launch.
             logger.error("History import from \(source.id) stopped: \(error.localizedDescription)")
         }
@@ -188,6 +248,7 @@ final class HealthImporter {
                     Task { @MainActor in
                         await self?.importRecent()
                         completion()
+                        await self?.importHistoryIfNeeded()
                     }
                 }
             } catch {
@@ -199,36 +260,44 @@ final class HealthImporter {
     /// Several data types often change together (a workout brings energy, distance and heart rate),
     /// so overlapping calls share one import, plus one more pass if data changed while it ran.
     func importRecent(_ reason: RecentImportReason = .newData) async {
-        guard !availableSources.isEmpty else { return }
+        _ = await refreshRecent(reason, authorizationFailures: await authorize())
+    }
+
+    private func refreshRecent(_ reason: RecentImportReason, authorizationFailures: Set<String>) async -> CalibrationImportResult {
+        guard !availableSources.isEmpty else { return CalibrationImportResult(failedSources: authorizationFailures) }
         if let running = recentImport {
             pendingRecentImport = max(pendingRecentImport ?? reason, reason)
-            await running.value
-            return
+            return await running.value
         }
         let task = Task {
             // The hook runs inside the loop, so a call that arrives while it runs still gets its pass.
             var next: RecentImportReason? = reason
+            var result = CalibrationImportResult(failedSources: authorizationFailures)
             while let reason = next {
                 pendingRecentImport = nil
-                if await importRecentDays(reason) { await onRecentImport?() }
+                let pass = await importRecentDays(reason, excluding: authorizationFailures)
+                result.merge(pass.result)
+                if pass.changed { await onHealthDataChange?() }
+                if pass.changed || pass.liveChanged { await publishUpdates?() }
                 next = pendingRecentImport
             }
             recentImport = nil
+            return result
         }
         recentImport = task
-        await task.value
+        return await task.value
     }
 
-    /// Returns whether anything changed: stored data, or on a return to the app, live heart rate.
-    private func importRecentDays(_ reason: RecentImportReason) async -> Bool {
-        await authorize()
+    private func importRecentDays(_ reason: RecentImportReason, excluding failures: Set<String>) async
+        -> (result: CalibrationImportResult, changed: Bool, liveChanged: Bool) {
         let today = calendar.startOfDay(for: .now)
         let recentStart = calendar.dayStart(byAdding: -(Self.recentDays - 1), to: today)
         let earliestCatchUp = calendar.dayStart(byAdding: -(Self.maximumCatchUpDays - 1), to: today)
         let end = calendar.dayStart(byAdding: 1, to: today)
         var changed = false
         var imported = false
-        for source in availableSources {
+        var result = CalibrationImportResult()
+        for source in availableSources where !failures.contains(source.name) {
             let elapsed = lastRecentImport[source.id].map { Date.now.timeIntervalSince($0) } ?? .infinity
             if elapsed < source.refreshInterval || (reason == .appReturned && elapsed < returnInterval) { continue }
             imported = true
@@ -237,10 +306,13 @@ final class HealthImporter {
             let lastDay = (defaults.object(forKey: Self.recentImportedKey(source)) as? Date).map { calendar.startOfDay(for: $0) }
             let start = max(earliestCatchUp, min(recentStart, lastDay ?? recentStart))
             do {
-                if try await importDays(DateInterval(start: start, end: end), from: source) { changed = true }
+                let batch = try await source.batch(for: DateInterval(start: start, end: end))
+                if try await save(batch, from: source.id) { changed = true }
+                if batch.hasMeasurements { result.foundData = true }
                 lastRecentImport[source.id] = .now
                 defaults.set(today, forKey: Self.recentImportedKey(source))
             } catch {
+                result.failedSources.insert(source.name)
                 logger.error("Recent import from \(source.id) failed: \(error.localizedDescription)")
             }
             guard defaults.object(forKey: Self.monthsCheckedKey(source)) as? Date != today else { continue }
@@ -248,6 +320,7 @@ final class HealthImporter {
                 if try await reimportChangedMonths(of: source) { changed = true }
                 defaults.set(today, forKey: Self.monthsCheckedKey(source))
             } catch {
+                result.failedSources.insert(source.name)
                 logger.error("Checking past months of \(source.id) failed: \(error.localizedDescription)")
             }
         }
@@ -256,9 +329,9 @@ final class HealthImporter {
         // Checked even when stored data changed, so the next return compares with what these cards were built from.
         if reason == .appReturned, imported, await heartRateChanged(), !changed {
             liveDataChanged()
-            return true
+            return (result, changed, true)
         }
-        return changed
+        return (result, changed, false)
     }
 
     /// Whether today's heart rate differs from the last check. The first check only notes it: the cards were just
@@ -362,7 +435,7 @@ final class HealthImporter {
     /// Returns false if it didn't finish, e.g. when access was denied and the source returned nothing; it then
     /// resumes on the next launch like a first import.
     func reimportHistory(of source: any HealthSource) async -> Bool {
-        guard historyProgress == nil else { return false }
+        guard historyImport == nil else { return false }
         forgetHistory(of: source)
         lastRecentImport[source.id] = nil
         await importHistoryIfNeeded()
@@ -406,7 +479,10 @@ final class HealthImporter {
         startImporting(name)
         defer { stopImporting(name) }
         let files = try await fitFiles.read(urls)
-        if let batch = files.batch(calendar: calendar) { try await save(batch, from: FITImport.sourceID, merging: true) }
+        if let batch = files.batch(calendar: calendar), try await save(batch, from: FITImport.sourceID, merging: true) {
+            await onHealthDataChange?()
+            await publishUpdates?()
+        }
         return files
     }
 

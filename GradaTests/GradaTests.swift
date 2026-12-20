@@ -218,6 +218,19 @@ struct RatingTests {
         #expect(reached[today] == .good)
     }
 
+    @Test func calendarKeepsLearningDaysFreeOfMissesAfterCalibration() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let days = calendar.dayStarts(5, endingOn: today)
+        let history = GoalHistory([
+            GoalEntry(metric: .steps, value: 7_500, effectiveFrom: days[0], reason: .learning),
+            GoalEntry(metric: .steps, value: 5_000, effectiveFrom: days[3], reason: .calibrated),
+        ])
+        let values = zip(days, [0.0, 6_000, 7_500, 3_000, 4_000]).map { DayValue(day: $0, value: $1) }
+        let ratings = DayRatings.rateSteps(values, goals: history, today: today)
+        #expect(ratings == [days[2]: .good, days[3]: .poor])
+    }
+
     @Test func vo2MaxZonesFollowFRIENDPercentiles() {
         let men = VO2MaxZones.bounds(age: 25, sex: .male)
         #expect(men == [40.1, 48.0, 55.2, 61.8])
@@ -803,13 +816,21 @@ struct IntensityMinutesTests {
     }
 
     @Test func cardShowsTheLast7DaysAgainstTheTarget() async throws {
-        let builder = SnapshotBuilder(source: SampleDataSource())
+        var builder = SnapshotBuilder(source: SampleDataSource())
+        let day = builder.calendar.startOfDay(for: builder.now)
+        builder.goals = GoalHistory([GoalEntry(metric: .intensityMinutes, value: 60, effectiveFrom: day, reason: .edit)])
         let snapshot = try await builder.snapshot(for: .intensityMinutes)
         #expect(snapshot.period == "Last 7 days")
         let total = try await builder.intensityDays(7).compactMap(\.value).reduce(0, +)
         #expect(snapshot.value == total.formatted(.number.precision(.fractionLength(0))))
         let comparison = try #require(snapshot.comparison)
-        #expect(comparison.hasSuffix("of 150") || comparison == "Goal reached", "\(comparison)")
+        #expect(comparison.contains("of 60"))
+        #expect(SnapshotBuilder.intensityGoalComparison(60, goal: 60, isLearning: false) == "60 of 60 · Goal reached")
+
+        builder.goals = GoalHistory()
+        let unset = try await builder.snapshot(for: .intensityMinutes)
+        #expect(unset.value == snapshot.value)
+        #expect(unset.comparison == nil && unset.recommendation == nil)
     }
 
     /// A highest recorded heart rate barely above resting isn't used as max; Apple's exercise minutes are (#172).
@@ -1863,7 +1884,12 @@ struct TrendBuilderTests {
 
     /// Trends whose card covers the last 7 days plot that rolling window, so the last point is the card's (#201).
     @Test func rollingWeekTrendsMatchTheirCards() async throws {
-        let builder = TrendBuilder(source: SampleDataSource())
+        var builder = TrendBuilder(source: SampleDataSource())
+        let today = Calendar.current.startOfDay(for: .now)
+        builder.goals = GoalHistory([
+            GoalEntry(metric: .intensityMinutes, value: 150, effectiveFrom: today - 7 * 86_400, reason: .learning),
+            GoalEntry(metric: .intensityMinutes, value: 60, effectiveFrom: today, reason: .calibrated),
+        ])
         let cards = SnapshotBuilder(source: SampleDataSource())
         let week = TrendPeriod.week.days
         // Sample data is seeded from the oldest day asked for, so read the same 13 days the trend reads.
@@ -1872,7 +1898,8 @@ struct TrendBuilderTests {
         #expect(intensity.style == .line)
         #expect(intensity.points.count == week)
         #expect(intensity.points.last?.value == minutes.suffix(7).compactMap(\.value).reduce(0, +))
-        #expect(intensity.points.allSatisfy { $0.goal != nil })
+        #expect(intensity.points.dropLast().allSatisfy { $0.isGoalLearning && $0.goal == 150 })
+        #expect(intensity.points.last?.goal == 60 && intensity.points.last?.isGoalLearning == false)
         #expect(intensity.points.allSatisfy { $0.movingAverage == nil })
         let training = try #require(try await builder.trend(for: .weeklyTraining, period: .week))
         #expect(training.style == .line)
@@ -1993,78 +2020,97 @@ struct GoalTests {
         #expect(goals.value(.sleep, on: day(14)) == nil)
     }
 
-    @Test func dailyGoalRisesAfterFiveHitsAndFallsAfterTwoOrFewer() {
-        let goals = history([steps(8_000, from: 0)])
-        let up = Goals.adjustments(.steps, history: goals, daily: week(ending: 7, [9_000, 9_000, 9_000, 9_000, 9_000, 1_000, 1_000]),
-                                   today: day(7), calendar: calendar)
-        #expect(up == [steps(8_500, from: 7, .automatic)])
-        let down = Goals.adjustments(.steps, history: goals, daily: week(ending: 7, [9_000, 9_000, 1_000, 1_000, 1_000, 1_000, 1_000]),
-                                     today: day(7), calendar: calendar)
-        #expect(down.map(\.value) == [7_500])
-        let same = Goals.adjustments(.steps, history: goals, daily: week(ending: 7, [9_000, 9_000, 9_000, 1_000, 1_000, 1_000, 1_000]),
-                                     today: day(7), calendar: calendar)
-        #expect(same.isEmpty)
+    @Test func dailyGoalRisesAfterTwoStrongWeeksAndFallsAfterTwoOrFewerHits() {
+        let entry = steps(8_000, from: 0)
+        let strong: [Double?] = [9_000, 9_000, 9_000, 9_000, 9_000, nil, nil]
+        let first = Goals.review(entry, daily: week(ending: 7, strong), today: day(7), calendar: calendar, increaseVeto: false)
+        #expect(first.changes.isEmpty)
+        #expect(first.latestReview == GoalReview(boundary: day(7), strongWeeks: 1))
+
+        let daily = week(ending: 7, strong).merging(week(ending: 14, strong)) { first, _ in first }
+        let up = Goals.review(entry, daily: daily, today: day(14), calendar: calendar, increaseVeto: false)
+        #expect(up.changes == [steps(8_250, from: 14, .automatic)])
+        #expect(up.latestReview == nil)
+        let held = Goals.review(entry, daily: daily, today: day(14), calendar: calendar, increaseVeto: true)
+        #expect(held.changes.isEmpty)
+
+        let difficult = week(ending: 7, [9_000, 9_000, 1_000, 1_000, 1_000, 1_000, 1_000])
+        let down = Goals.review(entry, daily: difficult, today: day(7), calendar: calendar, increaseVeto: true)
+        #expect(down.changes.map(\.value) == [7_500])
     }
 
-    @Test func dailyGoalKeepsWithFewerThanFourMeasuredDays() {
-        let goals = history([steps(8_000, from: 0)])
-        let daily = week(ending: 7, [1_000, 1_000, 1_000, nil, nil, nil, nil])
-        #expect(Goals.adjustments(.steps, history: goals, daily: daily, today: day(7), calendar: calendar).isEmpty)
+    @Test func dailyGoalNeedsFullCoverageToLowerAndASparseWeekBreaksTheStreak() {
+        let entry = steps(8_000, from: 0)
+        let strong = Array<Double?>(repeating: 9_000, count: 7)
+        let sparse: [Double?] = [50_000, 1_000, 1_000, 1_000, 1_000, 1_000, nil]
+        let daily = week(ending: 7, strong)
+            .merging(week(ending: 14, sparse)) { first, _ in first }
+            .merging(week(ending: 21, strong)) { first, _ in first }
+        let result = Goals.review(entry, daily: daily, today: day(21), calendar: calendar, increaseVeto: false)
+        #expect(result.changes.isEmpty)
+        #expect(result.latestReview == GoalReview(boundary: day(21), strongWeeks: 1))
     }
 
     @Test func editedGoalHoldsAWeekThenAdjustsFromTheUsersValue() {
-        let goals = history([steps(8_000, from: 0), steps(10_000, from: 9, .edit)])
+        let entry = steps(10_000, from: 9, .edit)
         let daily = week(ending: 14, Array(repeating: 1_000, count: 7)).merging(week(ending: 21, Array(repeating: 1_000, count: 7))) { a, _ in a }
-        #expect(Goals.adjustments(.steps, history: goals, daily: daily, today: day(14), calendar: calendar).isEmpty)
-        #expect(Goals.adjustments(.steps, history: goals, daily: daily, today: day(21), calendar: calendar).map(\.value) == [9_500])
+        #expect(Goals.review(entry, daily: daily, today: day(14), calendar: calendar, increaseVeto: false).latestReview == nil)
+        #expect(Goals.review(entry, daily: daily, today: day(21), calendar: calendar, increaseVeto: false)
+            .changes.map(\.value) == [9_500])
     }
 
     @Test func weeklyGoalUsesTheWeekTotal() {
-        let goals = history([GoalEntry(metric: .intensityMinutes, value: 200, effectiveFrom: day(0), reason: .preset)])
-        let met = Goals.adjustments(.intensityMinutes, history: goals, daily: week(ending: 7, [50, 50, 50, 50, nil, nil, nil]),
-                                    today: day(7), calendar: calendar)
-        #expect(met.map(\.value) == [210])
-        let missed = Goals.adjustments(.intensityMinutes, history: goals, daily: week(ending: 7, [30, 30, 30, 30, nil, nil, nil]),
-                                       today: day(7), calendar: calendar)
-        #expect(missed.map(\.value) == [190])
+        let entry = GoalEntry(metric: .intensityMinutes, value: 200, effectiveFrom: day(0), reason: .preset)
+        let values: [Double?] = [50, 50, 50, 50, 0, 0, 0]
+        let full = week(ending: 7, values).merging(week(ending: 14, values)) { first, _ in first }
+        let met = Goals.review(entry, daily: full, today: day(14), calendar: calendar, increaseVeto: false)
+        #expect(met.changes.map(\.value) == [210])
+        let sparse = week(ending: 7, [50, 50, 50, 50, nil, nil, nil])
+        #expect(Goals.review(entry, daily: sparse, today: day(7), calendar: calendar, increaseVeto: false)
+            .latestReview?.strongWeeks == 0)
     }
 
     /// A week with too few measured days doesn't lower a weekly goal; it could be missing data (#157).
     @Test func weeklyGoalIsNotLoweredFromAFewDays() {
-        let goals = history([GoalEntry(metric: .intensityMinutes, value: 200, effectiveFrom: day(0), reason: .preset)])
-        #expect(Goals.adjustments(.intensityMinutes, history: goals, daily: week(ending: 7, [20, nil, nil, nil, nil, nil, nil]),
-                                  today: day(7), calendar: calendar).isEmpty)
+        let entry = GoalEntry(metric: .intensityMinutes, value: 200, effectiveFrom: day(0), reason: .preset)
+        let daily = week(ending: 7, [20, nil, nil, nil, nil, nil, nil])
+        #expect(Goals.review(entry, daily: daily, today: day(7), calendar: calendar, increaseVeto: false).changes.isEmpty)
     }
 
-    @Test func intensityNeverDropsBelowTheWHOMinimum() {
-        let goals = history([GoalEntry(metric: .intensityMinutes, value: 150, effectiveFrom: day(0), reason: .preset)])
-        #expect(Goals.adjustments(.intensityMinutes, history: goals, daily: week(ending: 7, [0, 0, 0, 0, 0, 0, 0]),
-                                  today: day(7), calendar: calendar).isEmpty)
+    @Test func weeklyGoalHoldsAtSeventyPercentThenEasesEachDifficultWeek() {
+        let entry = GoalEntry(metric: .intensityMinutes, value: 200, effectiveFrom: day(0), reason: .edit)
+        let difficult: [Double?] = [100, 0, 0, 0, 0, 0, 0]
+        let daily = week(ending: 7, [140, 0, 0, 0, 0, 0, 0])
+            .merging(week(ending: 14, difficult)) { first, _ in first }
+            .merging(week(ending: 21, difficult)) { first, _ in first }
+        let result = Goals.review(entry, daily: daily, today: day(21), calendar: calendar, increaseVeto: false)
+        #expect(result.changes.map(\.effectiveFrom) == [day(14), day(21)])
+        #expect(result.changes.map(\.value) == [190, 180])
     }
 
-    @Test func smallGoalsMoveByAtLeastOneStep() {
-        let goals = history([GoalEntry(metric: .workouts, value: 3, effectiveFrom: day(0), reason: .preset)])
-        let result = Goals.adjustments(.workouts, history: goals, daily: week(ending: 7, [1, 1, 1, 0, 0, 0, 0]),
-                                       today: day(7), calendar: calendar)
-        #expect(result.map(\.value) == [4])
+    @Test func personalIntensityGoalCanDropBelowGuidance() {
+        let entry = GoalEntry(metric: .intensityMinutes, value: 60, effectiveFrom: day(0), reason: .preset)
+        let daily = week(ending: 7, [0, 0, 0, 0, 0, 0, 0])
+        #expect(Goals.review(entry, daily: daily, today: day(7), calendar: calendar, increaseVeto: false)
+            .changes.map(\.value) == [55])
+        #expect(GoalMetric.intensityMinutes.optionalGuidance == 150)
+        #expect(GoalMetric.intensityMinutes.rounded(60) == 60)
+    }
+
+    @Test func workoutGoalHoldsWhenAnIncrementWouldBeTooLarge() {
+        let entry = GoalEntry(metric: .workouts, value: 2, effectiveFrom: day(0), reason: .preset)
+        let strong: [Double?] = [1, 1, 1, 0, 0, 0, 0]
+        let daily = week(ending: 7, strong).merging(week(ending: 14, strong)) { first, _ in first }
+        let result = Goals.review(entry, daily: daily, today: day(14), calendar: calendar, increaseVeto: false)
+        #expect(result.changes.isEmpty)
+        #expect(result.latestReview?.strongWeeks == 2)
     }
 
     @Test func missedMondaysAreCaughtUpButOnlyTheLastFour() {
-        let goals = history([steps(8_000, from: 0)])
         var daily: [Date: Double] = [:]
-        for offset in 0..<70 { daily[day(offset)] = 30_000 }
-        let result = Goals.adjustments(.steps, history: goals, daily: daily, today: day(70), calendar: calendar)
-        #expect(result.map(\.effectiveFrom) == [42, 49, 56, 63, 70].map(day).filter { $0 >= day(42) })
-        #expect(result.count == 5)
-    }
-
-    @Test func lastWeekUsesTheMedianForDailyGoalsAndTheTotalForWeeklyOnes() {
-        let goals = Goals.fromLastWeek([.steps: [6_000, 8_100, 7_000, nil, 9_000, 1_000, 8_000, 8_200],
-                                        .workouts: [1, 0, 1, 0, 1, 0, 0],
-                                        .floors: [nil, nil]], fallback: .balanced)
-        #expect(goals[.steps] == 8_000)
-        #expect(goals[.workouts] == 3)
-        #expect(goals[.floors] == GoalPreset.balanced.goals[.floors])
+        for offset in 0..<70 { daily[day(offset)] = 0 }
+        let result = Goals.review(steps(8_000, from: 0), daily: daily, today: day(70), calendar: calendar, increaseVeto: false)
+        #expect(result.changes.map(\.effectiveFrom) == [42, 49, 56, 63, 70].map(day))
     }
 }
 

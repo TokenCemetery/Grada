@@ -112,7 +112,7 @@ struct CardView: View {
         VStack(alignment: .leading, spacing: 2) {
             valueText(snapshot)
             if let comparison = snapshot.comparison {
-                comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(1)
+                comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(snapshot.isGoalLearning ? 2 : 1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

@@ -22,7 +22,10 @@ struct ModelStoresTests {
                                                                                cloudKitDatabase: .none))
             let context = legacy.mainContext
             context.insert(HomeCard(CardID(kind: .steps), position: 2))
-            context.insert(GoalChange(GoalEntry(metric: .steps, value: 9_000, effectiveFrom: day, reason: .edit)))
+            context.insert(GoalChange(GoalEntry(metric: .steps, value: 9_000, effectiveFrom: day, reason: .edit,
+                                                review: GoalReview(boundary: day.addingTimeInterval(7 * 86_400), strongWeeks: 1))))
+            context.insert(GoalChange(GoalEntry(metric: .floors, value: 10, effectiveFrom: day, reason: .learning,
+                                                observationCount: 3)))
             context.insert(JournalEntry(day: day, tag: .alcohol, amount: 2))
             context.insert(DaySummary(day: day, dayKey: "2023-11-14", source: "garmin"))
             try context.save()
@@ -31,7 +34,10 @@ struct ModelStoresTests {
         let container = try ModelStores.makeContainer(in: directory)
         let context = container.mainContext
         #expect(try context.fetch(FetchDescriptor<HomeCard>()).map(\.kind) == [.steps])
-        #expect(try context.fetch(FetchDescriptor<GoalChange>()).map(\.value) == [9_000])
+        let goals = try GoalHistory(context: context)
+        #expect(goals.value(.steps, on: day) == 9_000)
+        #expect(goals.latestStrongWeek(.steps) == day.addingTimeInterval(7 * 86_400))
+        #expect(goals.learningProgress(.floors, on: day)?.observationCount == 3)
         #expect(try context.fetch(FetchDescriptor<JournalEntry>()).map(\.tag) == [.alcohol])
         #expect(try context.fetch(FetchDescriptor<DaySummary>()).map(\.source) == ["garmin"])
         #expect(FileManager.default.fileExists(atPath: directory.appending(path: "App.store").path))

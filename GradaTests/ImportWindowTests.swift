@@ -26,6 +26,96 @@ struct ImportWindowTests {
         calendar.date(byAdding: .month, value: offset, to: calendar.dateInterval(of: .month, for: .now)!.start)!
     }
 
+    @Test func calibrationWaitsForTheOldestHistoryAndRecentRefreshAcrossSources() async {
+        source.earliest = day(-800)
+        let other = ImportSource(id: "secondSource")
+        other.earliest = day(-400)
+        let importer = HealthImporter(sources: [source, other], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let recent = ImportGate()
+        let history = ImportGate()
+        source.beforeBatch = { days in
+            if days.end == day(1) { await recent.wait() }
+        }
+        other.beforeBatch = { days in
+            if days.start == day(-400) { await history.wait() }
+        }
+        var finished = false
+        let attempt = Task {
+            let result = await importer.importForCalibration()
+            finished = true
+            return result
+        }
+
+        await recent.waitForEntry()
+        await history.waitForEntry()
+        #expect(!finished)
+        #expect(importer.hasHistoryTotal)
+        #expect(importer.historyProgress.map { $0 > 0 && $0 < 1 } == true)
+        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(!defaults.bool(forKey: "historyImportDone.\(other.id).v7"))
+
+        let overlap = Task { await importer.importHistoryIfNeeded() }
+        history.release()
+        await overlap.value
+        #expect(!finished)
+        recent.release()
+        let result = await attempt.value
+        #expect(result.foundData)
+        #expect(result.failedSources.isEmpty)
+        #expect(other.batches.filter { $0.start == day(-400) }.count == 1)
+        #expect(other.batches.contains { $0.end == day(1) })
+        #expect(importer.historyProgress == nil)
+    }
+
+    @Test func calibrationFailureResumesAtItsCheckpointOnRelaunch() async throws {
+        source.earliest = day(-800)
+        let recentStart = day(-(HealthImporter.recentDays - 1))
+        let checkpoint = try #require(calendar.date(byAdding: .year, value: -1, to: recentStart))
+        source.beforeBatch = { days in
+            if days.end == checkpoint { throw ImportFailure.expected }
+        }
+
+        let stopped = await importer.importForCalibration()
+        #expect(stopped.failedSources == [source.name])
+        #expect(defaults.object(forKey: "historyImportedFrom.\(source.id).v7") as? Date == checkpoint)
+
+        source.beforeBatch = nil
+        let relaunched = HealthImporter(sources: [source], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let resumed = await relaunched.importForCalibration()
+        #expect(resumed.failedSources.isEmpty)
+        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(source.batches.filter { $0.end == recentStart }.count == 1)
+    }
+
+    @Test func emptyCalibrationEndsAndCanFindLateData() async {
+        let empty = await importer.importForCalibration()
+        #expect(!empty.foundData)
+        #expect(empty.failedSources.isEmpty)
+        #expect(!defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+
+        source.earliest = day(-10)
+        let late = await importer.importForCalibration()
+        #expect(late.foundData)
+        #expect(late.failedSources.isEmpty)
+        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+    }
+
+    @Test func aFailedRecentRefreshIsReportedEvenWhenHistoryCompletes() async {
+        source.earliest = day(-10)
+        source.beforeBatch = { days in
+            if days.end == day(1) { throw ImportFailure.expected }
+        }
+
+        let stopped = await importer.importForCalibration()
+        #expect(stopped.failedSources == [source.name])
+        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+
+        source.beforeBatch = nil
+        let retried = await importer.importForCalibration()
+        #expect(retried.failedSources.isEmpty)
+        #expect(source.batches.filter { $0.start == day(-10) }.count == 1)
+    }
+
     /// Apple Health reads nothing while access is denied, so history must import once access is allowed (#141).
     @Test func historyImportsOnceDataBecomesReadable() async {
         await importer.importHistoryIfNeeded()
@@ -132,7 +222,7 @@ struct ImportWindowTests {
     /// Screens, widgets and notifications rebuild only when an import changed something (#268).
     @Test func importsThatChangeNothingDontRebuild() async {
         var hooks = 0
-        importer.onRecentImport = { hooks += 1 }
+        importer.publishUpdates = { hooks += 1 }
         let revision = importer.revision
         await importer.importRecent()
         #expect(source.batches.count == 1)
@@ -149,7 +239,7 @@ struct ImportWindowTests {
     /// imported changes, e.g. sitting still (#268).
     @Test func returningAfterNewHeartRateRebuilds() async {
         var hooks = 0
-        importer.onRecentImport = { hooks += 1 }
+        importer.publishUpdates = { hooks += 1 }
         importer.returnInterval = 0
         source.heartRate = [TimedValue(date: today, value: 60)]
         // The first check only notes what the cards were built from.
@@ -192,11 +282,12 @@ struct ImportWindowTests {
 }
 
 private final class ImportSource: HealthSource {
-    let id = "importTest"
+    let id: String
     var earliest: Date?
     var totals: [Date: [String: Double]] = [:]
     var needsSheet = false
     var onBatch: (() -> Void)?
+    var beforeBatch: ((DateInterval) async throws -> Void)?
     /// Today's steps in each batch, nil for none.
     var steps: Double?
     var heartRate: [TimedValue] = []
@@ -205,6 +296,7 @@ private final class ImportSource: HealthSource {
     private(set) var observing = false
     var name: String { id }
     var isAvailable: Bool { true }
+    init(id: String = "importTest") { self.id = id }
     func requestAuthorization() async throws { authorizations += 1 }
     func needsAuthorizationSheet() async -> Bool { needsSheet }
     func observeChanges(_ onChange: @escaping @Sendable (_ completion: @escaping @Sendable () -> Void) -> Void) async throws {
@@ -215,9 +307,35 @@ private final class ImportSource: HealthSource {
     func batch(for days: DateInterval) async throws -> HealthBatch {
         batches.append(days)
         onBatch?()
+        try await beforeBatch?(days)
         var batch = HealthBatch(days: days)
         if let steps { batch.daily[.steps] = [DayValue(day: Calendar.current.startOfDay(for: .now), value: steps)] }
         return batch
     }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { heartRate }
+}
+
+private enum ImportFailure: Error { case expected }
+
+@MainActor
+private final class ImportGate {
+    private var reader: CheckedContinuation<Void, Never>?
+    private var test: CheckedContinuation<Void, Never>?
+
+    func wait() async {
+        await withCheckedContinuation {
+            reader = $0
+            test?.resume()
+            test = nil
+        }
+    }
+
+    func waitForEntry() async {
+        if reader == nil { await withCheckedContinuation { test = $0 } }
+    }
+
+    func release() {
+        reader?.resume()
+        reader = nil
+    }
 }

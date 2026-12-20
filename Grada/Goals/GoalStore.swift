@@ -10,25 +10,47 @@ final class GoalChange {
     var value: Double = 0
     var effectiveFrom: Date = Date.distantPast
     var reasonRawValue: String = ""
+    var observationCount: Int = 0
+    var reviewBoundary: Date?
+    var strongWeeks: Int = 0
 
     init(_ entry: GoalEntry) {
-        metricRawValue = entry.metric.rawValue
-        value = entry.value
-        effectiveFrom = entry.effectiveFrom
-        reasonRawValue = entry.reason.rawValue
+        update(from: entry)
     }
 
     /// Stored values as they are, for moving goals between stores.
-    init(metricRawValue: String, value: Double, effectiveFrom: Date, reasonRawValue: String) {
+    init(metricRawValue: String, value: Double, effectiveFrom: Date, reasonRawValue: String,
+         observationCount: Int, reviewBoundary: Date?, strongWeeks: Int) {
         self.metricRawValue = metricRawValue
         self.value = value
         self.effectiveFrom = effectiveFrom
         self.reasonRawValue = reasonRawValue
+        self.observationCount = observationCount
+        self.reviewBoundary = reviewBoundary
+        self.strongWeeks = strongWeeks
+    }
+
+    func update(from entry: GoalEntry) {
+        metricRawValue = entry.metric.rawValue
+        value = entry.value
+        effectiveFrom = entry.effectiveFrom
+        reasonRawValue = entry.reason.rawValue
+        observationCount = entry.observationCount
+        review = entry.review
+    }
+
+    var review: GoalReview? {
+        get { reviewBoundary.map { GoalReview(boundary: $0, strongWeeks: strongWeeks) } }
+        set {
+            reviewBoundary = newValue?.boundary
+            strongWeeks = newValue?.strongWeeks ?? 0
+        }
     }
 
     var entry: GoalEntry? {
         guard let metric = GoalMetric(rawValue: metricRawValue), let reason = GoalEntry.Reason(rawValue: reasonRawValue) else { return nil }
-        return GoalEntry(metric: metric, value: value, effectiveFrom: effectiveFrom, reason: reason)
+        return GoalEntry(metric: metric, value: value, effectiveFrom: effectiveFrom, reason: reason,
+                         observationCount: observationCount, review: review)
     }
 }
 
@@ -56,6 +78,8 @@ extension GoalHistory {
 /// Reads and writes goals, and runs the weekly adjustment.
 @MainActor
 struct GoalStore {
+    private typealias GoalUpdate = (change: GoalChange?, entry: GoalEntry)
+
     let context: ModelContext
     let source: HealthDataSource
     var calendar: Calendar = .current
@@ -63,74 +87,216 @@ struct GoalStore {
     private var today: Date { calendar.startOfDay(for: .now) }
 
     func history() -> GoalHistory {
-        GoalHistory.orEmpty(context: context)
+        var history = GoalHistory.orEmpty(context: context)
+        history.calendar = calendar
+        return history
     }
 
-    /// The last 7 days per metric, for "From your last 7 days". Nil with less than a week of history.
-    func lastWeek() async throws -> [GoalMetric: [Double?]]? {
-        guard let earliest = try await source.earliestDay(),
-              calendar.startOfDay(for: earliest) <= calendar.dayStart(byAdding: -7, to: today)
-        else { return nil }
-        // The 7 full days before today, so a day that has just started doesn't drag the median down.
-        let values = try await dailyValues(days: 8)
-        return values.mapValues { Array($0.values.dropLast()) }
+    func calibration() async throws -> [GoalMetric: GoalCalibration] {
+        try await calibration(for: Set(GoalMetric.allCases))
     }
 
-    /// Replaces every goal with `goals`, starting today.
-    func start(with goals: [GoalMetric: Double], reason: GoalEntry.Reason) {
-        for (metric, value) in goals {
-            context.insert(GoalChange(GoalEntry(metric: metric, value: value, effectiveFrom: today, reason: reason)))
+    /// First-run setup also accepts an empty result after a failed read. Existing goals keep their ownership.
+    func finishCalibration(_ calibration: [GoalMetric: GoalCalibration]) throws {
+        let latest = try latestGoals()
+        var results = calibration
+        if latest.isEmpty {
+            for metric in GoalMetric.allCases where results[metric] == nil {
+                results[metric] = .starting(metric)
+            }
         }
-        try? context.save()
+        try save(calibrationUpdates(results, latest: latest, seedMissing: latest.isEmpty))
+    }
+
+    @discardableResult
+    func recalibrateIfNeeded() async throws -> Bool {
+        let pending = try latestGoals().compactMap { metric, change in
+            change.entry?.reason == .learning ? metric : nil
+        }
+        guard !pending.isEmpty else { return false }
+        let results: [GoalMetric: GoalCalibration]
+        do {
+            results = try await calibration(for: Set(pending))
+        } catch let error as GoalCalibrationReadError {
+            try save(calibrationUpdates(error.partial, latest: latestGoals(), seedMissing: false))
+            throw error
+        }
+        let updates = try calibrationUpdates(results, latest: latestGoals(), seedMissing: false)
+        try save(updates)
+        return !updates.isEmpty
+    }
+
+    /// Replaces the activity goals supplied by a preset, starting today.
+    func start(with goals: [GoalMetric: Double], reason: GoalEntry.Reason) throws {
+        let latest = try latestGoals()
+        let day = today
+        let updates = goals.map { metric, value in
+            let entry = GoalEntry(metric: metric, value: metric.rounded(value), effectiveFrom: day, reason: reason)
+            return (sameDay(latest[metric], as: day), entry)
+        }
+        try save(updates)
     }
 
     /// The user's own value, holding for a week before automatic adjustment continues from it.
-    func edit(_ metric: GoalMetric, to value: Double) {
-        context.insert(GoalChange(GoalEntry(metric: metric, value: metric.rounded(value), effectiveFrom: today, reason: .edit)))
-        try? context.save()
+    func edit(_ metric: GoalMetric, to value: Double) throws {
+        let latest = try latestGoals()[metric]
+        let entry = GoalEntry(metric: metric, value: metric.rounded(value), effectiveFrom: today, reason: .edit)
+        try save([(sameDay(latest, as: entry.effectiveFrom), entry)])
     }
 
-    /// Saves automatic changes for every Monday since the last one. Returns true if anything changed.
+    /// Saves due reviews, evaluating recovery only when a representable increase is possible.
     @discardableResult
-    func adjustIfNeeded() async throws -> Bool {
-        guard !history().isEmpty else { return false }
-        // The oldest boundary caught up is `maximumCatchUpWeeks` before today and judges the 7 days before it; the
-        // series ends today, so it needs one day more than whole weeks.
-        let days = (Goals.maximumCatchUpWeeks + 1) * 7 + 1
-        let values = try await dailyValues(days: days)
-        // Read after the wait, with no suspension before saving, so a call that overlapped this one and saved first
-        // isn't repeated (#159).
-        let history = history()
-        var changed = false
-        for metric in GoalMetric.allCases {
-            let daily = values[metric].map { series in
-                Dictionary(zip(series.days, series.values).compactMap { day, value in value.map { (day, $0) } },
-                           uniquingKeysWith: { first, _ in first })
-            } ?? [:]
-            for entry in Goals.adjustments(metric, history: history, daily: daily, today: today, calendar: calendar) {
-                context.insert(GoalChange(entry))
-                changed = true
+    func adjustIfNeeded(increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
+        let day = today
+        let due = try dueGoals(on: day)
+        guard !due.isEmpty else { return false }
+        let weekStart = Goals.weekStart(on: day, calendar: calendar)
+        var values: [GoalMetric: [Date: Double]] = [:]
+        for (metric, change) in due {
+            guard let entry = change.entry else { continue }
+            let first = metric == .workouts
+                ? calendar.dayStart(byAdding: -7 * metric.calibrationWindow, to: weekStart)
+                : calendar.dayStart(byAdding: -7, to: Goals.nextReview(for: entry, today: day, calendar: calendar))
+            values[metric] = try await activityValues(metric, from: first, before: weekStart, today: day)
+        }
+        // Re-read after the measurements and recovery, since another refresh or edit can finish while they load.
+        let canIncrease = try dueGoals(on: day).values.contains { change in
+            guard let entry = change.entry, let daily = values[entry.metric] else { return false }
+            let changes = Goals.review(entry, daily: daily, today: day, calendar: calendar, increaseVeto: false).changes
+            let earlier = [entry.value] + changes.map(\.value)
+            return zip(earlier, changes).contains { $0 < $1.value }
+        }
+        let veto = canIncrease ? try await increaseVeto() : false
+        var updates: [GoalUpdate] = []
+        for (metric, change) in try dueGoals(on: day) {
+            guard let entry = change.entry, let daily = values[metric] else { continue }
+            let outcome = Goals.review(entry, daily: daily, today: day, calendar: calendar, increaseVeto: veto)
+            if let last = outcome.changes.last {
+                updates.append(contentsOf: outcome.changes.dropLast().map { (nil, $0) })
+                var reviewed = last
+                reviewed.review = outcome.latestReview
+                updates.append((nil, reviewed))
+            } else if outcome.latestReview != entry.review {
+                var reviewed = entry
+                reviewed.review = outcome.latestReview
+                updates.append((change, reviewed))
             }
         }
-        if changed { try context.save() }
-        return changed
+        try save(updates)
+        return !updates.isEmpty
     }
 
-    /// Each goal metric's value per day for the `days` days ending today. Sleep has no automatic steps.
-    private func dailyValues(days: Int) async throws -> [GoalMetric: (days: [Date], values: [Double?])] {
+    private func latestGoals() throws -> [GoalMetric: GoalChange] {
+        let changes = try context.fetch(FetchDescriptor<GoalChange>(sortBy: [SortDescriptor(\.effectiveFrom)]))
+        return Dictionary(changes.compactMap { change in change.entry.map { ($0.metric, change) } },
+                          uniquingKeysWith: { _, latest in latest })
+    }
+
+    private func dueGoals(on day: Date) throws -> [GoalMetric: GoalChange] {
+        try latestGoals().filter { metric, change in
+            guard metric != .sleep, let entry = change.entry, entry.reason != .learning else { return false }
+            return Goals.nextReview(for: entry, today: day, calendar: calendar) <= day
+        }
+    }
+
+    private func sameDay(_ change: GoalChange?, as day: Date) -> GoalChange? {
+        change?.effectiveFrom == day ? change : nil
+    }
+
+    private func save(_ updates: [GoalUpdate]) throws {
+        guard !updates.isEmpty else { return }
+        var previous: [(GoalChange, GoalEntry)] = []
+        var inserted: [GoalChange] = []
+        for (change, entry) in updates {
+            if let change, let old = change.entry {
+                previous.append((change, old))
+                change.update(from: entry)
+            } else {
+                let row = GoalChange(entry)
+                context.insert(row)
+                inserted.append(row)
+            }
+        }
+        do {
+            try context.save()
+        } catch {
+            // Leave unrelated pending changes in the shared context alone.
+            for (row, entry) in previous.reversed() { row.update(from: entry) }
+            for row in inserted { context.delete(row) }
+            throw error
+        }
+    }
+
+    private func calibrationUpdates(_ results: [GoalMetric: GoalCalibration], latest: [GoalMetric: GoalChange],
+                                    seedMissing: Bool) -> [GoalUpdate] {
+        let day = today
+        return results.compactMap { metric, result in
+            let change = latest[metric]
+            if let change {
+                guard var existing = change.entry, existing.reason == .learning else { return nil }
+                if result.isLearning {
+                    guard existing.observationCount != result.observationCount else { return nil }
+                    existing.observationCount = result.observationCount
+                    return (change, existing)
+                }
+            } else if !seedMissing {
+                return nil
+            }
+            let entry = GoalEntry(metric: metric, value: result.value, effectiveFrom: day,
+                                  reason: result.isLearning ? .learning : .calibrated,
+                                  observationCount: result.observationCount)
+            return (sameDay(change, as: day), entry)
+        }
+    }
+
+    private func calibration(for metrics: Set<GoalMetric>) async throws -> [GoalMetric: GoalCalibration] {
+        let day = today
+        var results: [GoalMetric: GoalCalibration] = [:]
+        var firstError: (any Error)?
+        for metric in GoalMetric.allCases where metrics.contains(metric) {
+            try Task.checkCancellation()
+            do {
+                results[metric] = try await calibration(for: metric, on: day)
+            } catch {
+                if firstError == nil { firstError = error }
+            }
+        }
+        try Task.checkCancellation()
+        if let firstError { throw GoalCalibrationReadError(partial: results, underlying: firstError) }
+        return results
+    }
+
+    private func calibration(for metric: GoalMetric, on day: Date) async throws -> GoalCalibration {
+        if metric == .sleep {
+            let nights = try await source.sleepNights(days: SleepNeed.learningDays)
+            return GoalCalibration.sleep(nights: nights, today: day, age: try await source.age(), calendar: calendar)
+        }
+        let end = metric.isWeekly ? Goals.weekStart(on: day, calendar: calendar) : day
+        let days = metric.calibrationWindow * (metric.isWeekly ? 7 : 1)
+        let first = calendar.dayStart(byAdding: -days, to: end)
+        let daily = try await activityValues(metric, from: first, before: end, today: day)
+        return GoalCalibration.activity(metric, daily: daily, today: day, calendar: calendar)
+    }
+
+    private func activityValues(_ metric: GoalMetric, from first: Date, before end: Date, today: Date) async throws -> [Date: Double] {
+        let days = calendar.days(from: first, to: today) + 1
         var builder = SnapshotBuilder(source: source)
         builder.calendar = calendar
-        let steps = try await source.daily(.steps, days: days)
-        let dayStarts = steps.map(\.day)
-        let workouts = try await source.workouts(days: days)
-        let workoutCounts = Dictionary(grouping: workouts) { calendar.startOfDay(for: $0.start) }.mapValues { Double($0.count) }
-        return [
-            .steps: (dayStarts, steps.map(\.value)),
-            .floors: (dayStarts, try await source.daily(.floors, days: days).map(\.value)),
-            .activeEnergy: (dayStarts, try await source.daily(.activeEnergy, days: days).map(\.value)),
-            .intensityMinutes: (dayStarts, try await builder.intensityDays(days).map(\.value)),
-            // No workout counts as 0 only on a day with step data; a day without any data isn't measured (#157).
-            .workouts: (dayStarts, steps.map { workoutCounts[$0.day] ?? ($0.value == nil ? nil : 0) }),
-        ]
+        let series: [DayValue]
+        switch metric {
+        case .steps: series = try await source.daily(.steps, days: days)
+        case .floors: series = try await source.daily(.floors, days: days)
+        case .activeEnergy: series = try await source.daily(.activeEnergy, days: days)
+        case .intensityMinutes: series = try await builder.intensityDays(days)
+        case .workouts:
+            let workouts = try await source.workouts(days: days)
+            let steps = try await source.daily(.steps, days: days)
+            return Goals.workoutDays(workouts, steps: steps, from: first, before: end, calendar: calendar)
+        case .sleep: return [:]
+        }
+        return Dictionary(series.compactMap { reading -> (Date, Double)? in
+            guard reading.day >= first, reading.day < end, let value = reading.value else { return nil }
+            return (reading.day, value)
+        }, uniquingKeysWith: { first, _ in first })
     }
 }

@@ -3,6 +3,21 @@ import Testing
 @testable import Grada
 
 struct RecommendationTests {
+    @Test func recoverySignalsHoldGoalIncreases() {
+        var input = TrainingPlan.Input()
+        #expect(!input.shouldHoldGoalIncreases)
+        input.readiness = .init(rating: .good, measured: 4, inRange: 4, reason: "Ready")
+        #expect(!input.shouldHoldGoalIncreases)
+        input.bodyWarning = "HRV below normal"
+        #expect(input.shouldHoldGoalIncreases)
+        input.bodyWarning = nil
+        input.loadRatio = Strain.dangerRatio
+        #expect(input.shouldHoldGoalIncreases)
+        input.loadRatio = nil
+        input.readiness = .init(rating: .poor, measured: 4, inRange: 1, reason: "Poor sleep")
+        #expect(input.shouldHoldGoalIncreases)
+    }
+
     @Test func stepsLeftBecomeWalkingMinutes() throws {
         let recommendation = Recommendations.steps(today: 8_420, goal: 10_000)
         #expect(recommendation.text == "Walk about 16 more minutes", "1,580 steps at 100 a minute, rounded up")

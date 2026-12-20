@@ -2,61 +2,69 @@ import os
 import SwiftData
 import SwiftUI
 
-/// First-launch setup, shown in place of the tabs. A fresh install goes Welcome (which asks for Apple Health), Profile,
-/// Cards, goal presets, then one screen per goal; otherwise only the steps still due. Every step can go back,
-/// and nothing is saved until Done, so setup, which gives way to the tabs once cards and goals exist, stays until then.
+/// First-launch setup, shown in place of the tabs so the Apple Health permission sheet can't dismiss it.
 struct OnboardingView: View {
-    /// Captured when setup opens, so saving doesn't swap the first screen out.
-    @State private var welcomes: Bool
-    @State private var choosesGoals: Bool
-    /// Asks for Apple Health and starts the import.
-    let askForHealth: () async -> Void
+    @State private var first: OnboardingStep
     @State private var path: [OnboardingStep] = []
-    @State private var setup = OnboardingSetup()
     @State private var saveFailed = false
+    @State private var authorizationFailures: Set<String>?
+    @Environment(HomeModel.self) private var homeModel
     @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
+    let choosesCards: Bool
+    let startCalibration: () -> Void
 
-    /// `welcomes` is a fresh install: Welcome, Profile and Cards come first.
-    init(welcomes: Bool, choosesGoals: Bool, askForHealth: @escaping () async -> Void) {
-        _welcomes = State(initialValue: welcomes)
-        _choosesGoals = State(initialValue: choosesGoals)
-        self.askForHealth = askForHealth
+    init(welcomes: Bool, choosesGoals: Bool, choosesCards: Bool, startCalibration: @escaping () -> Void) {
+        _first = State(initialValue: choosesGoals ? (welcomes ? .welcome : .calibration) : .cards)
+        self.choosesCards = choosesCards
+        self.startCalibration = startCalibration
     }
 
     var body: some View {
         NavigationStack(path: $path) {
-            Group {
-                if welcomes {
-                    WelcomeStep {
-                        await askForHealth()
-                        push(.profile)
-                    }
-                } else {
-                    GoalPresetStep(setup: $setup, choose: choose)
-                }
-            }
-            .navigationDestination(for: OnboardingStep.self) { step in
-                switch step {
-                case .profile:
-                    ProfileStep(setup: $setup) { push(.cards) }
-                case .cards:
-                    CardPersonaStep(selected: setup.persona) { persona in
-                        setup.persona = persona
-                        if choosesGoals { push(.presets) } else { finish() }
-                    }
-                case .presets:
-                    GoalPresetStep(setup: $setup, choose: choose)
-                case .goal(let metric):
-                    goalStep(metric)
-                }
-            }
+            step(first)
+                .navigationDestination(for: OnboardingStep.self, destination: step)
         }
         .alert("Couldn't save your setup", isPresented: $saveFailed) {
             Button("OK", role: .cancel) {}
-        } message: {
-            Text("Tap Done to try again.")
+        }
+    }
+
+    @ViewBuilder
+    private func step(_ step: OnboardingStep) -> some View {
+        switch step {
+        case .welcome:
+            WelcomeStep {
+                authorizationFailures = await homeModel.importer?.authorize()
+                startCalibration()
+                push(.calibration)
+            }
+        case .calibration:
+            CalibrationStep(authorizationFailures: authorizationFailures) { goals in
+                do {
+                    try GoalStore(context: modelContext, source: healthSource).finishCalibration(goals)
+                    if choosesCards { push(.cards) }
+                    Task { await homeModel.importer?.startBackgroundUpdates() }
+                } catch {
+                    Logger(subsystem: "Grada", category: "Goals").error("Saving starting goals failed: \(error.localizedDescription)")
+                    saveFailed = true
+                }
+            }
+        case .cards:
+            CardPersonaStep { persona in
+                // Cards restored while setup was running count as chosen.
+                guard !didSeedHomeCards else { return }
+                do {
+                    if try modelContext.fetchCount(FetchDescriptor<HomeCard>()) == 0 {
+                        try HomeStore(context: modelContext).seed(persona)
+                    }
+                    didSeedHomeCards = true
+                } catch {
+                    Logger(subsystem: "Grada", category: "Home").error("Saving starting cards failed: \(error.localizedDescription)")
+                    saveFailed = true
+                }
+            }
         }
     }
 
@@ -65,115 +73,26 @@ struct OnboardingView: View {
         guard path.last != step else { return }
         path.append(step)
     }
-
-    /// Starts every goal from the chosen option; going back and choosing again starts over.
-    private func choose(_ goals: [GoalMetric: Double], reason: GoalEntry.Reason, preset: GoalPreset) {
-        setup.goals = goals
-        setup.goals[.sleep] = SleepNeed.startingGoal
-        setup.reason = reason
-        setup.preset = preset
-        push(.goal(GoalMetric.allCases[0]))
-    }
-
-    private func goalStep(_ metric: GoalMetric) -> some View {
-        let index = GoalMetric.allCases.firstIndex(of: metric)!
-        let next = GoalMetric.allCases.dropFirst(index + 1).first
-        let value = Binding { setup.goals[metric] ?? metric.limits.lowerBound } set: { setup.goals[metric] = $0 }
-        return GoalStep(metric: metric, value: value, subtitle: setup.subtitle(metric), isLast: next == nil) {
-            if let next { push(.goal(next)) } else { finish() }
-        }
-    }
-
-    /// Saves the whole setup at once. The cards go first: if they fail, nothing is saved, and Done can be tapped again.
-    private func finish() {
-        // Cards that iCloud brought meanwhile count as chosen.
-        if let persona = setup.persona, !didSeedHomeCards {
-            do {
-                try HomeStore(context: modelContext).seed(persona)
-            } catch {
-                Logger(subsystem: "Grada", category: "Home").error("Saving starting cards failed: \(error.localizedDescription)")
-                saveFailed = true
-                return
-            }
-            didSeedHomeCards = true
-        }
-        let defaults = UserDefaults.standard
-        let name = setup.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !name.isEmpty { defaults.set(name, forKey: EnteredProfile.nameKey) }
-        if let birthDate = setup.birthDate { defaults.set(birthDate.timeIntervalSince1970, forKey: EnteredProfile.birthDateKey) }
-        if !setup.sex.isEmpty { defaults.set(setup.sex, forKey: EnteredProfile.sexKey) }
-        // Goals that iCloud brought meanwhile aren't doubled.
-        if choosesGoals, (try? modelContext.fetchCount(FetchDescriptor<GoalChange>())) == 0 {
-            GoalStore(context: modelContext, source: healthSource).start(with: setup.goals, reason: setup.reason)
-        }
-    }
 }
 
 private enum OnboardingStep: Hashable {
-    case profile, cards, presets
-    case goal(GoalMetric)
+    case welcome, calibration, cards
 }
 
-/// Everything chosen so far, kept until Done.
-private struct OnboardingSetup {
-    var name = ""
-    /// Nil until picked, so a placeholder date isn't saved as theirs.
-    var birthDate: Date?
-    /// A `BiologicalSex` raw value; empty when not picked.
-    var sex = ""
-    var persona: CardPersona?
-    var goals: [GoalMetric: Double] = [:]
-    var reason = GoalEntry.Reason.preset
-    /// What goals without a week of data started from; Balanced for "From your last 7 days".
-    var preset = GoalPreset.balanced
-    /// The last 7 days per metric; nil until loaded or with less than a week of history.
-    var lastWeek: [GoalMetric: [Double?]]?
-    /// The learned Sleep need; nil until loaded or without enough weekend nights.
-    var sleepNeed: TimeInterval?
-
-    /// "Your last 7 days: 9 750 a day" with a week of data, otherwise the preset's value.
-    func subtitle(_ metric: GoalMetric) -> String {
-        if metric == .sleep {
-            return sleepNeed.map { String(localized: "Your Sleep need: \(DurationText.hoursMinutes($0))") }
-                ?? String(localized: "Recommended: \(DurationText.hoursMinutes(SleepNeed.startingGoal))",
-                          comment: "The sleep goal offered before Sleep need is learned")
-        }
-        if let lastWeek, lastWeek[metric]?.contains(where: { $0 != nil }) == true,
-           let value = Goals.fromLastWeek(lastWeek, fallback: preset)[metric] {
-            return String(localized: "Your last 7 days: \(amount(metric, value))")
-        }
-        return String(localized: "\(preset.title) preset: \(amount(metric, preset.goals[metric] ?? 0))",
-                      comment: "The preset a goal started from and its value, e.g. Balanced preset: 7 500 a day")
-    }
-
-    private func amount(_ metric: GoalMetric, _ value: Double) -> String {
-        metric.isWeekly ? metric.formatted(value)
-            : String(localized: "\(metric.formatted(value)) a day", comment: "A daily goal amount, e.g. 7 500 a day")
-    }
-}
-
-/// The full-width button each step ends with.
 private struct StepButton: View {
     let title: LocalizedStringKey
-    var isBusy = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Group {
-                if isBusy { ProgressView() } else { Text(title) }
-            }
-            .frame(maxWidth: .infinity)
+            Text(title).frame(maxWidth: .infinity)
         }
         .buttonStyle(.borderedProminent)
         .controlSize(.large)
-        .disabled(isBusy)
         .padding()
     }
 }
 
-/// What Grada does, before Apple Health asks for access. Profile waits for the answer, so it doesn't show behind the
-/// permission sheet.
 private struct WelcomeStep: View {
     let next: () async -> Void
     @State private var isAsking = false
@@ -196,70 +115,142 @@ private struct WelcomeStep: View {
             .padding(.top, 40)
         }
         .safeAreaInset(edge: .bottom) {
-            StepButton(title: "Continue", isBusy: isAsking) {
-                isAsking = true
-                Task {
-                    await next()
-                    isAsking = false
+            if isAsking {
+                ProgressView { Text("Checking for health data…") }.padding()
+            } else {
+                StepButton(title: "Continue") {
+                    isAsking = true
+                    Task {
+                        await next()
+                        isAsking = false
+                    }
                 }
             }
         }
     }
 }
 
-/// Name, and the age and sex Apple Health doesn't provide; all optional.
-private struct ProfileStep: View {
-    @Binding var setup: OnboardingSetup
-    let next: () -> Void
-    @Environment(HomeModel.self) private var model
-    /// Which values Apple Health provides; nil until checked.
-    @State private var provided: (age: Bool, sex: Bool)?
+private struct CalibrationStep: View {
+    let authorizationFailures: Set<String>?
+    let finish: ([GoalMetric: GoalCalibration]) -> Void
+    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.healthSource) private var healthSource
+    @State private var goals: [GoalMetric: GoalCalibration] = [:]
+    @State private var result: CalibrationImportResult?
+    @State private var readFailed = false
+    @State private var attempt = 0
+
+    private var importer: HealthImporter? { homeModel.importer }
+    private var store: GoalStore { GoalStore(context: modelContext, source: healthSource) }
 
     var body: some View {
-        Form {
+        List {
             Section {
-                TextField("Your Name", text: $setup.name)
-                    .textContentType(.givenName)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-            } footer: {
-                Text("Notifications greet you by it. Kept on this device.")
+                importStatus
             }
-            if let provided, !provided.age || !provided.sex {
-                Section {
-                    // Unset until added, so a placeholder date can't look saved.
-                    if !provided.age, let birthDate = setup.birthDate {
-                        DatePicker("Birth Date", selection: Binding { birthDate } set: { setup.birthDate = $0 },
-                                   in: ...Date.now, displayedComponents: .date)
-                    } else if !provided.age {
-                        Button("Add Birth Date") {
-                            setup.birthDate = Calendar.current.date(byAdding: .year, value: -30, to: .now)!
+            Section {
+                ForEach(GoalMetric.allCases) { metric in
+                    let goal = goals[metric] ?? GoalCalibration.starting(metric)
+                    LabeledContent {
+                        Text(target(goal)).monospacedDigit()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(metric.title)
+                            Text(goal.isLearning ? metric.learningText(goal.observationCount) : String(localized: "Personalized"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
                     }
-                    if !provided.sex {
-                        Picker("Sex", selection: $setup.sex) {
-                            Text("Not Set").tag("")
-                            Text("Female").tag(BiologicalSex.female.rawValue)
-                            Text("Male").tag(BiologicalSex.male.rawValue)
-                        }
-                    }
-                } header: {
-                    Text("Not in Apple Health")
-                } footer: {
-                    Text("Used for Resources, Health age and Sleep need. Change them any time in Settings › Profile.")
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("calibration-\(metric.rawValue)")
+                }
+            } footer: {
+                if result == nil {
+                    Text("Goals are tentative while health data imports.")
+                } else if GoalMetric.allCases.contains(where: { goals[$0]?.isLearning != false }) {
+                    Text("We’ll personalize the remaining goals as more data comes in.")
                 }
             }
         }
-        .navigationTitle("Profile")
+        .navigationTitle("Calibration")
         .navigationBarTitleDisplayMode(.large)
-        .task { provided = model.sourcesProvideProfile() }
-        .safeAreaInset(edge: .bottom) { StepButton(title: "Next", action: next) }
+        .safeAreaInset(edge: .bottom) {
+            if result != nil {
+                VStack(spacing: 0) {
+                    if readFailed || result?.failedSources.isEmpty == false {
+                        Button("Retry") {
+                            result = nil
+                            readFailed = false
+                            attempt += 1
+                        }
+                        .padding(.top, 8)
+                    }
+                    StepButton(title: "Continue") { finish(goals) }
+                }
+                .background(.bar)
+            }
+        }
+        .task(id: importer?.revision) {
+            guard result == nil else { return }
+            // Each committed batch can improve some of the tentative targets.
+            await readGoals()
+        }
+        .task(id: attempt) {
+            guard result == nil else { return }
+            let imported = await importer?.importForCalibration(afterAuthorization: attempt == 0 ? authorizationFailures : nil)
+                ?? CalibrationImportResult(foundData: true)
+            guard !Task.isCancelled else { return }
+            await readGoals(isFinal: true)
+            guard !Task.isCancelled else { return }
+            result = imported
+        }
+    }
+
+    private func readGoals(isFinal: Bool = false) async {
+        do {
+            let preview = try await store.calibration()
+            if !Task.isCancelled, result == nil { goals = preview }
+        } catch {
+            guard !Task.isCancelled, result == nil else { return }
+            if let error = error as? GoalCalibrationReadError {
+                goals.merge(error.partial) { _, available in available }
+            }
+            if isFinal { readFailed = true }
+        }
+    }
+
+    @ViewBuilder
+    private var importStatus: some View {
+        if let result {
+            if !result.failedSources.isEmpty {
+                let sources = result.failedSources.sorted().formatted(.list(type: .and))
+                Text("Import stopped for \(sources). You can retry or continue with the data available.")
+            } else if readFailed {
+                Text("Grada couldn’t check your goals. You can retry or continue with the goals shown.")
+            } else if !result.foundData, goals.values.allSatisfy({ $0.observationCount == 0 }) {
+                Text("No health data was available. You can start with these goals while Grada learns your routine.")
+            } else {
+                Text("Your starting goals")
+                    .font(.headline)
+            }
+        } else if let importer, importer.hasHistoryTotal, let progress = importer.historyProgress, progress < 1,
+                  let source = importer.historySource {
+            ProgressView(value: progress) { Text("Importing your \(source) history") }
+        } else {
+            ProgressView { Text("Checking for health data…") }
+        }
+    }
+
+    private func target(_ goal: GoalCalibration) -> String {
+        let amount = goal.metric.formatted(goal.value)
+        if goal.metric.isWeekly { return amount }
+        if goal.metric == .sleep { return String(localized: "\(amount) a night") }
+        return String(localized: "\(amount) a day")
     }
 }
-
 /// Picks the persona whose cards a fresh install starts with.
 private struct CardPersonaStep: View {
-    let selected: CardPersona?
     let choose: (CardPersona) -> Void
 
     var body: some View {
@@ -278,9 +269,6 @@ private struct CardPersonaStep: View {
                                     .foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if persona == selected {
-                                Image(systemName: "checkmark").foregroundStyle(.tint).accessibilityLabel("Selected")
-                            }
                         }
                         .contentShape(Rectangle())
                     }
@@ -295,92 +283,5 @@ private struct CardPersonaStep: View {
         .listSectionSpacing(.compact)
         .navigationTitle("Choose your cards")
         .navigationBarTitleDisplayMode(.large)
-    }
-}
-
-/// Picks the level every goal starts from, before each is set on its own screen.
-private struct GoalPresetStep: View {
-    @Binding var setup: OnboardingSetup
-    let choose: (_ goals: [GoalMetric: Double], _ reason: GoalEntry.Reason, _ preset: GoalPreset) -> Void
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.healthSource) private var healthSource
-    @Environment(HomeModel.self) private var homeModel
-
-    var body: some View {
-        List {
-            if let lastWeek = setup.lastWeek {
-                option(title: String(localized: "From your last 7 days"), summary: String(localized: "Your recent activity"),
-                       goals: Goals.fromLastWeek(lastWeek, fallback: .balanced), reason: .lastWeek, preset: .balanced)
-            }
-            ForEach(GoalPreset.allCases) { preset in
-                option(title: preset.title, summary: preset.summary, goals: preset.goals, reason: .preset, preset: preset)
-            }
-            Section {
-            } footer: {
-                Text("Goals adjust every Monday from your progress, and sleep follows your Sleep need. Change them any time in Settings › Goals.")
-            }
-        }
-        .listSectionSpacing(.compact)
-        .navigationTitle("Choose your goals")
-        .navigationBarTitleDisplayMode(.large)
-        // History imports in the background, so check again as data arrives.
-        .task(id: homeModel.importer?.revision) {
-            setup.lastWeek = try? await GoalStore(context: modelContext, source: healthSource).lastWeek()
-            // 0 means too few weekend nights to learn from.
-            let need = (try? await SnapshotBuilder(source: healthSource).personalSleepNeed(fallback: 0)) ?? 0
-            setup.sleepNeed = need > 0 ? need : nil
-        }
-    }
-
-    private func option(title: String, summary: String, goals: [GoalMetric: Double], reason: GoalEntry.Reason,
-                        preset: GoalPreset) -> some View {
-        Section {
-            Button {
-                choose(goals, reason, preset)
-            } label: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(title).font(.headline)
-                    Text(summary).font(.subheadline).foregroundStyle(.secondary)
-                    Text(GoalMetric.allCases.compactMap { metric in goals[metric].map { "\(metric.title) \(metric.formatted($0))" } }
-                        .joined(separator: " · "))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-        }
-    }
-}
-
-/// One goal: where it starts from, its value, and Next (Done on the last).
-private struct GoalStep: View {
-    let metric: GoalMetric
-    @Binding var value: Double
-    let subtitle: String
-    let isLast: Bool
-    let next: () -> Void
-
-    var body: some View {
-        VStack(spacing: 24) {
-            Text(subtitle)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Spacer()
-            Text(metric.formatted(value))
-                .font(.system(size: 56, weight: .bold))
-                .monospacedDigit()
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
-            Stepper(metric.title, value: $value, in: metric.limits, step: metric.step)
-                .labelsHidden()
-            Spacer()
-            Spacer()
-        }
-        .padding()
-        .navigationTitle(metric.title)
-        .navigationBarTitleDisplayMode(.large)
-        .safeAreaInset(edge: .bottom) { StepButton(title: isLast ? "Done" : "Next", action: next) }
     }
 }

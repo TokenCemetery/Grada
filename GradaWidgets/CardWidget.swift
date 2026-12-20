@@ -107,8 +107,9 @@ struct CardWidgetView: View {
                 Text(card.period).font(.caption).foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 value(card, numberFont: .system(.title, weight: .bold))
-                if family == .systemMedium, let comparison = card.comparison {
-                    Text(comparison).font(.caption).foregroundStyle(card.comparisonWarns ? Color.warningText : .secondary).lineLimit(1)
+                if family == .systemMedium || card.isGoalLearning == true, let comparison = card.comparison {
+                    Text(comparison).font(.caption).foregroundStyle(card.comparisonWarns ? Color.warningText : .secondary)
+                        .lineLimit(card.isGoalLearning == true ? 2 : 1)
                 }
             } else {
                 Spacer(minLength: 0)
@@ -123,7 +124,14 @@ struct CardWidgetView: View {
         ZStack {
             AccessoryWidgetBackground()
             VStack(spacing: 0) {
-                Image(systemName: entry.card?.symbol ?? "heart.text.square").font(.caption)
+                HStack(spacing: 2) {
+                    Image(systemName: entry.card?.symbol ?? "heart.text.square")
+                    if entry.card?.isGoalLearning == true, entry.card?.value != nil {
+                        Image(systemName: "hourglass")
+                            .accessibilityLabel("Learning")
+                    }
+                }
+                .font(.caption)
                 Text(entry.card?.value ?? "–").font(.headline).lineLimit(1).minimumScaleFactor(0.5)
             }
             .padding(4)
@@ -140,7 +148,8 @@ struct CardWidgetView: View {
             .font(.headline).lineLimit(1).widgetAccentable()
             if let card = entry.card, card.value != nil {
                 value(card, numberFont: .system(.title3, weight: .bold))
-                Text(card.period).font(.caption).lineLimit(1)
+                Text(card.isGoalLearning == true ? card.comparison ?? card.period : card.period)
+                    .font(.caption).lineLimit(1)
             } else {
                 Text("Open Grada to update.").font(.caption).lineLimit(2)
             }

@@ -102,7 +102,7 @@ struct ReportCard: View {
         .padding(.vertical, 12)
     }
 
-    /// One line each for the title, value and comparison, so rows are the same height in both columns.
+    /// Learning comparisons can wrap so the progress and status fit together.
     private func row(_ kind: CardKind, _ snapshot: CardSnapshot) -> some View {
         Button { open(MetricRoute(kind: kind, day: isToday ? nil : day)) } label: {
             HStack(alignment: .firstTextBaseline) {
@@ -113,10 +113,10 @@ struct ReportCard: View {
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text(snapshot.value ?? "").font(.body.weight(.semibold)).foregroundStyle(valueColor(snapshot))
+                    Text(snapshot.value ?? "").font(.body.weight(.semibold)).foregroundStyle(valueColor(snapshot)).lineLimit(1)
                     Text(snapshot.comparison ?? " ").font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(snapshot.isGoalLearning ? 2 : 1)
                 }
-                .lineLimit(1)
                 .minimumScaleFactor(0.8)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }

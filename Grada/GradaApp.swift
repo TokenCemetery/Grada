@@ -9,6 +9,7 @@ struct GradaApp: App {
     @State private var homeModel: HomeModel
     @State private var calendarModel: CalendarModel
     private let healthSource: HealthDataSource
+    private let appDefaults: UserDefaults
 
     init() {
         let container = Self.makeModelContainer()
@@ -17,6 +18,7 @@ struct GradaApp: App {
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
+        appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
@@ -24,6 +26,7 @@ struct GradaApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .defaultAppStorage(appDefaults)
                 .environment(homeModel)
                 .environment(calendarModel)
                 .environment(\.healthSource, healthSource)
@@ -35,7 +38,7 @@ struct GradaApp: App {
     /// rather than crashing on every launch (#124).
     private static func makeModelContainer() -> ModelContainer {
         do {
-            if !isTestHost { return try ModelStores.makeContainer() }
+            if !isTestHost && !isFreshSetupTest { return try ModelStores.makeContainer() }
         } catch {
             Logger(subsystem: "Grada", category: "Storage").fault("Stores unavailable, using memory: \(error.localizedDescription)")
         }
@@ -62,9 +65,23 @@ struct GradaApp: App {
         ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     }
 
+    private static var isFreshSetupTest: Bool {
+#if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-FreshSetup")
+#else
+        false
+#endif
+    }
+
+    private static func setupDefaults() -> UserDefaults {
+        guard isFreshSetupTest, let defaults = UserDefaults(suiteName: "Grada.freshSetupTest") else { return .standard }
+        defaults.removePersistentDomain(forName: "Grada.freshSetupTest")
+        return defaults
+    }
+
     private static func makeModels(container: ModelContainer) -> (HomeModel, CalendarModel, HealthDataSource) {
 #if DEBUG
-        if isTestHost || ProcessInfo.processInfo.arguments.contains("-SampleData") {
+        if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
             return (HomeModel(source: source), CalendarModel(source: source), source)
         }
@@ -80,7 +97,15 @@ struct GradaApp: App {
                                         cache: importer.readCache)
         let notifier = ReportNotifier(source: source, context: container.mainContext)
         let widgets = WidgetPublisher(source: source, context: container.mainContext)
-        importer.onRecentImport = {
+        let goals = GoalStore(context: container.mainContext, source: source)
+        importer.onHealthDataChange = {
+            do { _ = try await goals.recalibrateIfNeeded() } catch {
+                Logger(subsystem: "Grada", category: "Goals").error("Calibrating goals failed: \(error.localizedDescription)")
+            }
+        }
+        importer.publishUpdates = {
+            // The first import runs before the user accepts their starting goals.
+            guard !goals.history().isEmpty else { return }
             await notifier.update()
             await widgets.update()
         }
@@ -96,11 +121,10 @@ struct RootView: View {
     @Query private var goalChanges: [GoalChange]
     @Query private var homeCards: [HomeCard]
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
+    @AppStorage("didStartCalibration") private var didStartCalibration = false
     @State private var tab = Tab.home
-    /// Onboarding waits until the Apple Health permission screen is answered, unless it starts with Welcome.
+    /// On an existing install with no goals, let Apple Health ask before presenting calibration.
     @State private var isAuthorized = false
-    /// Whether onboarding has asked for Apple Health; until then a fresh install doesn't ask at launch.
-    @State private var didWelcome = false
 
     private enum Tab { case home, calendar, journal, settings }
 
@@ -115,11 +139,9 @@ struct RootView: View {
         // which would start onboarding over.
         Group {
             if showsOnboarding {
-                OnboardingView(welcomes: choosesCards, choosesGoals: goalChanges.isEmpty) {
-                    didWelcome = true
-                    Task { await authorizeAndImport() }
-                    // One request shared with the import above, so Health asks once and Welcome moves on when answered.
-                    await homeModel.importer?.authorize()
+                OnboardingView(welcomes: choosesCards && !didStartCalibration, choosesGoals: goalChanges.isEmpty,
+                               choosesCards: choosesCards) {
+                    didStartCalibration = true
                 }
             } else {
                 tabs
@@ -135,6 +157,15 @@ struct RootView: View {
             tab = .calendar
         })
         .preferredColorScheme(appearance.colorScheme)
+        // Imports publish after calibration. Setup, edits and weekly reviews can also change targets on their own.
+        .onChange(of: GoalHistory(goalChanges)) { previous, current in
+            guard previous.isEmpty || GoalMetric.allCases.contains(where: { metric in
+                guard let latest = current.latestChange(metric)?.entry,
+                      latest.reason != .learning, latest.reason != .calibrated else { return false }
+                return previous.latestChange(metric)?.entry != latest
+            }) else { return }
+            Task { await homeModel.importer?.publishUpdates?() }
+        }
         // Cards that iCloud brings from another device count as chosen.
         .onChange(of: homeCards.isEmpty, initial: true) { _, isEmpty in
             if !isEmpty { didSeedHomeCards = true }
@@ -142,11 +173,11 @@ struct RootView: View {
         // On every return too: asks again if the permission sheet timed out in the background (#128). A fresh install
         // asks from onboarding instead, once Welcome has said what Grada is.
         .onChange(of: scenePhase, initial: true) { _, phase in
-            if phase == .active, !choosesCards || didWelcome { Task { await authorizeAndImport() } }
+            if phase == .active, !choosesCards { Task { await authorizeAndImport() } }
         }
         // Cards that iCloud brings before Welcome has asked skip it, so ask here instead.
         .onChange(of: choosesCards) { _, chooses in
-            if !chooses, !didWelcome, scenePhase == .active { Task { await authorizeAndImport() } }
+            if !chooses, !didStartCalibration, scenePhase == .active { Task { await authorizeAndImport() } }
         }
     }
 
@@ -170,6 +201,7 @@ struct RootView: View {
     private func authorizeAndImport() async {
         await homeModel.importer?.authorize()
         isAuthorized = true
+        guard !goalChanges.isEmpty else { return }
         // Skipped at launch while the permission sheet was still due.
         await homeModel.importer?.startBackgroundUpdates()
         await homeModel.importer?.importHistoryIfNeeded()

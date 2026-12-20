@@ -55,7 +55,7 @@ final class WidgetPublisher {
         WidgetCard(id: kind.rawValue, title: kind.title, symbol: kind.symbol, tint: kind.category.tint,
                    period: snapshot.period, value: snapshot.value, unit: snapshot.unit,
                    comparison: snapshot.comparison, comparisonWarns: snapshot.comparisonWarns(for: kind),
-                   style: snapshot.valueStyle(for: kind))
+                   style: snapshot.valueStyle(for: kind), isGoalLearning: snapshot.isGoalLearning ? true : nil)
     }
 
     private static func save(_ cards: WidgetCards) {

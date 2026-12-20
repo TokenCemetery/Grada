@@ -21,12 +21,17 @@ nonisolated extension SnapshotBuilder {
 
         let goalIndex = shown.night.wakeDay == today ? 1 : 0
         let goal = try await sleepGoals(2)[goalIndex].value ?? SleepNeed.baseline
+        let isLearning = goals.isLearning(.sleep, on: shown.night.wakeDay)
+        let comparison = isLearning
+            ? Self.learningProgress(DurationText.hoursMinutes(shown.night.asleep), of: DurationText.hoursMinutes(goal))
+            : String(localized: "\(Self.signedMinutes(shown.night.asleep - goal)) of \(DurationText.hoursMinutes(goal)) goal")
         return CardSnapshot(
             period: shown.period,
             value: DurationText.hoursMinutes(shown.night.asleep),
-            comparison: String(localized: "\(Self.signedMinutes(shown.night.asleep - goal)) of \(DurationText.hoursMinutes(goal)) goal"),
+            comparison: comparison,
+            isGoalLearning: isLearning,
             chart: withStages ? .sleep(days.map { byDay[$0] })
-                : variant == .week ? .sleep(days.map { byDay[$0] }, target: goal / 3600)
+                : variant == .week ? .sleep(days.map { byDay[$0] }, target: isLearning ? nil : goal / 3600)
                 : .progress(value: shown.night.asleep, goal: goal),
             detail: withStages ? .sleepStages(shown.night.stages) : .none
         )
@@ -46,14 +51,17 @@ nonisolated extension SnapshotBuilder {
         return SleepNeed.personal(freeNights: free.map(\.asleep), age: try await source.age(), fallback: fallback)
     }
 
-    /// Each of the last `count` nights' shortfall below its need, and the sleep debt after it, oldest first.
-    /// Nil when there are no sleep records at all.
+    /// Each established night's shortfall below its need and the resulting sleep debt, oldest first.
+    /// Provisional nights contribute no shortfall to coaching. Nil without sleep records.
     func sleepDebt(_ count: Int) async throws -> [(shortfall: TimeInterval, debt: TimeInterval)]? {
         let days = lastDays(count + SleepNeed.debtNights - 1)
         let nights = try await source.sleepNights(days: days.count)
         guard !nights.isEmpty else { return nil }
         let asleep = Dictionary(nights.map { ($0.wakeDay, $0.asleep) }, uniquingKeysWith: { first, _ in first })
-        let shortfalls = SleepNeed.shortfalls(asleep: days.map { day in asleep[day].flatMap { $0 > 0 ? $0 : nil } },
+        let measured = days.map { day in
+            goals.isLearning(.sleep, on: day) ? nil : asleep[day].flatMap { $0 > 0 ? $0 : nil }
+        }
+        let shortfalls = SleepNeed.shortfalls(asleep: measured,
                                               need: try await sleepGoals(days.count).map { $0.value ?? SleepNeed.baseline })
         return Array(zip(shortfalls, SleepNeed.debt(shortfalls: shortfalls)).suffix(count))
             .map { (shortfall: $0.0, debt: $0.1) }
@@ -65,13 +73,20 @@ nonisolated extension SnapshotBuilder {
         let need = try await tonightsNeed()
         let owed = nights[nights.count - 1].debt
         let bedtime = isToday ? try await bedtimePlan(need: need, debt: owed) : nil
+        let isLearning = goals.isLearning(.sleep, on: calendar.startOfDay(for: now))
+        let comparison = if isLearning {
+            String(localized: "Learning")
+        } else if owed >= SleepNeed.minimumDebt {
+            String(localized: "Sleep debt \(DurationText.hoursMinutes(owed)) · \(SleepNeed.debtNights) nights")
+        } else {
+            String(localized: "No sleep debt")
+        }
         return CardSnapshot(
             period: tonightLabel,
             value: DurationText.hoursMinutes(need),
-            comparison: owed >= SleepNeed.minimumDebt
-                ? String(localized: "Sleep debt \(DurationText.hoursMinutes(owed)) · \(SleepNeed.debtNights) nights")
-                : String(localized: "No sleep debt"),
-            chart: .bars(nights.map { $0.shortfall / 3600 }),
+            comparison: comparison,
+            isGoalLearning: isLearning,
+            chart: isLearning ? .none : .bars(nights.map { $0.shortfall / 3600 }),
             recommendation: bedtime.map { Recommendations.bedtime($0, calendar: calendar) }
         )
     }

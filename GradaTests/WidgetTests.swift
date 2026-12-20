@@ -46,6 +46,16 @@ struct WidgetTests {
         #expect(decoded.colorBlind)
     }
 
+    @Test func learningProgressSurvivesPublishingAndDecoding() throws {
+        let snapshot = CardSnapshot(period: "Today", value: "420", comparison: "420 of 7,500 · Learning", isGoalLearning: true)
+        let card = WidgetPublisher.card(.steps, snapshot)
+        let decoded = try JSONDecoder().decode(WidgetCard.self, from: try JSONEncoder().encode(card))
+        #expect(decoded.value == "420")
+        #expect(decoded.comparison == "420 of 7,500 · Learning")
+        #expect(decoded.isGoalLearning == true)
+        #expect(decoded.style == .plain)
+    }
+
     @Test func widgetCardCarriesTheHomeCardsLook() {
         let snapshot = CardSnapshot(period: "Today", value: "72", unit: "%", tone: .good)
         let card = WidgetPublisher.card(.recovery, snapshot)

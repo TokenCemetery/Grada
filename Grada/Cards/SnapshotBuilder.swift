@@ -94,6 +94,10 @@ nonisolated struct SnapshotBuilder {
         return String(localized: "−\((goal - value).formatted(style)) of \(goal.formatted(style))")
     }
 
+    static func learningProgress(_ value: String, of goal: String) -> String {
+        String(localized: "\(value) of \(goal) · Learning", comment: "Measured progress toward a provisional goal")
+    }
+
     /// "24:10" under an hour, "1:51:20" above.
     static func raceTime(_ seconds: TimeInterval) -> String {
         let total = Int(seconds.rounded())

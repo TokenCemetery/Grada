@@ -147,16 +147,20 @@ nonisolated extension SnapshotBuilder {
         let workouts = recent.count
         guard workouts > 0 else { return .noData(period: String(localized: "Last 7 days")) }
         let minutes = workoutMinutesPerDay(recent, days: 7)
-        let goal = goals.value(.workouts, on: calendar.startOfDay(for: now))
+        let day = calendar.startOfDay(for: now)
+        let goal = goals.value(.workouts, on: day)
+        let isLearning = goals.isLearning(.workouts, on: day)
         let count = workouts == 1 ? String(localized: "1 workout") : String(localized: "\(workouts) workouts")
         return CardSnapshot(
             period: String(localized: "Last 7 days"),
             value: DurationText.hoursMinutes(minutes.reduce(0, +) * 60),
             comparison: goal.map { goal in
-                workouts == 1 ? String(localized: "1 workout of \(format(goal, 0))")
+                if isLearning { return Self.learningProgress(count, of: format(goal, 0)) }
+                return workouts == 1 ? String(localized: "1 workout of \(format(goal, 0))")
                     : String(localized: "\(workouts) workouts of \(format(goal, 0))")
             } ?? count,
-            rating: goal.map { DayRatings.goal(Double(workouts), goal: $0) },
+            isGoalLearning: isLearning,
+            rating: goal.flatMap { DayRatings.goalProgress(Double(workouts), goal: $0, isLearning: isLearning) },
             chart: .bars(minutes)
         )
     }
@@ -205,20 +209,32 @@ nonisolated extension SnapshotBuilder {
         return TrainingPlan.suggest(input)
     }
 
-    /// Training Readiness's advice: the session the morning report would suggest now, with the same warnings it takes.
-    func trainingRecommendation() async throws -> Recommendation {
+    private func bodyWarning() async throws -> String? {
         var warning = try await vital(.restingHeartRate, .current).recommendation?.reason
         if warning == nil { warning = try await hrvStatus(.current).recommendation?.reason }
-        let suggestion = try await trainingSuggestion(warning: warning)
+        return warning
+    }
+
+    func shouldHoldGoalIncreases() async throws -> Bool {
+        var input = TrainingPlan.Input()
+        input.bodyWarning = try await bodyWarning()
+        input.readiness = try await readinessDays(7).last?.result
+        input.loadRatio = try await strainDays(1)?.last?.ratio?.value
+        return input.shouldHoldGoalIncreases
+    }
+
+    /// Training Readiness's advice: the session the morning report would suggest now, with the same warnings it takes.
+    func trainingRecommendation() async throws -> Recommendation {
+        let suggestion = try await trainingSuggestion(warning: bodyWarning())
         return TrainingPlan.recommendation(suggestion.level, reason: suggestion.reason)
     }
 
-    /// Workouts and intensity minutes over the last 7 days, as the cards count them, with their goals.
-    func weekTraining() async throws -> (workouts: Int, workoutsGoal: Double?, intensityMinutes: Double?, intensityGoal: Double) {
+    /// Workouts and intensity minutes over the last 7 days, with the established goals used for coaching.
+    func weekTraining() async throws -> (workouts: Int, workoutsGoal: Double?, intensityMinutes: Double?, intensityGoal: Double?) {
         let day = calendar.startOfDay(for: now)
         let intensity = try await intensityDays(7).compactMap(\.value)
-        return (try await source.workouts(days: 7).count, goals.value(.workouts, on: day),
+        return (try await source.workouts(days: 7).count, goals.isLearning(.workouts, on: day) ? nil : goals.value(.workouts, on: day),
                 intensity.isEmpty ? nil : intensity.reduce(0, +),
-                goals.value(.intensityMinutes, on: day) ?? IntensityMinutes.weeklyTarget)
+                goals.isLearning(.intensityMinutes, on: day) ? nil : goals.value(.intensityMinutes, on: day))
     }
 }

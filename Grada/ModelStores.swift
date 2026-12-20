@@ -85,7 +85,8 @@ enum ModelStores {
 /// Plain copies of app models, so they outlive the container they were read from.
 private struct LegacyAppData {
     var cards: [(kind: String, position: Int, variant: String)]
-    var goals: [(metric: String, value: Double, effectiveFrom: Date, reason: String)]
+    var goals: [(metric: String, value: Double, effectiveFrom: Date, reason: String, observationCount: Int,
+                 reviewBoundary: Date?, strongWeeks: Int)]
     var journal: [(dayKey: String, day: Date, tag: String, amount: Double?, updatedAt: Date)]
 
     var count: Int { cards.count + goals.count + journal.count }
@@ -93,7 +94,8 @@ private struct LegacyAppData {
     init(_ context: ModelContext) throws {
         cards = try context.fetch(FetchDescriptor<HomeCard>()).map { ($0.kindRawValue, $0.position, $0.variantRawValue) }
         goals = try context.fetch(FetchDescriptor<GoalChange>())
-            .map { ($0.metricRawValue, $0.value, $0.effectiveFrom, $0.reasonRawValue) }
+            .map { ($0.metricRawValue, $0.value, $0.effectiveFrom, $0.reasonRawValue, $0.observationCount,
+                    $0.reviewBoundary, $0.strongWeeks) }
         journal = try context.fetch(FetchDescriptor<JournalEntry>())
             .map { ($0.dayKey, $0.day, $0.tagRawValue, $0.amount, $0.updatedAt) }
     }
@@ -104,7 +106,8 @@ private struct LegacyAppData {
         }
         for goal in goals {
             context.insert(GoalChange(metricRawValue: goal.metric, value: goal.value, effectiveFrom: goal.effectiveFrom,
-                                      reasonRawValue: goal.reason))
+                                      reasonRawValue: goal.reason, observationCount: goal.observationCount,
+                                      reviewBoundary: goal.reviewBoundary, strongWeeks: goal.strongWeeks))
         }
         for entry in journal {
             let model = JournalEntry(dayKey: entry.dayKey, day: entry.day, tagRawValue: entry.tag, amount: entry.amount)
