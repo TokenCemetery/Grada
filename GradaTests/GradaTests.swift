@@ -833,6 +833,17 @@ struct IntensityMinutesTests {
         #expect(unset.comparison == nil && unset.recommendation == nil)
     }
 
+    /// Below the goal the card says what is left, never a negative count; at or above it, that it's reached (#288).
+    @Test func goalShortfallReadsAsStepsToGo() {
+        #expect(SnapshotBuilder.goalComparison(8_000, goal: 10_000, decimals: 0) == "2,000 to go · goal 10,000")
+        #expect(SnapshotBuilder.goalComparison(9_999, goal: 10_000, decimals: 0) == "1 to go · goal 10,000")
+        #expect(SnapshotBuilder.goalComparison(9_999.6, goal: 10_000, decimals: 0) == "1 to go · goal 10,000")
+        #expect(SnapshotBuilder.goalComparison(9.7, goal: 10, decimals: 1) == "0.3 to go · goal 10.0")
+        #expect(SnapshotBuilder.goalComparison(10_000, goal: 10_000, decimals: 0) == "Goal reached")
+        #expect(SnapshotBuilder.goalComparison(12_500, goal: 10_000, decimals: 0) == "Goal reached")
+        #expect(SnapshotBuilder.learningProgress("8,000", of: "10,000") == "8,000 of 10,000 · Learning")
+    }
+
     /// A highest recorded heart rate barely above resting isn't used as max; Apple's exercise minutes are (#172).
     @Test func tooLowMaxHeartRateFallsBackToExerciseMinutes() async throws {
         let source = LowMaxSource()
@@ -2121,7 +2132,7 @@ struct GoalCardTests {
         builder.goals = GoalHistory([GoalEntry(metric: .steps, value: 1_000_000, effectiveFrom: today, reason: .edit)])
         let snapshot = try await builder.snapshot(for: .steps)
         let goalText = 1_000_000.0.formatted(.number.precision(.fractionLength(0)))
-        #expect(snapshot.comparison?.hasSuffix("of \(goalText)") == true, "\(snapshot.comparison ?? "")")
+        #expect(snapshot.comparison?.hasSuffix("to go · goal \(goalText)") == true, "\(snapshot.comparison ?? "")")
         guard case .progress(_, let goal, _) = snapshot.chart else {
             Issue.record("Expected a progress bar")
             return

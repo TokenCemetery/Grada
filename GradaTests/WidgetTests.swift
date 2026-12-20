@@ -4,7 +4,7 @@ import Testing
 
 struct WidgetTests {
     private let card = WidgetCard(id: "steps", title: "Steps", symbol: "figure.walk", tint: .green, period: "Today",
-                                  value: "8,420", unit: "", comparison: "−1,580 of 10,000", comparisonWarns: false,
+                                  value: "8,420", unit: "", comparison: "1,580 to go · goal 10,000", comparisonWarns: false,
                                   style: .rated(.fair))
 
     @Test func ratingColorsTheValueOnAnyCard() {

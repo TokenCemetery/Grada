@@ -420,6 +420,59 @@
         }
       }
     },
+    "%@ to go · goal %@" : {
+      "comment" : "What is left to reach today's goal, e.g. 1,580 to go · goal 10,000",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch %1$@ · Ziel %2$@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "pendiente: %1$@ · objetivo %2$@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "encore %1$@ · objectif %2$@"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ बाकी · लक्ष्य %2$@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ancora %1$@ · obiettivo %2$@"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "restante: %1$@ · meta %2$@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "осталось %1$@ · цель %2$@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "还差 %1$@ · 目标 %2$@"
+          }
+        }
+      }
+    },
     "%@ · %lld more" : {
       "localizations" : {
         "de" : {
@@ -6618,58 +6671,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日训练负荷：心率处于各区间的分钟数（最大心率的 50–60%% 每分钟计 1，到 90%% 及以上每分钟计 5），即 Edwards TRIMP，涵盖全天，因此训练和忙碌的日子都会计入。比值是将你截至昨天的 7 天日均负荷与截至昨天的 28 天比较，这样尚未结束的一天不会拉低它；它的颜色标在比值那一行，而不是今天的数字上。在对运动员的研究中，比值为 0.8–1.3（绿色）时受伤最少，从 1.5 起（红色）最多；低于 0.8 或介于 1.3 与 1.5 之间为黄色。这些研究针对的是团队运动，且这种关联尚有争议，因此请将比值理解为你的负荷变化有多快。需要最近 28 天中有 21 天有心率数据。趋势图下方，训练单调性是你最近 7 天的日均负荷除以其波动程度，训练压力是一周总负荷乘以单调性（Foster）。运动员生病大多发生在高训练压力的几周之后，单调性高于 2 是常用的警示信号：每天负荷相同，没有用于恢复的轻松日。两者都需要 7 天都有负荷数据；今天的这一周截至昨天。如果“健康”中至少有 %lld 次你自己评过费力程度且有心率的体能训练（iOS 18 及更高版本），另外两张图会比较这些训练的费力负荷（你的评分乘以分钟数，即课程 RPE）与它们的心率负荷。Apple 自己的费力估算不计入，因为它部分来自心率。一项研究（Foster et al. 2001）中两者同升同降，所以当费力负荷上升而心率负荷没有时，训练的感觉比心率显示的更吃力。"
-          }
-        }
-      }
-    },
-    "−%@ of %@" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%@ von %@"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%@ de %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%@ sur %@"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%2$@ में से −%1$@"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%@ di %@"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%1$@ de %2$@"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%@ из %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "−%1$@ / %2$@"
           }
         }
       }
