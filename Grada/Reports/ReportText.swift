@@ -47,7 +47,7 @@ nonisolated enum ReportText {
 
     static func steps(goal: Double, steps: Double, _ outcome: FollowUp.Outcome, _ when: When,
                       day: Date, calendar: Calendar) -> String {
-        let (goalText, stepsText, leftText) = (whole(goal), whole(steps), whole(max(goal - steps, 0)))
+        let (goalText, stepsText, leftText) = (whole(goal), whole(steps), whole(GoalProgress.remaining(steps, goal: goal) ?? 0))
         let options: [String] = switch (outcome, when) {
         case (.followed, .yesterday):
             [String(localized: "You reached \(goalText) steps yesterday. 👏"),
@@ -175,8 +175,8 @@ nonisolated enum ReportText {
                 ? String(localized: "Tomorrow: your week still needs 1 more workout. A good night tonight sets it up.")
                 : String(localized: "Tomorrow: your week still needs \(left) more workouts. A good night tonight sets them up.")
         }
-        if let minutes = intensityMinutes, let goal = intensityGoal, minutes < goal {
-            return String(localized: "Tomorrow: your week still needs \(whole(goal - minutes)) intensity minutes. A good night tonight sets them up.")
+        if let minutes = intensityMinutes, let goal = intensityGoal, let left = GoalProgress.remaining(minutes, goal: goal) {
+            return String(localized: "Tomorrow: your week still needs \(whole(left)) intensity minutes. A good night tonight sets them up.")
         }
         guard workoutsGoal != nil || (intensityMinutes != nil && intensityGoal != nil) else { return nil }
         return String(localized: "Tomorrow: your week's training goals are met, so it can be whatever feels right.")

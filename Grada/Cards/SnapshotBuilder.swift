@@ -90,13 +90,10 @@ nonisolated struct SnapshotBuilder {
 
     /// "1,580 to go · goal 10,000", or "Goal reached" at or above it (#288).
     static func goalComparison(_ value: Double, goal: Double, decimals: Int) -> String {
-        guard value < goal else { return String(localized: "Goal reached") }
+        guard let remaining = GoalProgress.remaining(value, goal: goal, decimals: decimals) else {
+            return String(localized: "Goal reached")
+        }
         let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(decimals))
-        // Rounding up, so a shortfall never reads "0 to go" below the goal; binary noise is dropped first, so a
-        // shortfall of 0.3 doesn't round up from 3.000000000000007 tenths to 0.4.
-        let factor = pow(10, Double(decimals))
-        let scaled = ((goal - value) * factor * 1e6).rounded() / 1e6
-        let remaining = scaled.rounded(.up) / factor
         return String(localized: "\(remaining.formatted(style)) to go · goal \(goal.formatted(style))",
                       comment: "What is left to reach today's goal, e.g. 1,580 to go · goal 10,000")
     }

@@ -21,8 +21,8 @@ nonisolated enum Recommendations {
 
     /// Minutes of walking to today's goal, or a congratulation once it's reached.
     static func steps(today: Double, goal: Double) -> Recommendation {
-        guard today < goal else {
-            let over = today - goal
+        guard let left = GoalProgress.remaining(today, goal: goal) else {
+            let over = GoalProgress.over(today, goal: goal)
             return Recommendation(
                 symbol: "checkmark.circle",
                 text: String(localized: "Steps goal reached"),
@@ -32,7 +32,6 @@ nonisolated enum Recommendations {
                 dailyOrder: stepsOrder
             )
         }
-        let left = goal - today
         let minutes = Int((left / stepsPerMinute).rounded(.up))
         return Recommendation(
             symbol: "figure.walk",
@@ -56,10 +55,10 @@ nonisolated enum Recommendations {
     /// Intensity minutes left to the weekly target, or that it's reached. The week is the last 7 days, as the card counts it.
     static func intensityMinutes(total: Double, target: Double) -> Recommendation {
         let week = String(localized: "\(whole(total)) of \(whole(target)) intensity minutes in the last 7 days.")
-        guard total < target else {
+        guard let remaining = GoalProgress.remaining(total, goal: target) else {
             return Recommendation(symbol: "checkmark.circle", text: String(localized: "Weekly goal reached"), reason: week)
         }
-        let left = Int((target - total).rounded(.up))
+        let left = Int(remaining)
         return Recommendation(
             symbol: "figure.run",
             text: left == 1 ? String(localized: "Get about 1 more intensity minute")

@@ -250,3 +250,27 @@ nonisolated enum Goals {
         return next >= current * 1.03 ? next : current
     }
 }
+
+/// What's left to a goal, from the total and goal as they're shown, so every screen giving the same total and goal
+/// gives the same remainder (#292): Home's card, Journal's walking advice, the check-in and the follow-ups.
+nonisolated enum GoalProgress {
+    /// The shown total and goal's difference, and at least one shown unit while the total is below the goal, so a
+    /// total that rounds up to the goal never reads as nothing left. Nil at or above the goal.
+    static func remaining(_ value: Double, goal: Double, decimals: Int = 0) -> Double? {
+        guard value < goal else { return nil }
+        let unit = pow(10, -Double(decimals))
+        return max(shown(goal, decimals: decimals) - shown(value, decimals: decimals), unit)
+    }
+
+    /// Past the goal, by the shown amounts; 0 at or below it.
+    static func over(_ value: Double, goal: Double, decimals: Int = 0) -> Double {
+        max(shown(value, decimals: decimals) - shown(goal, decimals: decimals), 0)
+    }
+
+    /// Rounded as number formatting shows it: to the nearest, ties to even. Binary noise goes first, so 9.7 isn't
+    /// 9.699999999999999 and a tie stays a tie.
+    static func shown(_ value: Double, decimals: Int) -> Double {
+        let factor = pow(10, Double(decimals))
+        return ((value * factor * 1e6).rounded() / 1e6).rounded(.toNearestOrEven) / factor
+    }
+}

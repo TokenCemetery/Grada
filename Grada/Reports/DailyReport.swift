@@ -275,8 +275,9 @@ nonisolated enum CheckIn {
         guard !builder.goals.isLearning(.steps, on: day),
               let goal = plan?.stepsGoal ?? builder.goals.value(.steps, on: day),
               let steps = try await builder.source.daily(.steps, days: 1).last?.value,
-              let minutes = walkMinutes(left: goal - steps) else { return nil }
+              let left = GoalProgress.remaining(steps, goal: goal),
+              let minutes = walkMinutes(left: left) else { return nil }
         return ReportText.notification(.afternoon, name: name,
-                                       ReportText.checkInSteps(left: goal - steps, minutes: minutes, day: day, calendar: calendar))
+                                       ReportText.checkInSteps(left: left, minutes: minutes, day: day, calendar: calendar))
     }
 }

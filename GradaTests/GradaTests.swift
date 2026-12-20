@@ -859,6 +859,34 @@ struct IntensityMinutesTests {
         #expect(SnapshotBuilder.learningProgress("8,000", of: "10,000") == "8,000 of 10,000 · Learning")
     }
 
+    /// The card, the walking advice, the check-in and the follow-up give the same steps left for the same total and
+    /// goal: the shown goal less the shown total, on either side of a rounding tie (#292).
+    @Test(arguments: [(6_250.7, "1,749"), (6_250.4, "1,750"), (6_250.5, "1,750"), (6_251.5, "1,748"), (7_999.6, "1")])
+    func stepsLeftAgreeEverywhere(total: Double, left: String) {
+        #expect(SnapshotBuilder.goalComparison(total, goal: 8_000, decimals: 0) == "\(left) to go · goal 8,000")
+        #expect(Recommendations.steps(today: total, goal: 8_000).reason.hasPrefix("\(left) steps to today's goal"))
+        let remaining = GoalProgress.remaining(total, goal: 8_000)
+        #expect(remaining.map { $0.formatted(.number.precision(.fractionLength(0))) } == left)
+        // The follow-up picks its wording by day; the one with the steps left comes up within a week.
+        let missed = (0..<7).map { offset in
+            ReportText.steps(goal: 8_000, steps: total, .missed, .yesterday,
+                             day: Calendar.current.date(byAdding: .day, value: offset, to: .now)!, calendar: .current)
+        }
+        #expect(missed.contains { $0.hasPrefix("\(left) steps short") }, "\(missed)")
+    }
+
+    /// At or past the goal by the raw total it's reached, and the excess counts from the shown amounts.
+    @Test func stepsGoalReachedOnlyAtTheGoal() {
+        #expect(SnapshotBuilder.goalComparison(8_000, goal: 8_000, decimals: 0) == "Goal reached")
+        #expect(Recommendations.steps(today: 8_000.4, goal: 8_000).reason == "8,000 steps today, right on your goal.")
+        #expect(Recommendations.steps(today: 8_250.7, goal: 8_000).reason == "8,251 steps today, 251 over your goal of 8,000.")
+        #expect(Recommendations.steps(today: 7_999.6, goal: 8_000).text == "Walk about 1 more minute")
+        #expect(GoalProgress.remaining(9.96, goal: 10, decimals: 1) == 0.1, "Shows 10.0, still a tenth to go")
+        #expect(SnapshotBuilder.goalComparison(149.7, goal: 150, decimals: 0) == "1 to go · goal 150")
+        #expect(ReportText.tomorrow(workouts: 0, workoutsGoal: nil, intensityMinutes: 149.7, intensityGoal: 150)
+                == "Tomorrow: your week still needs 1 intensity minutes. A good night tonight sets them up.")
+    }
+
     /// A highest recorded heart rate barely above resting isn't used as max; Apple's exercise minutes are (#172).
     @Test func tooLowMaxHeartRateFallsBackToExerciseMinutes() async throws {
         let source = LowMaxSource()
