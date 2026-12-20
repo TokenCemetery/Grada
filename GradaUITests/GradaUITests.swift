@@ -144,6 +144,30 @@ final class GradaUITests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground)
     }
 
+    /// At accessibility text sizes Home's cards keep their whole title and comparison line (#266).
+    @MainActor
+    func testHomeCardsAtAccessibilityTextSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        completeOnboarding(app)
+
+        XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 10))
+        for screen in 0..<6 {
+            // Wait for this screen's cards to finish loading before auditing it.
+            _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+            attachScreenshot("Home accessibility size \(screen)")
+            try app.performAccessibilityAudit(for: .textClipped) { issue in
+                // Only the cards are under test; the system's tab bar and toolbar have their own large-text views.
+                guard let element = issue.element else { return false }
+                return element.elementType == .tabBar || app.tabBars.firstMatch.frame.contains(element.frame)
+                    || app.navigationBars.firstMatch.frame.contains(element.frame)
+            }
+            app.swipeUp()
+        }
+    }
+
     /// Activity rates days and Workouts draws each day's sports, with a day sheet of that day's workouts (#192, #195).
     @MainActor
     func testCalendarTypes() throws {

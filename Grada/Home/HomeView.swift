@@ -175,11 +175,15 @@ private struct TabTitle: ToolbarContent {
 }
 
 /// Cards packed by `HomeLayout` into rows of equal columns: 3 where there's room, as on iPad
-/// or a landscape iPhone, otherwise 2.
+/// or a landscape iPhone, otherwise 2. At accessibility text sizes every card takes the full width,
+/// so titles and comparison lines stay whole (#266).
 struct HomeGrid<Item: HomeLayoutItem & Identifiable, Card: View>: View {
     let items: [Item]
     @ViewBuilder let card: (Item) -> Card
-    @State private var columns = 2
+    @State private var fittingColumns = 2
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    private var columns: Int { dynamicTypeSize.isAccessibilitySize ? 1 : fittingColumns }
 
     var body: some View {
         VStack(spacing: ColumnsLayout.spacing) {
@@ -209,7 +213,7 @@ struct HomeGrid<Item: HomeLayoutItem & Identifiable, Card: View>: View {
             }
         }
         // 540pt keeps 3 columns at least about as wide as a square card is tall.
-        .onGeometryChange(for: Int.self) { $0.size.width >= 540 ? 3 : 2 } action: { columns = $0 }
+        .onGeometryChange(for: Int.self) { $0.size.width >= 540 ? 3 : 2 } action: { fittingColumns = $0 }
     }
 }
 

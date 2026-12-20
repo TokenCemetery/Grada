@@ -7,8 +7,12 @@ struct CardView: View {
     /// The day the card shows, for the screens its vital tiles open; nil for today.
     var day: Date?
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     static let squareHeight: CGFloat = 176
+
+    /// Lines the comparison may wrap to: it explains the number, so it never ends in "…" (#266).
+    private var comparisonLines: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 2 }
 
     private var color: Color { kind.category.color }
 
@@ -21,7 +25,7 @@ struct CardView: View {
                         Text(kind.title).font(.subheadline.weight(.semibold))
                         Text(snapshot.period).font(.caption).foregroundStyle(.secondary)
                         if let comparison = snapshot.comparison {
-                            comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(2)
+                            comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(comparisonLines)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -61,7 +65,9 @@ struct CardView: View {
     private var header: some View {
         HStack {
             // 70% lets the longest translated titles fit a square card on a 393pt-wide iPhone (#267).
-            Text(kind.title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            // At accessibility sizes a title wraps rather than ending in "…" (#266).
+            Text(kind.title).font(.subheadline.weight(.semibold))
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1).minimumScaleFactor(0.7)
             Spacer(minLength: 4)
             Image(systemName: kind.symbol).foregroundStyle(color)
         }
@@ -112,7 +118,7 @@ struct CardView: View {
         VStack(alignment: .leading, spacing: 2) {
             valueText(snapshot)
             if let comparison = snapshot.comparison {
-                comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(snapshot.isGoalLearning ? 2 : 1)
+                comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(comparisonLines)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -260,6 +266,10 @@ private struct VitalChip: View {
             .foregroundStyle(vital.rating?.foreground(colorBlind: colorBlind) ?? .secondary)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
+            // Five abbreviations share one row; past this size they'd be cut, so a long press shows
+            // the name enlarged instead (#266).
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+            .accessibilityShowsLargeContentViewer()
             .frame(maxWidth: .infinity)
             .padding(.vertical, 10)
             .background(vital.rating?.fill(colorBlind: colorBlind) ?? Color(.tertiarySystemGroupedBackground),
