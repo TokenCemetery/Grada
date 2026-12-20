@@ -2640,3 +2640,41 @@ struct HealthStatusCountTests {
         #expect(empty.value == nil, "No vitals at all is No data, not 0 of 0")
     }
 }
+
+/// Nothing stored but, optionally, sample data's workouts.
+private struct WorkoutsOnlySource: HealthDataSource {
+    let base = SampleDataSource()
+    var hasWorkouts = true
+    func workouts(days: Int) async throws -> [WorkoutSummary] { hasWorkouts ? try await base.workouts(days: days) : [] }
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { [] }
+    func standHours(days: Int) async throws -> [DayValue] { [] }
+    func overnight(days: Int) async throws -> [OvernightVitals] { [] }
+    func sleepNights(days: Int) async throws -> [SleepNight] { [] }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { [] }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
+    func age() async throws -> Int? { nil }
+    func biologicalSex() async throws -> BiologicalSex? { nil }
+    func highestHeartRate(days: Int) async throws -> Double? { nil }
+}
+
+/// Home points to Health access and imports only while nothing has been imported (#280).
+@MainActor
+struct EmptyHomeTests {
+    @Test func noDataUntilAnyDayIsStored() async throws {
+        let empty = HomeModel(source: WorkoutsOnlySource(hasWorkouts: false))
+        #expect(!empty.hasNoData, "Unknown until a reload has checked")
+        await empty.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(empty.hasNoData)
+
+        let populated = HomeModel(source: SampleDataSource())
+        await populated.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(!populated.hasNoData)
+    }
+
+    /// Workouts are stored apart from days; a history of only workouts isn't empty.
+    @Test func workoutsAloneAreData() async throws {
+        let model = HomeModel(source: WorkoutsOnlySource())
+        await model.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(!model.hasNoData)
+    }
+}

@@ -5426,6 +5426,58 @@
         }
       }
     },
+    "Check Health Access" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health-Zugriff prüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprobar acceso a Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier l’accès à Santé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Health एक्सेस जाँचें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Controlla accesso a Salute"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar acesso ao Saúde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Проверить доступ к Здоровью"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查健康访问权限"
+          }
+        }
+      }
+    },
     "Compares last night's HRV, resting heart rate, breathing rate, blood oxygen and wrist temperature with your own normal range from the last 30 days. Several vitals out of range together often come before illness or follow heavy training, alcohol or poor sleep. The range reaches two standard deviations either side of your average. Recovery flags smaller drops in HRV and rises in resting heart rate, so a vital in range here can still lower Recovery." : {
       "localizations" : {
         "de" : {
@@ -5474,6 +5526,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将昨晚的 HRV、静息心率、呼吸频率、血氧和手腕温度与你过去 30 天自己的正常范围进行比较。多项生命体征同时超出范围，往往出现在生病之前，或在高强度训练、饮酒、睡眠不足之后。该范围为你平均值上下各两个标准差。恢复会标记更小的 HRV 下降和静息心率上升，因此这里处于范围内的指标仍可能拉低恢复。"
+          }
+        }
+      }
+    },
+    "Grada hasn't found any health data. If your watch or apps record it, check what Grada can read from Apple Health, or import it from another source." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada hat keine Gesundheitsdaten gefunden. Wenn deine Uhr oder Apps sie aufzeichnen, prüfe, was Grada aus Apple Health lesen darf, oder importiere sie aus einer anderen Quelle."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada no ha encontrado datos de salud. Si tu reloj o tus apps los registran, comprueba qué puede leer Grada de Apple Health o impórtalos desde otra fuente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada n’a trouvé aucune donnée de santé. Si votre montre ou vos apps en enregistrent, vérifiez ce que Grada peut lire dans Apple Health, ou importez-les depuis une autre source."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada को कोई स्वास्थ्य डेटा नहीं मिला। अगर आपकी घड़ी या ऐप्स इसे रिकॉर्ड करते हैं, तो देखें कि Grada Apple Health से क्या पढ़ सकता है, या इसे किसी दूसरे स्रोत से इम्पोर्ट करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada non ha trovato dati sulla salute. Se il tuo orologio o le tue app li registrano, controlla cosa può leggere Grada da Apple Health, oppure importali da un’altra fonte."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada não encontrou dados de saúde. Se seu relógio ou apps os registram, verifique o que o Grada pode ler do Apple Health ou importe-os de outra fonte."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada не нашла данных о здоровье. Если ваши часы или приложения их записывают, проверьте, что Grada может читать из Apple Health, или импортируйте их из другого источника."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 未找到任何健康数据。如果你的手表或 App 有记录，请检查 Grada 能从 Apple Health 读取哪些数据，或从其他来源导入。"
           }
         }
       }
@@ -5578,6 +5682,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HRV 低于基线"
+          }
+        }
+      }
+    },
+    "Import Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daten importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer des données"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेटा इम्पोर्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa dati"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Импортировать данные"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入数据"
+          }
+        }
+      }
+    },
+    "No readings yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Messwerte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aún no hay mediciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune mesure pour l’instant"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अभी कोई रीडिंग नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna misurazione per ora"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ainda sem medições"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пока нет измерений"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无读数"
           }
         }
       }

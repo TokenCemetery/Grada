@@ -6,6 +6,9 @@ import os
 @Observable
 final class HomeModel {
     private(set) var snapshots: [CardID: CardSnapshot] = [:]
+    /// No day with any reading and no workout in the last year, as of the last reload; false until one has
+    /// checked (#280).
+    private(set) var hasNoData = false
     /// Nil in sample-data mode, where there is nothing to import.
     let importer: HealthImporter?
 
@@ -70,5 +73,19 @@ final class HomeModel {
                 }
             }
         }
+        do {
+            let empty = try await Self.isEmpty(source)
+            // An older reload finishing late mustn't overwrite a newer answer.
+            if reload == reloads { hasNoData = empty }
+        } catch {
+            logger.error("Checking for any data failed: \(error.localizedDescription)")
+        }
+    }
+
+    /// Off the main thread, like the cards' reads. Workouts are stored apart from days, so a workouts-only history
+    /// has no earliest day (#280).
+    @concurrent nonisolated private static func isEmpty(_ source: HealthDataSource) async throws -> Bool {
+        guard try await source.earliestDay() == nil else { return false }
+        return try await source.workouts(days: 365).isEmpty
     }
 }

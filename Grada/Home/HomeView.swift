@@ -34,6 +34,7 @@ struct HomeView: View {
                             ImportActivityView(title: "Updating your cards…")
                         }
                     }
+                    if showsEmptyGuide { EmptyHomeGuide() }
                     card(healthStatus)
                     HomeGrid(items: cardIDs) { card($0) }
                 }
@@ -90,6 +91,14 @@ struct HomeView: View {
         .onChange(of: "\(enteredBirthDate) \(enteredSex)") {
             Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
         }
+    }
+
+    /// Nothing imported yet and nothing importing: an empty read can't tell denied access from missing records, so
+    /// Home points to both instead of waiting for data that may never come (#280). `hasNoData` is only set once a
+    /// reload has finished, and cards whose reads fail with access denied never load, so it doesn't wait for them.
+    private var showsEmptyGuide: Bool {
+        model.hasNoData && refreshes == 0 && model.importer?.historyProgress == nil
+            && model.importer?.importing.isEmpty ?? true
     }
 
     private func card(_ card: CardID) -> some View {
@@ -250,6 +259,38 @@ private struct ColumnsLayout: Layout {
             subview.place(at: CGPoint(x: x, y: bounds.minY), anchor: .topLeading,
                           proposal: ProposedViewSize(width: width, height: bounds.height))
             x += width + Self.spacing
+        }
+    }
+}
+
+/// Shown on a Home without any readings: where to check what Grada can read, and where to import from (#280).
+private struct EmptyHomeGuide: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("No readings yet")
+                .font(.subheadline.weight(.semibold))
+            Text("Grada hasn't found any health data. If your watch or apps record it, check what Grada can read from Apple Health, or import it from another source.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            // Side by side where they fit; stacked at large text sizes or in longer languages.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { actions }
+                VStack(alignment: .leading, spacing: 8) { actions }
+            }
+            .buttonStyle(.bordered)
+            .font(.subheadline)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    }
+
+    @ViewBuilder private var actions: some View {
+        NavigationLink { DataSourceView() } label: {
+            Label("Check Health Access", systemImage: "heart.text.square")
+        }
+        NavigationLink { ImportView() } label: {
+            Label("Import Data", systemImage: "square.and.arrow.down")
         }
     }
 }

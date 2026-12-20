@@ -133,7 +133,17 @@ final class GradaUITests: XCTestCase {
         }
 
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        // Once loading ends with nothing to show, Home points to Health access and imports (#280).
+        let checkAccess = app.buttons["Check Health Access"]
+        XCTAssertTrue(checkAccess.waitForExistence(timeout: 30))
         attachScreenshot("Home empty")
+        checkAccess.tap()
+        XCTAssertTrue(app.navigationBars["Data Source"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["Import Data"].tap()
+        XCTAssertTrue(app.navigationBars["Import"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(checkAccess.waitForExistence(timeout: 5))
         for tab in ["Calendar", "Journal", "Settings"] {
             let button = app.tabBars.buttons[tab]
             button.tap()

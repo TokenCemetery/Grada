@@ -159,7 +159,7 @@ private struct LanguageSection: View {
 }
 
 /// Each kind of data Grada reads, and the apps and devices it came from, like Health's Data Sources & Access.
-private struct DataSourceView: View {
+struct DataSourceView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.healthSource) private var source
     @Environment(HomeModel.self) private var model
@@ -266,7 +266,7 @@ private struct SourcePriorityView: View {
 }
 
 /// Apple Health's history imported again, plus ways to bring in data that doesn't reach Apple Health.
-private struct ImportView: View {
+struct ImportView: View {
     var body: some View {
         Form {
             NavigationLink { AppleHealthImportView() } label: { SettingsRow("Apple Health", icon: "heart.fill", color: .pink) }
