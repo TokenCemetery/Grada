@@ -195,7 +195,8 @@ final class GradaUITests: XCTestCase {
     /// Denies the Apple Health sheet, if it shows: only on a simulator that hasn't answered it yet.
     @MainActor
     private func denyHealthAccess(_ app: XCUIApplication) {
-        let dontAllow = app.buttons["Don’t Allow"]
+        // By identifier: the sheet follows the simulator's language, not the app's -AppleLanguages.
+        let dontAllow = app.buttons["UIA.Health.AuthSheet.CancelButton"]
         guard dontAllow.waitForExistence(timeout: 10) else { return }
         attachScreenshot("Health access")
         // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
@@ -203,10 +204,18 @@ final class GradaUITests: XCTestCase {
             dontAllow.tap()
             _ = dontAllow.waitForNonExistence(timeout: 3)
         }
-        // Health confirms that categories can be turned on later.
-        // Health's own view, so it isn't always reported as an alert, and it can take a while to appear.
+        // Health confirms that categories can be turned on later, usually in an alert whose one button has no
+        // identifier and follows the simulator's language ("OK", "ОК"). Being Health's own view, it isn't always
+        // reported as an alert, and it can take a while to appear.
+        let alertButton = app.alerts.firstMatch.buttons.firstMatch
         let ok = app.buttons["OK"]
-        if ok.waitForExistence(timeout: 10) { ok.tap() }
+        let either = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in alertButton.exists || ok.exists }, object: nil)
+        guard XCTWaiter.wait(for: [either], timeout: 10) == .completed else {
+            // Left on screen, it stops setup further on; the screenshot shows why.
+            attachScreenshot("Health confirmation not found")
+            return
+        }
+        if alertButton.exists { alertButton.tap() } else if ok.exists { ok.tap() }
     }
 
     /// At accessibility text sizes Home's cards keep their whole title and comparison line (#266).
@@ -262,7 +271,13 @@ final class GradaUITests: XCTestCase {
             } catch {
                 XCTFail("Audit failed: \(error)")
             }
-            app.buttons[step].tap()
+            // The chevrons are small and a tap during a reload can be lost, so tap until the day changes (#291).
+            let today = app.buttons["Today"]
+            for _ in 0..<3 {
+                app.buttons[step].tap()
+                if step == "Previous day" ? today.waitForNonExistence(timeout: 3) : today.waitForExistence(timeout: 3) { break }
+            }
+            XCTAssertEqual(today.exists, step == "Next day", "\(step) didn't change the day")
         }
     }
 
