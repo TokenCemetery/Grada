@@ -226,6 +226,40 @@ final class GradaUITests: XCTestCase {
             .waitForExistence(timeout: 10))
     }
 
+    /// "Log Tags" beside the day picker reaches the tags without scrolling past the reports, today and on a past day,
+    /// and leaves the shown day as it was (#283).
+    @MainActor
+    func testJournalLogTagsShortcut() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launch()
+        completeOnboarding(app)
+
+        app.tabBars.buttons["Journal"].tap()
+        // The tags are far below the loaded reports, out of the lazy list.
+        let report = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sleep Score,")).firstMatch
+        XCTAssertTrue(report.waitForExistence(timeout: 15))
+        let alcohol = app.buttons["Alcohol"]
+        XCTAssertFalse(alcohol.exists && alcohol.isHittable)
+
+        for day in ["today", "past day"] {
+            if day == "past day" {
+                for _ in 0..<5 where !app.buttons["Previous day"].isHittable { app.swipeDown() }
+                app.buttons["Previous day"].tap()
+                XCTAssertFalse(app.buttons["Today"].exists)
+            }
+            let shortcut = app.buttons["Log Tags"]
+            XCTAssertTrue(shortcut.waitForExistence(timeout: 5))
+            shortcut.tap()
+            XCTAssertTrue(alcohol.waitForExistence(timeout: 5), "Tags reached for \(day)")
+            XCTAssertTrue(alcohol.isHittable, "Tags on screen for \(day)")
+            attachScreenshot("Journal tags \(day)")
+        }
+        // Still the past day: the shortcut only scrolls.
+        for _ in 0..<5 where !app.buttons["Previous day"].isHittable { app.swipeDown() }
+        XCTAssertFalse(app.buttons["Today"].exists)
+    }
+
     /// Light/Dark shows only once Match System is off (#180).
     @MainActor
     func testAppearanceSettings() throws {

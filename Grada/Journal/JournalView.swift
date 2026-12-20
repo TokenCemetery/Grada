@@ -43,92 +43,106 @@ struct JournalView: View {
         return result
     }
 
+    /// The first tag row, which "Log Tags" scrolls to.
+    private static let firstTag = JournalTag.Group.allCases.first!.tags.first!.id
+
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    DayPicker(day: $day, today: today, isSaved: !entries.isEmpty, saves: saves)
-                    if cycleDay.day == day, let number = cycleDay.number {
-                        Label("Cycle day \(number)", systemImage: "drop")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                Section {
-                    VStack(spacing: 24) {
-                        let advice = ReportAdvice.rows(morning: morning, evening: evening)
-                        if !advice.isEmpty {
-                            RecommendationsView(rows: advice)
-                                .opacity(morningDay == day && eveningDay == day ? 1 : 0.4)
-                        }
-                        ReportColumns(morning: morning, evening: evening, morningIsStale: morning != nil && morningDay != day,
-                                      eveningIsStale: evening != nil && eveningDay != day, day: day) { openedRoute = $0 }
-                    }
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-                } footer: {
-                    // The tags' title and explanation sit just above them, the title like the reports' headers.
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Tags", comment: "Journal header above the tags logged for the day, e.g. Alcohol or Illness.")
-                            .font(.headline)
-                            // Not .secondary: in a footer, already secondary, that's a shade lighter than the reports'.
-                            .foregroundStyle(Color(.secondaryLabel))
-                            .textCase(nil)
-                            .accessibilityAddTraits(.isHeader)
-                        Text("Log what happened during the day: Grada links it to the night after, so evening drinks go on the day you had them.\n\nA dashed circle is a tag Grada suggests from your health data: tap it to keep it.\n\nTags are saved as you tap them.")
-                    }
-                    .padding(.top, 16)
-                }
-                let captions = effectCaptions
-                let suggested = shownSuggestions
-                ForEach(JournalTag.Group.allCases, id: \.self) { group in
+            ScrollViewReader { proxy in
+                List {
                     Section {
-                        ForEach(group.tags) { row($0, caption: captions[$0], suggestion: suggested[$0]) }
-                    } header: {
-                        Text(group.title)
+                        DayPicker(day: $day, today: today, isSaved: !entries.isEmpty, saves: saves)
+                        if cycleDay.day == day, let number = cycleDay.number {
+                            Label("Cycle day \(number)", systemImage: "drop")
+                                .foregroundStyle(.secondary)
+                        }
+                        // The tags sit below both reports, several screens down on a phone; this says Journal takes
+                        // input and goes straight there, for the shown day (#283).
+                        Button {
+                            // A quarter down, so the Tags heading and the group's title stay in view above it.
+                            withAnimation { proxy.scrollTo(Self.firstTag, anchor: UnitPoint(x: 0.5, y: 0.25)) }
+                        } label: {
+                            Label("Log Tags", systemImage: "tag")
+                        }
+                        .accessibilityHint(Text("Scrolls to the tags for the shown day"))
+                    }
+                    Section {
+                        VStack(spacing: 24) {
+                            let advice = ReportAdvice.rows(morning: morning, evening: evening)
+                            if !advice.isEmpty {
+                                RecommendationsView(rows: advice)
+                                    .opacity(morningDay == day && eveningDay == day ? 1 : 0.4)
+                            }
+                            ReportColumns(morning: morning, evening: evening, morningIsStale: morning != nil && morningDay != day,
+                                          eveningIsStale: evening != nil && eveningDay != day, day: day) { openedRoute = $0 }
+                        }
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     } footer: {
-                        // Explains the captions on Alcohol and Caffeine, which are Lifestyle tags.
-                        if group == .lifestyle {
-                            Text("Under Alcohol and Caffeine, the night after days you logged them is compared with nights after days you logged other tags in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
+                        // The tags' title and explanation sit just above them, the title like the reports' headers.
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Tags", comment: "Journal header above the tags logged for the day, e.g. Alcohol or Illness.")
+                                .font(.headline)
+                                // Not .secondary: in a footer, already secondary, that's a shade lighter than the reports'.
+                                .foregroundStyle(Color(.secondaryLabel))
+                                .textCase(nil)
+                                .accessibilityAddTraits(.isHeader)
+                            Text("Log what happened during the day: Grada links it to the night after, so evening drinks go on the day you had them.\n\nA dashed circle is a tag Grada suggests from your health data: tap it to keep it.\n\nTags are saved as you tap them.")
+                        }
+                        .padding(.top, 16)
+                    }
+                    let captions = effectCaptions
+                    let suggested = shownSuggestions
+                    ForEach(JournalTag.Group.allCases, id: \.self) { group in
+                        Section {
+                            ForEach(group.tags) { row($0, caption: captions[$0], suggestion: suggested[$0]) }
+                        } header: {
+                            Text(group.title)
+                        } footer: {
+                            // Explains the captions on Alcohol and Caffeine, which are Lifestyle tags.
+                            if group == .lifestyle {
+                                Text("Under Alcohol and Caffeine, the night after days you logged them is compared with nights after days you logged other tags in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
+                            }
                         }
                     }
                 }
-            }
-            .tabTitle("Journal")
-            // A grouped list starts with a tall gap the other tabs don't have.
-            .contentMargins(.top, 8, for: .scrollContent)
-            .toolbar {
-                NavigationLink { MonthSummaryView(day: day) } label: {
-                    Label("Month Summary", systemImage: "calendar.badge.clock")
+                .tabTitle("Journal")
+                // A grouped list starts with a tall gap the other tabs don't have.
+                .contentMargins(.top, 8, for: .scrollContent)
+                .toolbar {
+                    NavigationLink { MonthSummaryView(day: day) } label: {
+                        Label("Month Summary", systemImage: "calendar.badge.clock")
+                    }
                 }
-            }
-            .sensoryFeedback(.selection, trigger: saves)
-            .navigationDestination(for: MetricRoute.self) { MetricDetailView(route: $0) }
-            .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
-            .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
-            // Reloads for another day and whenever new Health data is saved.
-            .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges))) {
-                await loadReports()
-            }
-            .task(id: homeModel.importer?.revision ?? 0) {
-                nights = try? await TagEffect.nights(source: healthSource)
-            }
-            .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0)) {
-                let number = await Cycle.day(on: day, source: healthSource, calendar: calendar)
-                guard !Task.isCancelled else { return }
-                cycleDay = (day, number)
-            }
-            .task(id: SuggestionKey(day: day, revision: homeModel.importer?.revision ?? 0, alcoholDayBefore: alcoholDayBefore)) {
-                let items = (try? await JournalSuggestion.load(day: day, alcoholDayBefore: alcoholDayBefore,
-                                                               source: healthSource, calendar: calendar)) ?? []
-                guard !Task.isCancelled else { return }
-                suggestions = (day, items)
-            }
-            // A tapped report notification opens today's.
-            .onChange(of: NotificationRouter.shared.journalRequests) { day = today }
-            // Posted at midnight, or on wake if the phone slept through it. Left on the day that was today, the view
-            // would log the new day's tags on yesterday (#160).
-            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-                if day == calendar.dayStart(byAdding: -1, to: today) { day = today }
+                .sensoryFeedback(.selection, trigger: saves)
+                .navigationDestination(for: MetricRoute.self) { MetricDetailView(route: $0) }
+                .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
+                .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
+                // Reloads for another day and whenever new Health data is saved.
+                .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges))) {
+                    await loadReports()
+                }
+                .task(id: homeModel.importer?.revision ?? 0) {
+                    nights = try? await TagEffect.nights(source: healthSource)
+                }
+                .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0)) {
+                    let number = await Cycle.day(on: day, source: healthSource, calendar: calendar)
+                    guard !Task.isCancelled else { return }
+                    cycleDay = (day, number)
+                }
+                .task(id: SuggestionKey(day: day, revision: homeModel.importer?.revision ?? 0, alcoholDayBefore: alcoholDayBefore)) {
+                    let items = (try? await JournalSuggestion.load(day: day, alcoholDayBefore: alcoholDayBefore,
+                                                                   source: healthSource, calendar: calendar)) ?? []
+                    guard !Task.isCancelled else { return }
+                    suggestions = (day, items)
+                }
+                // A tapped report notification opens today's.
+                .onChange(of: NotificationRouter.shared.journalRequests) { day = today }
+                // Posted at midnight, or on wake if the phone slept through it. Left on the day that was today, the view
+                // would log the new day's tags on yesterday (#160).
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
+                    if day == calendar.dayStart(byAdding: -1, to: today) { day = today }
+                }
             }
         }
     }
