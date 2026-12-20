@@ -38,10 +38,10 @@ Grada reads Apple Health and never writes to it. Garmin, Suunto and other device
 | Source | Where | What it reads |
 |---|---|---|
 | **Apple Health** | **Settings > Import > Apple Health** | Grada imports the whole history on first launch, then only new data. **Import All History Again** re-reads every year, for example after allowing more data types in Health or after a new device syncs its history. Days already imported are updated as the import reaches them. |
-| **FIT files** | **Settings > Import > FIT Files** | Files or folders (for example an unzipped Garmin export): workouts, sleep stages, overnight HRV and resting heart rate, read offline on the device. Files fill only days Apple Health lacks, re-importing changes nothing, and unreadable files are named. |
+| **FIT files** | **Settings > Import > FIT Files** | Files or folders (for example an unzipped Garmin export): workouts, sleep stages, overnight HRV and resting heart rate, read offline on the device. By default, files fill only days Apple Health and Garmin Connect lack, re-importing changes nothing, and unreadable files are named. |
 | **Garmin Connect** | **Settings > Import > Garmin Connect** | Daily summaries, sleep, overnight HRV and workouts, using your own Personal API key, at most every 15 minutes. The key stays in the Keychain and goes only to Garmin. |
 
-**Settings > Data Source** lists each data type with its source apps and devices and the last day each sent data; detail screens name them under "Data from". When several apps record the same readings, Grada picks the one with the most days last month (for sleep, one app per night).
+**Settings > Data Source** lists each data type with its source apps and devices and the last day each sent data; detail screens name them under "Data from". When Apple Health, Garmin Connect and FIT files have the same day, Grada uses them in the order set in **Settings > Data Source > Priority**, separately for sleep, heart rate, HRV and overnight vitals, activity, workouts and body; lower sources fill the days the first one lacks. Inside Apple Health, when several apps record the same readings, Grada picks the one with the most days last month (for sleep, one app per night).
 
 ## Privacy
 

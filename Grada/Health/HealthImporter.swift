@@ -502,6 +502,35 @@ final class HealthImporter {
         if let index = importing.firstIndex(of: name) { importing.remove(at: index) }
     }
 
+    /// A source the user can order in Settings › Data Source › Priority.
+    struct Connection: Identifiable {
+        let id: String
+        let name: String
+    }
+
+    /// Live sources, in their default order, that have stored data (#277). Being connected isn't enough: Apple Health
+    /// is available on every iPhone, even when the user never allowed Grada to read it, and a source with nothing
+    /// stored has nothing to rank.
+    func connectionsInUse() -> [Connection] {
+        let context = ModelContext(container)
+        return liveSources.filter { source in
+            let id = source.id
+            var days = FetchDescriptor<DaySummary>(predicate: #Predicate { $0.source == id })
+            days.fetchLimit = 1
+            var workouts = FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.source == id })
+            workouts.fetchLimit = 1
+            return ((try? context.fetchCount(days)) ?? 0) + ((try? context.fetchCount(workouts)) ?? 0) > 0
+        }.map { source in
+            Connection(id: source.id, name: (source as? any HealthSource)?.name ?? String(localized: "FIT Files"))
+        }
+    }
+
+    /// The user reordered sources: stored rows merge differently, so every screen, report and widget reloads.
+    func priorityChanged() {
+        dataChanged()
+        Task { await publishUpdates?() }
+    }
+
     /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
     private func dataChanged() {
         readCache.clear()

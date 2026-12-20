@@ -200,16 +200,17 @@ nonisolated struct StoredDay {
 }
 
 /// Card data read from the imported store, so cards load instantly and work offline. Each source's
-/// rows are merged in the order of `sources`: per day and metric, the first source with a value wins.
+/// rows are merged in the order the user set for the data's `SourceGroup`, which is `sources`' order until they
+/// change it (#277): per day and metric, the first source with a value wins.
 /// Intraday data (5-minute heart rate, sleep timing) isn't stored here; it's read live from the sources.
 /// Reads and merges on whatever executor calls it, never the main actor's by itself: each read opens its own
 /// `ModelContext` on `container`, because a context and its models belong to one actor.
 nonisolated struct StoredHealthData: HealthDataSource {
     let container: ModelContainer
-    /// In order of preference. Stored data from sources not listed here comes after them.
+    /// The default order of preference. Stored data from sources not listed here comes after them.
     var sources: [any LiveHealthSource] = []
     var calendar: Calendar = .autoupdatingCurrent
-    /// Where `EnteredProfile` is kept.
+    /// Where `EnteredProfile` and `SourcePriority` are kept.
     var defaults: UserDefaults = .standard
     /// Rows from `loadedSince` on, set by `withDaysLoaded(_:)`; nil to fetch on each read. Fetching costs
     /// about the same per row whatever is read, so a calendar of years of days fetched once per metric was slow.
@@ -228,7 +229,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         var missing = calendar.dayStarts(in: interval)
         var values: [TimedValue] = []
-        for source in sources {
+        for source in ordered(.heartRate) {
             guard let first = missing.first, let last = missing.last else { break }
             let span = DateInterval(start: max(first, interval.start),
                                     end: min(calendar.dayStart(byAdding: 1, to: last), interval.end))
@@ -285,7 +286,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         var periods: [SleepPeriod] = []
         var taken: [DateInterval] = []
-        for source in sources {
+        for source in ordered(.sleep) {
             let sleeps = SleepNight.separateSleeps(try await source.sleepPeriods(in: interval), start: \.start, end: \.end)
                 .filter { sleep in !taken.contains { $0.start < sleep.span.end && sleep.span.start < $0.end } }
             periods += sleeps.flatMap(\.items)
@@ -324,7 +325,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
     }
 
     func highestHeartRate(days: Int) async throws -> Double? {
-        for source in sources {
+        for source in ordered(.heartRate) {
             if let highest = try await source.highestHeartRate(days: days) { return highest }
         }
         return nil
@@ -332,7 +333,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     func highestHeartRate(days: Int, before end: Date) async throws -> Double? {
         let interval = DateInterval(start: calendar.date(byAdding: .day, value: -days, to: end)!, end: end)
-        for source in sources {
+        for source in ordered(.heartRate) {
             if let highest = try await source.highestHeartRate(in: interval) { return highest }
         }
         return nil
@@ -341,25 +342,28 @@ nonisolated struct StoredHealthData: HealthDataSource {
     func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
         // Blood pressure only from a source with both numbers that day, so a pair isn't mixed between sources (#135).
         if let partner = metric.bloodPressurePartner {
-            return try merged(days: days) { $0.metrics[partner] == nil ? nil : $0.metrics[metric] }
+            return try merged(days: days, .body) { $0.metrics[partner] == nil ? nil : $0.metrics[metric] }
         }
-        return try merged(days: days) { $0.value(for: metric) }
+        return try merged(days: days, SourceGroup(metric)) { $0.value(for: metric) }
     }
 
     func standHours(days: Int) async throws -> [DayValue] {
-        try merged(days: days) { $0.standHours }
+        try merged(days: days, .activity) { $0.standHours }
     }
 
-    /// HRV and heart rate each come from the first source that has them, as daily values do: Garmin writes
-    /// sleep and heart rate to Apple Health, but its HRV only comes from its files. Bed and wake time come
-    /// together from one source, so a night's timing isn't mixed between devices. Heart rate is `nightHeartRate`.
+    /// HRV and heart rate each come from the first source that has them, as daily values do: Garmin writes sleep and
+    /// heart rate to Apple Health, but its HRV only comes from its files. Both follow the overnight vitals order, so
+    /// when two sources have both they come from one device, as Recovery compares them and Data Source names one
+    /// origin for them. Bed and wake time come together from one source in the sleep order, so a night's timing isn't
+    /// mixed between devices. Heart rate is `nightHeartRate`.
     func overnight(days: Int) async throws -> [OvernightVitals] {
         let rows = try rows(days: days)
+        let (sleep, vitals) = (rank(.sleep), rank(.overnightVitals))
         return lastDays(days).map { day in
-            let timing = first(in: rows, on: day) { $0.bedtime != nil || $0.wakeTime != nil }
+            let timing = first(in: rows, on: day, by: sleep) { $0.bedtime != nil || $0.wakeTime != nil }
             return OvernightVitals(wakeDay: day,
-                                   hrv: first(in: rows, on: day) { $0.overnightHRV != nil }?.overnightHRV,
-                                   heartRate: first(in: rows, on: day) { $0.nightHeartRate != nil }?.nightHeartRate,
+                                   hrv: first(in: rows, on: day, by: vitals) { $0.overnightHRV != nil }?.overnightHRV,
+                                   heartRate: first(in: rows, on: day, by: vitals) { $0.nightHeartRate != nil }?.nightHeartRate,
                                    bedtime: timing?.bedtime, wakeTime: timing?.wakeTime)
         }
     }
@@ -367,7 +371,8 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// Each night comes whole from one source; stages from different devices aren't mixed.
     func sleepNights(days: Int) async throws -> [SleepNight] {
         let rows = try rows(days: days)
-        return lastDays(days).compactMap { day in first(in: rows, on: day) { $0.sleepNight != nil }?.sleepNight }
+        let rank = rank(.sleep)
+        return lastDays(days).compactMap { day in first(in: rows, on: day, by: rank) { $0.sleepNight != nil }?.sleepNight }
     }
 
     func workouts(days: Int) async throws -> [WorkoutSummary] {
@@ -390,8 +395,8 @@ nonisolated struct StoredHealthData: HealthDataSource {
         // By day key, not instant: the same day stored in another time zone starts at a different instant (#118).
         let sameDay = try context.fetch(FetchDescriptor<DaySummary>(predicate: #Predicate { $0.dayKey == key }))
             .filter { $0.value(for: metric) != nil }
-        let rank = rank(Set(sameDay.map(\.source)))
-        return sameDay.min { rank[$0.source]! < rank[$1.source]! }?.value(for: metric)
+        let rank = rank(SourceGroup(metric))
+        return sameDay.min { rank($0.source) < rank($1.source) }?.value(for: metric)
     }
 
     /// Read live from each workout's own source, like the rest of a workout's detail.
@@ -415,12 +420,15 @@ nonisolated struct StoredHealthData: HealthDataSource {
         return efforts
     }
 
-    /// Per kind, the first source in order with origins wins each day, as it does for the values.
+    /// Per kind, the first source in its group's order with origins wins each day, as it does for the values.
     func origins() async throws -> [DataKind: [DataOrigin]] {
         var lastDay: [DataKind: [String: Date]] = [:]
+        let ranks = Dictionary(uniqueKeysWithValues: SourceGroup.allCases.map { ($0, rank($0)) })
         for dayRows in try rows(since: .distantPast).values {
             for kind in DataKind.allCases {
-                guard let row = dayRows.first(where: { !($0.origins[kind.rawValue] ?? []).isEmpty }) else { continue }
+                let rank = ranks[SourceGroup(kind)]!
+                guard let row = dayRows.filter({ !($0.origins[kind.rawValue] ?? []).isEmpty })
+                    .min(by: { rank($0.source) < rank($1.source) }) else { continue }
                 for name in row.origins[kind.rawValue]! {
                     lastDay[kind, default: [:]][name] = max(lastDay[kind]?[name] ?? .distantPast, row.day)
                 }
@@ -443,16 +451,16 @@ nonisolated struct StoredHealthData: HealthDataSource {
         )
         var seen = Set<[String]>()
         let workouts = try ModelContext(container).fetch(descriptor).filter { seen.insert([$0.source, $0.healthID]).inserted }.map(\.summary)
-        let rank = rank(Set(workouts.map(\.source)))
+        let rank = rank(.workouts)
         return SourceMerge.uniqueWorkouts(workouts) { lhs, rhs in
-            rank[lhs.source]! != rank[rhs.source]! ? rank[lhs.source]! < rank[rhs.source]! : SourceMerge.mostDetail(lhs, rhs)
+            rank(lhs.source) != rank(rhs.source) ? rank(lhs.source) < rank(rhs.source) : SourceMerge.mostDetail(lhs, rhs)
         }
     }
 
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] {
         let start = calendar.startOfDay(for: day)
         let interval = DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start))
-        for source in sources {
+        for source in ordered(SourceGroup(metric)) {
             let values = try await source.hourly(metric, in: interval)
             if !values.isEmpty { return values }
         }
@@ -465,20 +473,22 @@ nonisolated struct StoredHealthData: HealthDataSource {
         return try ModelContext(container).fetch(descriptor).first?.day
     }
 
-    /// For each day, the value from the first source in order that has one.
-    private func merged(days: Int, _ value: (StoredDay) -> Double?) throws -> [DayValue] {
+    /// For each day, the value from the first source in `group`'s order that has one.
+    private func merged(days: Int, _ group: SourceGroup, _ value: (StoredDay) -> Double?) throws -> [DayValue] {
         let rows = try rows(days: days)
+        let rank = rank(group)
         return lastDays(days).map { day in
-            DayValue(day: day, value: first(in: rows, on: day) { value($0) != nil }.flatMap(value))
+            DayValue(day: day, value: first(in: rows, on: day, by: rank) { value($0) != nil }.flatMap(value))
         }
     }
 
-    /// The first row on `day`, in source order, that `matches`.
-    private func first(in rows: [String: [StoredDay]], on day: Date, where matches: (StoredDay) -> Bool) -> StoredDay? {
-        rows[DayKey.make(day, calendar: calendar)]?.first(where: matches)
+    /// The best-ranked row on `day` that `matches`.
+    private func first(in rows: [String: [StoredDay]], on day: Date, by rank: (String) -> SourceRank,
+                       where matches: (StoredDay) -> Bool) -> StoredDay? {
+        rows[DayKey.make(day, calendar: calendar)]?.filter(matches).min { rank($0.source) < rank($1.source) }
     }
 
-    /// Rows by day key, each day's sorted by source preference. If iCloud delivered a source's day twice, the first wins.
+    /// Rows by day key. If iCloud delivered a source's day twice, the first wins.
     private func rows(days: Int) throws -> [String: [StoredDay]] {
         let start = lastDays(days).first!
         // Extra days in `loadedRows` are harmless: callers look rows up by day.
@@ -490,17 +500,25 @@ nonisolated struct StoredHealthData: HealthDataSource {
         // A day stored in a time zone further east starts before `start` as an instant (#118).
         let from = calendar.dayStart(byAdding: -1, to: start)
         let fetched = try ModelContext(container).fetch(FetchDescriptor<DaySummary>(predicate: #Predicate { $0.day >= from })).map(StoredDay.init)
-        let rank = rank(Set(fetched.map(\.source)))
         var seen = Set<[String]>()
         return Dictionary(grouping: fetched.filter { seen.insert([$0.dayKey, $0.source]).inserted }, by: \.dayKey)
-            .mapValues { $0.sorted { rank[$0.source]! < rank[$1.source]! } }
     }
 
-    /// Position of each source: listed sources first, then any others by name.
-    private func rank(_ stored: Set<String>) -> [String: Int] {
-        let listed = sources.map(\.id)
-        let order = listed + stored.subtracting(listed).sorted()
-        return Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    /// Lower first: a listed source's position, then sources not listed by ID.
+    private typealias SourceRank = (Int, String)
+
+    /// Each source's rank in `group`: listed sources in the user's order, then any others by ID.
+    private func rank(_ group: SourceGroup) -> (String) -> SourceRank {
+        let order = SourcePriority.order(group, of: sources.map(\.id), defaults: defaults)
+        let position = Dictionary(order.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+        return { (position[$0] ?? order.count, $0) }
+    }
+
+    /// The live sources in `group`'s order.
+    private func ordered(_ group: SourceGroup) -> [any LiveHealthSource] {
+        SourcePriority.order(group, of: sources.map(\.id), defaults: defaults).compactMap { id in
+            sources.first { $0.id == id }
+        }
     }
 
     private func lastDays(_ count: Int) -> [Date] {

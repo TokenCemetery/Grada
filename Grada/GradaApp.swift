@@ -87,7 +87,8 @@ struct GradaApp: App {
         }
 #endif
         let reader = HealthKitReader()
-        // Apple Health first: Garmin direct fills what its Apple Health sync leaves out, such as overnight HRV.
+        // The default order, which Settings › Data Source › Priority changes per group (#277). Apple Health first:
+        // Garmin direct fills what its Apple Health sync leaves out, such as overnight HRV.
         let importer = HealthImporter(sources: [reader, GarminSource()], fitFiles: FITFileSource(), container: container,
                                       defaults: importProgressDefaults(container: container))
         // Started here, not from a view: iOS may relaunch the app in the background with no UI.

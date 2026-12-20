@@ -162,7 +162,9 @@ private struct LanguageSection: View {
 private struct DataSourceView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.healthSource) private var source
+    @Environment(HomeModel.self) private var model
     @State private var origins: [DataKind: [DataOrigin]]?
+    @State private var connections: [HealthImporter.Connection] = []
 
     var body: some View {
         Form {
@@ -172,6 +174,13 @@ private struct DataSourceView: View {
                 }
             } footer: {
                 Text("Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly, all in Settings › Import. Manage what Grada can read in Health › Sharing › Apps.")
+            }
+            if connections.count > 1 {
+                Section {
+                    NavigationLink("Priority") { SourcePriorityView(connections: connections) }
+                } footer: {
+                    Text("Choose which source Grada uses first for each kind of data when several have the same day.")
+                }
             }
             if let origins {
                 ForEach(DataKind.allCases) { kind in
@@ -211,7 +220,48 @@ private struct DataSourceView: View {
             }
         }
         .navigationTitle("Data Source")
-        .task { origins = (try? await source.origins()) ?? [:] }
+        .task {
+            connections = model.importer?.connectionsInUse() ?? []
+            origins = (try? await source.origins()) ?? [:]
+        }
+    }
+}
+
+/// The order of sources per `SourceGroup` (#277). The first source with data for a day is used; the ones below fill
+/// the days it lacks.
+private struct SourcePriorityView: View {
+    let connections: [HealthImporter.Connection]
+    @Environment(HomeModel.self) private var model
+    @State private var orders: [SourceGroup: [String]] = [:]
+
+    var body: some View {
+        List {
+            ForEach(SourceGroup.allCases) { group in
+                Section(group.title) {
+                    ForEach(orders[group] ?? [], id: \.self) { id in
+                        Text(connections.first { $0.id == id }?.name ?? id)
+                    }
+                    .onMove { from, to in move(group, from: from, to: to) }
+                }
+            }
+            Section {} footer: {
+                Text("For each day, Grada uses the first source in the list that has data; the ones below fill the days it doesn't. A night's sleep always comes from one source. Changes apply right away.")
+            }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle("Priority")
+        .onAppear {
+            let ids = connections.map(\.id)
+            orders = Dictionary(uniqueKeysWithValues: SourceGroup.allCases.map {
+                ($0, SourcePriority.order($0, of: ids, defaults: .standard))
+            })
+        }
+    }
+
+    private func move(_ group: SourceGroup, from: IndexSet, to: Int) {
+        orders[group, default: []].move(fromOffsets: from, toOffset: to)
+        SourcePriority.set(orders[group]!, for: group, defaults: .standard)
+        model.importer?.priorityChanged()
     }
 }
 

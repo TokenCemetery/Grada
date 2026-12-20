@@ -4,6 +4,214 @@
     " " : {
 
     },
+    "Choose which source Grada uses first for each kind of data when several have the same day." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege fest, welche Quelle Grada für jede Art von Daten zuerst verwendet, wenn mehrere denselben Tag haben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige qué fuente usa Grada primero para cada tipo de datos cuando varias tienen el mismo día."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez la source que Grada utilise en premier pour chaque type de données lorsque plusieurs ont le même jour."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "जब कई स्रोतों में एक ही दिन का डेटा हो, तो चुनें कि Grada हर तरह के डेटा के लिए पहले कौन-सा स्रोत इस्तेमाल करे।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli quale fonte Grada usa per prima per ogni tipo di dati quando più fonti hanno lo stesso giorno."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha qual fonte o Grada usa primeiro para cada tipo de dado quando várias têm o mesmo dia."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выберите, какой источник Grada использует первым для каждого вида данных, если у нескольких есть один и тот же день."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当多个来源有同一天的数据时，选择 Grada 对每类数据优先使用哪个来源。"
+          }
+        }
+      }
+    },
+    "For each day, Grada uses the first source in the list that has data; the ones below fill the days it doesn't. A night's sleep always comes from one source. Changes apply right away." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für jeden Tag verwendet Grada die erste Quelle in der Liste, die Daten hat; die darunter füllen die Tage, an denen sie keine hat. Der Schlaf einer Nacht kommt immer aus einer Quelle. Änderungen gelten sofort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cada día, Grada usa la primera fuente de la lista que tiene datos; las de abajo completan los días en que no los tiene. El sueño de una noche siempre viene de una sola fuente. Los cambios se aplican al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour chaque jour, Grada utilise la première source de la liste qui a des données ; celles en dessous complètent les jours où elle n'en a pas. Le sommeil d'une nuit vient toujours d'une seule source. Les changements s'appliquent immédiatement."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर दिन के लिए Grada सूची का वह पहला स्रोत इस्तेमाल करता है जिसमें डेटा हो; नीचे वाले स्रोत उन दिनों को भरते हैं जिनमें उसका डेटा नहीं है। एक रात की नींद हमेशा एक ही स्रोत से आती है। बदलाव तुरंत लागू होते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per ogni giorno, Grada usa la prima fonte dell'elenco che ha dati; quelle sotto completano i giorni in cui non ne ha. Il sonno di una notte viene sempre da una sola fonte. Le modifiche si applicano subito."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para cada dia, o Grada usa a primeira fonte da lista que tem dados; as de baixo preenchem os dias em que ela não tem. O sono de uma noite vem sempre de uma única fonte. As alterações valem de imediato."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для каждого дня Grada берёт первый источник в списке, у которого есть данные; источники ниже заполняют дни, когда у него их нет. Сон за ночь всегда берётся из одного источника. Изменения применяются сразу."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对于每一天，Grada 使用列表中第一个有数据的来源；下方的来源补充它缺少的日期。一晚的睡眠始终来自同一个来源。更改立即生效。"
+          }
+        }
+      }
+    },
+    "HRV and Overnight Vitals" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV und nächtliche Vitalwerte"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VFC y constantes vitales nocturnas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VFC et signes vitaux nocturnes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV और रात के वाइटल्स"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV e parametri vitali notturni"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VFC e sinais vitais noturnos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ВСР и ночные показатели"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV 和夜间生命体征"
+          }
+        }
+      }
+    },
+    "Priority" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorität"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorité"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्राथमिकता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Priorità"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prioridade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Приоритет"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先级"
+          }
+        }
+      }
+    },
     "–" : {
       "localizations" : {
         "de" : {
