@@ -25,7 +25,7 @@ struct CardView: View {
                         Text(kind.title).font(.subheadline.weight(.semibold))
                         Text(snapshot.period).font(.caption).foregroundStyle(.secondary)
                         if let comparison = snapshot.comparison {
-                            comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(comparisonLines)
+                            comparisonText(comparison, snapshot).lineLimit(comparisonLines)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -118,7 +118,7 @@ struct CardView: View {
         VStack(alignment: .leading, spacing: 2) {
             valueText(snapshot)
             if let comparison = snapshot.comparison {
-                comparisonText(comparison, warns: snapshot.comparisonWarns(for: kind)).lineLimit(comparisonLines)
+                comparisonText(comparison, snapshot).lineLimit(comparisonLines)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,10 +138,15 @@ struct CardView: View {
         }
     }
 
-    private func comparisonText(_ comparison: String, warns: Bool) -> some View {
+    private func comparisonText(_ comparison: String, _ snapshot: CardSnapshot) -> some View {
         Text(comparison)
             .font(.caption)
-            .foregroundStyle(warns ? Color.warningText : .secondary)
+            .foregroundStyle(comparisonColor(snapshot))
+    }
+
+    private func comparisonColor(_ snapshot: CardSnapshot) -> Color {
+        if let rating = snapshot.comparisonRating { return rating.text(colorBlind: colorBlind) }
+        return snapshot.comparisonWarns(for: kind) ? Color.warningText : .secondary
     }
 
     private func valueColor(_ snapshot: CardSnapshot) -> Color {

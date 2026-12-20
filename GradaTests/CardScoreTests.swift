@@ -171,7 +171,7 @@ struct StrainTests {
         var builder = SnapshotBuilder(source: AlternatingLoadSource())
         builder.now = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: .now)!
         let snapshot = try await builder.snapshot(for: .strain)
-        #expect(snapshot.rating == .good, "The load ratio is in the sweet spot, so it has no advice")
+        #expect(snapshot.comparisonRating == .good, "The load ratio is in the sweet spot, so it has no advice")
         #expect(snapshot.recommendation?.text == "Mix hard and easy days")
 
         builder.now = calendar.date(byAdding: .day, value: -1, to: builder.now)!
@@ -218,7 +218,7 @@ struct StrainTests {
         #expect(CardKind.gallery.contains(.strain))
         let snapshot = try await SnapshotBuilder(source: SampleDataSource()).snapshot(for: .strain)
         #expect(snapshot.unit == "TRIMP")
-        #expect(snapshot.comparison?.contains("ratio") == true, "\(snapshot.comparison ?? "")")
+        #expect(snapshot.comparison?.hasPrefix("7 vs 28 days to yesterday: ") == true, "\(snapshot.comparison ?? "")")
         guard case .bars(let loads, _, _) = snapshot.chart else { Issue.record("\(snapshot.chart)"); return }
         #expect(loads.count == 7)
     }

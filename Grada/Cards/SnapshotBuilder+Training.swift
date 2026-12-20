@@ -22,19 +22,25 @@ nonisolated extension SnapshotBuilder {
         )
     }
 
-    /// Today's load so far, with the 7-day against 28-day ratio and the last 7 days' loads.
+    /// Today's load so far, with the 7-day against 28-day ratio and the last 7 days' loads. The ratio ends yesterday
+    /// (#204), so its rating colours only its own line, never today's number (#279).
     func strain() async throws -> CardSnapshot {
         guard let days = try await strainDays(7) else {
             return CardSnapshot(period: todayLabel, value: String(localized: "Calibrating"),
                                 comparison: String(localized: "Needs your age or max heart rate"))
         }
         guard let today = days.last, let load = today.load else { return .noData(period: todayLabel) }
-        var snapshot = CardSnapshot(period: todayLabel, value: format(load, 0), unit: "TRIMP",
+        let period = isToday ? String(localized: "\(todayLabel) · so far") : todayLabel
+        var snapshot = CardSnapshot(period: period, value: format(load, 0), unit: "TRIMP",
                                     chart: .bars(days.map { $0.load ?? 0 }))
         if let ratio = today.ratio {
-            snapshot.comparison = String(localized: "\(Strain.word(ratio.value)) · ratio \(format(ratio.value, 2))")
-            snapshot.rating = Strain.rating(ratio.value)
-            snapshot.tone = Self.tone(Strain.rating(ratio.value))
+            let word = Strain.word(ratio.value), value = format(ratio.value, 2)
+            snapshot.comparison = isToday
+                ? String(localized: "7 vs 28 days to yesterday: \(word) · \(value)",
+                         comment: "Strain card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42")
+                : String(localized: "7 vs 28 days: \(word) · \(value)",
+                         comment: "Strain card on a past day: the acute:chronic load ratio of the 7 and 28 days ending that day")
+            snapshot.comparisonRating = Strain.rating(ratio.value)
             snapshot.recommendation = isToday ? Recommendations.load(ratio: ratio.value) : nil
         } else {
             snapshot.comparison = String(localized: "Ratio needs \(Strain.minimumChronicDays) days")

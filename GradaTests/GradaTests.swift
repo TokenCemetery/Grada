@@ -2491,3 +2491,71 @@ struct DayIntensityTests {
         #expect(days.count == 7)
     }
 }
+
+/// Heart rate for Strain (#279): each day an hour at `bpm(daysAgo)` from 00:01, then rest; age 40, so max 180 bpm.
+/// Tests read it at 20:00, so today's hour is always over whenever they run.
+private struct StrainHistorySource: HealthDataSource {
+    let base = SampleDataSource()
+    /// Days ago (0 is today) to the hour's heart rate; nil leaves the day without heart rate.
+    let bpm: (Int) -> Double?
+
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        var readings: [TimedValue] = []
+        var day = calendar.startOfDay(for: interval.start)
+        while day <= today {
+            let daysAgo = calendar.dateComponents([.day], from: day, to: today).day ?? 0
+            if let bpm = bpm(daysAgo) {
+                let start = day.addingTimeInterval(60)
+                readings.append(TimedValue(date: start, value: bpm))
+                readings.append(TimedValue(date: start.addingTimeInterval(3600), value: 60))
+            }
+            day = calendar.dayStart(byAdding: 1, to: day)
+        }
+        return readings.filter { interval.contains($0.date) }
+    }
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { try await base.daily(metric, days: days) }
+    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func overnight(days: Int) async throws -> [OvernightVitals] { try await base.overnight(days: days) }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
+    func age() async throws -> Int? { 40 }
+    func biologicalSex() async throws -> BiologicalSex? { nil }
+    func highestHeartRate(days: Int) async throws -> Double? { nil }
+}
+
+@MainActor
+struct StrainCardTests {
+    private func builder(_ source: StrainHistorySource) -> SnapshotBuilder {
+        var builder = SnapshotBuilder(source: source)
+        builder.now = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: .now)!
+        return builder
+    }
+
+    /// A hard last week over three easy ones: the ratio ending yesterday is very high, while today's hour is easy.
+    /// The ratio's red belongs to its line; today's number stays uncoloured (#279).
+    @Test func highRatioColoursItsLineNotTodaysLoad() async throws {
+        let source = StrainHistorySource { daysAgo in daysAgo == 0 ? 100 : (daysAgo <= 7 ? 170 : 110) }
+        let snapshot = try await builder(source).snapshot(for: .strain)
+        #expect(snapshot.period == "Today · so far")
+        #expect(snapshot.value != nil)
+        #expect(snapshot.rating == nil)
+        #expect(snapshot.valueStyle(for: .strain) == .plain)
+        #expect(snapshot.comparisonRating == .poor)
+        #expect(snapshot.comparisonWarns(for: .strain))
+        let comparison = try #require(snapshot.comparison)
+        #expect(comparison.hasPrefix("7 vs 28 days to yesterday: Very high · "), "\(comparison)")
+    }
+
+    /// Fewer than 21 days with heart rate: today's load shows, and the line says what the ratio needs.
+    @Test func ratioWithoutEnoughHistory() async throws {
+        let source = StrainHistorySource { daysAgo in daysAgo <= 10 ? 150 : nil }
+        let snapshot = try await builder(source).snapshot(for: .strain)
+        #expect(snapshot.value != nil)
+        #expect(snapshot.comparison == "Ratio needs 21 days")
+        #expect(snapshot.comparisonRating == nil && snapshot.rating == nil)
+        #expect(!snapshot.comparisonWarns(for: .strain))
+    }
+}

@@ -65,6 +65,9 @@ nonisolated struct CardSnapshot {
     var tone: Tone = .neutral
     /// Colors the value red, yellow or green. Nil keeps it neutral.
     var rating: DayRating?
+    /// Colors the comparison line instead, when it rates something other than the value, e.g. Strain's ratio
+    /// ending yesterday under today's load (#279).
+    var comparisonRating: DayRating?
     var chart: Chart = .none
     var detail: Detail = .none
     /// Shown on the detail screen, today only.
@@ -85,9 +88,11 @@ nonisolated struct CardSnapshot {
         }
     }
 
-    /// The comparison line turns orange on a warning, except on scores, whose value already says it.
+    /// The comparison line turns orange on a warning, except on scores, whose value already says it, and when
+    /// its own rating is poor, as a fair rating's neutral tone would be.
     func comparisonWarns(for kind: CardKind) -> Bool {
-        tone == .warning && !kind.isScore
+        if let comparisonRating { return comparisonRating == .poor }
+        return tone == .warning && !kind.isScore
     }
 }
 
