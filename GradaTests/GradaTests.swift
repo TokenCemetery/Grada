@@ -2559,3 +2559,84 @@ struct StrainCardTests {
         #expect(!snapshot.comparisonWarns(for: .strain))
     }
 }
+
+/// Vitals for Health Status (#281): `value(metric, daysAgo)` per day, 0 being last night; HRV is read per night.
+private struct VitalsSource: HealthDataSource {
+    let base = SampleDataSource()
+    let value: (QuantityMetric, Int) -> Double?
+
+    private func series(_ metric: QuantityMetric, days: Int) -> [DayValue] {
+        let today = Calendar.current.startOfDay(for: .now)
+        return (0..<days).map { index in
+            let daysAgo = days - 1 - index
+            return DayValue(day: Calendar.current.dayStart(byAdding: -daysAgo, to: today), value: value(metric, daysAgo))
+        }
+    }
+
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { series(metric, days: days) }
+    func overnight(days: Int) async throws -> [OvernightVitals] {
+        series(.hrv, days: days).map { OvernightVitals(wakeDay: $0.day, hrv: $0.value) }
+    }
+    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await base.heartRate(in: interval) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
+    func age() async throws -> Int? { try await base.age() }
+    func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
+    func highestHeartRate(days: Int) async throws -> Double? { try await base.highestHeartRate(days: days) }
+}
+
+@MainActor
+struct HealthStatusCountTests {
+    /// Resting heart rate with 30 steady nights; breathing with only 2 before last night; the rest missing.
+    private func source(restingHeartRate tonight: Double = 55, breathingHistory: Int = 2) -> VitalsSource {
+        VitalsSource { metric, daysAgo in
+            switch metric {
+            case .restingHeartRate: daysAgo == 0 ? tonight : 55
+            case .respiratoryRate: daysAgo <= breathingHistory ? 14 : nil
+            default: nil
+            }
+        }
+    }
+
+    private func healthStatus(_ source: VitalsSource) async throws -> (CardSnapshot, [VitalStatus]) {
+        let snapshot = try await SnapshotBuilder(source: source).snapshot(for: .healthStatus)
+        guard case .vitals(let vitals) = snapshot.detail else {
+            Issue.record("\(snapshot.detail)")
+            return (snapshot, [])
+        }
+        return (snapshot, vitals)
+    }
+
+    /// One vital evaluated, one calibrating: the total counts only the first, and the second is named apart.
+    @Test func calibratingVitalIsLeftOutOfTheTotal() async throws {
+        let (snapshot, vitals) = try await healthStatus(source())
+        #expect(snapshot.value == "All in range")
+        #expect(snapshot.comparison == "1 of 1 vitals normal · 1 calibrating")
+        #expect(vitals.first { $0.name == "Resp" }?.state == .calibrating)
+        #expect(vitals.filter { $0.state == .noData }.count == 3)
+    }
+
+    @Test func outOfRangeWithACalibratingVital() async throws {
+        let (snapshot, _) = try await healthStatus(source(restingHeartRate: 70))
+        #expect(snapshot.value == "1 vital out of range")
+        #expect(snapshot.comparison == "0 of 1 vitals normal · 1 calibrating")
+    }
+
+    @Test func everyMeasuredVitalCalibrating() async throws {
+        let source = VitalsSource { metric, daysAgo in metric == .respiratoryRate && daysAgo <= 2 ? 14 : nil }
+        let (snapshot, _) = try await healthStatus(source)
+        #expect(snapshot.value == "Calibrating")
+        #expect(snapshot.comparison == "Needs 7 nights of data")
+    }
+
+    /// Missing vitals count nowhere; with every measured one evaluated there's nothing to add.
+    @Test func missingVitalsAreLeftOut() async throws {
+        let (snapshot, _) = try await healthStatus(source(breathingHistory: 30))
+        #expect(snapshot.value == "All in range")
+        #expect(snapshot.comparison == "2 of 2 vitals normal")
+        let empty = try await SnapshotBuilder(source: VitalsSource { _, _ in nil }).snapshot(for: .healthStatus)
+        #expect(empty.value == nil, "No vitals at all is No data, not 0 of 0")
+    }
+}

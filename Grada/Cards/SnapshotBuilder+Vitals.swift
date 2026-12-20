@@ -69,7 +69,16 @@ nonisolated extension SnapshotBuilder {
             snapshot.rating = rating
         }
         if snapshot.comparison == nil {
-            snapshot.comparison = String(localized: "\(inRange) of \(measured.count) vitals normal")
+            // Only evaluated vitals count toward the total, so one still calibrating doesn't read as abnormal (#281).
+            let normal = String(localized: "\(inRange) of \(inRange + outOfRange) vitals normal")
+            let calibrating = measured.count - inRange - outOfRange
+            if calibrating == 0 {
+                snapshot.comparison = normal
+            } else {
+                let learning = String(localized: "\(calibrating) calibrating",
+                                      comment: "Health Status: vitals measured but still learning their normal range")
+                snapshot.comparison = String(localized: "\(normal) · \(learning)")
+            }
         }
         return snapshot
     }
