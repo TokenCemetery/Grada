@@ -16,6 +16,8 @@ nonisolated enum Recommendations {
     /// Walking at 100 steps a minute or more is moderate intensity in adults (Tudor-Locke et al. 2018,
     /// Br J Sports Med 52:776).
     static let stepsPerMinute = 100.0
+    /// `Recommendation.dailyOrder` of the steps advice and the morning's steps focus.
+    static let stepsOrder = 0
 
     /// Minutes of walking to today's goal, or a congratulation once it's reached.
     static func steps(today: Double, goal: Double) -> Recommendation {
@@ -27,7 +29,7 @@ nonisolated enum Recommendations {
                 reason: over >= 1
                     ? String(localized: "\(whole(today)) steps today, \(whole(over)) over your goal of \(whole(goal)).")
                     : String(localized: "\(whole(today)) steps today, right on your goal."),
-                dailyOrder: 0
+                dailyOrder: stepsOrder
             )
         }
         let left = goal - today
@@ -36,7 +38,7 @@ nonisolated enum Recommendations {
             symbol: "figure.walk",
             text: minutes == 1 ? String(localized: "Walk about 1 more minute") : String(localized: "Walk about \(minutes) more minutes"),
             reason: String(localized: "\(whole(left)) steps to today's goal of \(whole(goal)). A brisk walk is about \(whole(stepsPerMinute)) steps a minute."),
-            dailyOrder: 0
+            dailyOrder: stepsOrder
         )
     }
 
@@ -47,7 +49,7 @@ nonisolated enum Recommendations {
             symbol: "figure.walk",
             text: String(localized: "Reach \(whole(goal)) steps"),
             reason: String(localized: "Your daily goal. A brisk walk is about \(whole(stepsPerMinute)) steps a minute."),
-            dailyOrder: 0
+            dailyOrder: stepsOrder
         )
     }
 

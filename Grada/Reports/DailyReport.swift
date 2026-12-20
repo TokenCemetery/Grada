@@ -99,6 +99,7 @@ struct DailyReport {
         case .morning: try await report.planDay(builder, warning: warning, defaults: defaults)
         case .evening: try await report.wrapUpDay(builder, defaults: defaults, forNotification: forNotification)
         }
+        try await report.measureStepsAgainstPlan(builder, defaults: defaults)
         return report
     }
 
@@ -160,6 +161,16 @@ struct DailyReport {
             focus = Recommendations.bedtime(tonight, calendar: calendar)
             DayPlanStore.saveBedtime(tonight.bedtime, for: day, defaults: defaults, calendar: calendar)
         }
+    }
+
+    /// With a steps focus, the Steps card's walking advice counts toward the target saved with the focus, as its
+    /// follow-up and the afternoon check-in do, so a goal changed since doesn't ask for more steps than the plan (#282).
+    private mutating func measureStepsAgainstPlan(_ builder: SnapshotBuilder, defaults: UserDefaults) async throws {
+        guard let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar), plan.focus == .steps,
+              let goal = plan.stepsGoal,
+              let index = recommendations.firstIndex(where: { $0.dailyOrder == Recommendations.stepsOrder }),
+              let steps = try await builder.source.daily(.steps, days: 1).last?.value else { return }
+        recommendations[index] = Recommendations.steps(today: steps, goal: goal)
     }
 
     /// The focus first, then last night's bedtime.

@@ -13,9 +13,6 @@ enum ReportAdvice {
         case tomorrow(String)
     }
 
-    /// `Recommendation.dailyOrder` of the steps advice.
-    private static let stepsOrder = 0
-
     /// Nil reports are still loading.
     static func rows(morning: DailyReport?, evening: DailyReport?) -> [Row] {
         var rows: [Row] = []
@@ -30,7 +27,7 @@ enum ReportAdvice {
             if var focus = morning.focus {
                 // A steps focus and the Steps card's advice are one goal: the focus takes the card's, which keeps
                 // the target and adds what's left, so the walking advice and its pace show once (#282).
-                if focus.dailyOrder == Self.stepsOrder, let index = advice.firstIndex(where: { $0.dailyOrder == Self.stepsOrder }) {
+                if focus.dailyOrder == Recommendations.stepsOrder, let index = advice.firstIndex(where: { $0.dailyOrder == Recommendations.stepsOrder }) {
                     focus = advice.remove(at: index)
                 }
                 rows.append(.recommendation(focus, caption: String(localized: "Today's Focus")))

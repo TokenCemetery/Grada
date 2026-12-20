@@ -214,6 +214,34 @@ struct ReportTests {
         #expect(saved.focus != nil && saved.training != nil && saved.bedtime != nil, "Saved for tomorrow's follow-up")
     }
 
+    /// The goal raised or lowered after the morning's steps focus was saved, with today's total between the two: the
+    /// walking row counts toward the saved target, as the focus's follow-up does, and stays one row (#282).
+    @MainActor
+    @Test(arguments: [(saved: -500.0, current: 1_000.0), (saved: 500.0, current: -1_000.0)])
+    func walkingAdviceFollowsTheSavedFocusTarget(saved: Double, current: Double) async throws {
+        let defaults = try freshDefaults()
+        var builder = SnapshotBuilder(source: SampleDataSource())
+        let day = builder.calendar.startOfDay(for: builder.now)
+        let steps = try #require(try await builder.source.daily(.steps, days: 1).last?.value)
+        DayPlanStore.saveMorning(DayPlan(focus: .steps, training: .easy, stepsGoal: steps + saved),
+                                 for: day, defaults: defaults, calendar: builder.calendar)
+        builder.goals = GoalHistory([GoalEntry(metric: .steps, value: steps + current, effectiveFrom: day, reason: .edit)])
+
+        let morning = try await DailyReport.load(.morning, builder, defaults: defaults)
+        let evening = try await DailyReport.load(.evening, builder, defaults: defaults, forNotification: true)
+        let expected = Recommendations.steps(today: steps, goal: steps + saved)
+        #expect(morning.focus == Recommendations.stepsGoal(steps + saved), "The saved focus is untouched")
+        // The Steps card's advice comes with the evening report; the morning's is the focus alone.
+        #expect(evening.recommendations.filter { $0.dailyOrder == Recommendations.stepsOrder } == [expected])
+        #expect(!morning.recommendations.contains { $0.dailyOrder == Recommendations.stepsOrder })
+        #expect(evening.focusOutcome == (saved < 0 ? .followed : .missed), "Judged against the same target")
+        let walking = ReportAdvice.rows(morning: morning, evening: evening).filter {
+            guard case .recommendation(let item, _) = $0 else { return false }
+            return item.dailyOrder == Recommendations.stepsOrder
+        }
+        #expect(walking == [.recommendation(expected, caption: "Today's Focus")])
+    }
+
     @MainActor
     @Test func learningGoalsKeepProgressAndBedtimeWithoutCatchUpAdvice() async throws {
         let defaults = try freshDefaults()
