@@ -100,6 +100,12 @@ nonisolated enum Recovery {
         return checks
     }
 
+    /// "2 more factors": inputs off besides the one named, with each language's plural (#287). Recovery's detail
+    /// screen lists them all.
+    static func moreFactors(_ count: Int) -> String {
+        String(localized: "\(count) more factors", comment: "Recovery or Training Readiness: inputs off besides the one named, e.g. Short sleep · 2 more factors")
+    }
+
     /// Nil while HRV and resting heart rate are both missing or still calibrating.
     static func status(_ input: Input) -> Result? {
         guard let checks = checks(input) else { return nil }
@@ -107,7 +113,8 @@ nonisolated enum Recovery {
         let reason = switch off.count {
         case 0: String(localized: "Close to your normal")
         case 1: off[0].reason
-        default: String(localized: "\(off[0].reason) · \(off.count - 1) more off")
+        // Says what the count is, so it doesn't read as a change to the score (#287).
+        default: String(localized: "\(off[0].reason) · \(Recovery.moreFactors(off.count - 1))")
         }
         return Result(rating: DayRatings.healthStatus(outOfRange: off.count),
                       measured: checks.count, inRange: checks.count - off.count, reason: reason)

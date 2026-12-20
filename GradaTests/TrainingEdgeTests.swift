@@ -666,13 +666,13 @@ struct TrainingReadinessEdgeTests {
     /// Several off: the first in the order sleep, recovery, HRV, load, short sleep, and how many more.
     @Test func reasonNamesTheFirstOff() throws {
         let all = Input(sleepScore: .poor, recovering: true, hrvStatus: .low, loadRatio: 2, recentSleep: 5 * 3600)
-        #expect(try #require(TrainingReadiness.status(all)).reason == "Poor sleep · 4 more off")
+        #expect(try #require(TrainingReadiness.status(all)).reason == "Poor sleep · 4 more factors")
         let noSleep = Input(sleepScore: .good, recovering: true, hrvStatus: .low, loadRatio: 2, recentSleep: 5 * 3600)
-        #expect(try #require(TrainingReadiness.status(noSleep)).reason == "Still recovering · 3 more off")
+        #expect(try #require(TrainingReadiness.status(noSleep)).reason == "Still recovering · 3 more factors")
         let fromHRV = Input(recovering: false, hrvStatus: .unbalanced, loadRatio: 2, recentSleep: 5 * 3600)
-        #expect(try #require(TrainingReadiness.status(fromHRV)).reason == "HRV unbalanced · 2 more off")
+        #expect(try #require(TrainingReadiness.status(fromHRV)).reason == "HRV unbalanced · 2 more factors")
         let fromLoad = Input(sleepScore: .fair, hrvStatus: .balanced, loadRatio: 2, recentSleep: 5 * 3600)
-        #expect(try #require(TrainingReadiness.status(fromLoad)).reason == "Load rising fast · 1 more off")
+        #expect(try #require(TrainingReadiness.status(fromLoad)).reason == "Load rising fast · 1 more factor")
     }
 
     /// Every combination of inputs: nil below 3, else the rating follows the count off (0 good, 1 fair, 2 or more

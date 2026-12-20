@@ -374,7 +374,8 @@ nonisolated enum TrainingReadiness {
         let reason = switch off.count {
         case 0: String(localized: "Ready for hard training")
         case 1: off[0].reason
-        default: String(localized: "\(off[0].reason) · \(off.count - 1) more off")
+        // Says what the count is, so it doesn't read as a change to the score (#287).
+        default: String(localized: "\(off[0].reason) · \(Recovery.moreFactors(off.count - 1))")
         }
         return Result(rating: DayRatings.healthStatus(outOfRange: off.count), measured: checks.count,
                       inRange: checks.count - off.count, reason: reason)

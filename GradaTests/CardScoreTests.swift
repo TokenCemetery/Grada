@@ -370,7 +370,7 @@ struct TrainingReadinessTests {
         let result = try #require(TrainingReadiness.status(input(recovering: true, hrv: .unbalanced)))
         #expect(result.rating == .poor)
         #expect(result.word == "Low")
-        #expect(result.reason == "Still recovering · 1 more off")
+        #expect(result.reason == "Still recovering · 1 more factor")
     }
 
     @Test func calibratingWithFewerThanThreeInputs() {

@@ -1022,7 +1022,7 @@ struct RecoveryTests {
 
     @Test func twoOrMoreOffIsPoorAndCounted() async throws {
         let result = try #require(Recovery.status(input(hrv: 50, rhr: 58, asleep: 5 * 3600, breathing: 17)))
-        #expect(result == Recovery.Result(rating: .poor, measured: 4, inRange: 0, reason: "HRV below baseline · 3 more off"))
+        #expect(result == Recovery.Result(rating: .poor, measured: 4, inRange: 0, reason: "HRV below baseline · 3 more factors"))
         #expect(try #require(Recovery.status(input(hrv: 50, asleep: 6 * 3600))).rating == .poor)
     }
 

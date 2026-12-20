@@ -103,11 +103,11 @@ private let recoveryStatusCases: [([Recovery.Check.Kind], DayRating, String)] = 
     ([.hrv], .fair, "HRV below baseline"),
     ([.sleep], .fair, "Short sleep"),
     ([.breathing], .fair, "Breathing rate up"),
-    ([.restingHeartRate, .breathing], .poor, "Resting HR above baseline · 1 more off"),
-    ([.sleep, .breathing], .poor, "Short sleep · 1 more off"),
-    ([.hrv, .sleep], .poor, "HRV below baseline · 1 more off"),
-    ([.restingHeartRate, .sleep, .breathing], .poor, "Resting HR above baseline · 2 more off"),
-    ([.hrv, .restingHeartRate, .sleep, .breathing], .poor, "HRV below baseline · 3 more off"),
+    ([.restingHeartRate, .breathing], .poor, "Resting HR above baseline · 1 more factor"),
+    ([.sleep, .breathing], .poor, "Short sleep · 1 more factor"),
+    ([.hrv, .sleep], .poor, "HRV below baseline · 1 more factor"),
+    ([.restingHeartRate, .sleep, .breathing], .poor, "Resting HR above baseline · 2 more factors"),
+    ([.hrv, .restingHeartRate, .sleep, .breathing], .poor, "HRV below baseline · 3 more factors"),
 ]
 
 private let sleepCases: [(TimeInterval, Bool)] = [(7 * 3600, false), (7 * 3600 - 1, true), (0, true), (12 * 3600, false)]
@@ -969,5 +969,38 @@ struct HRVExplanationTests {
         // Each explanation names the other card's threshold, so the two cards don't read as the same check.
         #expect(CardKind.healthStatus.explanation.contains("can still lower Recovery"))
         #expect(CardKind.recovery.explanation.contains("can be in range there and still count as off here"))
+    }
+}
+
+// MARK: - More factors (#287)
+
+struct MoreFactorsTests {
+    /// The count says it's more factors, in each language's plural, never a bare "+2" that reads like a score change.
+    @Test func countNamesTheFactors() throws {
+        #expect(Recovery.moreFactors(1) == "1 more factor")
+        #expect(Recovery.moreFactors(3) == "3 more factors")
+        let russian = try #require(Bundle.main.path(forResource: "ru", ofType: "lproj").flatMap(Bundle.init(path:)))
+        let ru = { (count: Int) in
+            String(localized: "\(count) more factors", bundle: russian, locale: Locale(identifier: "ru"))
+        }
+        #expect(ru(1) == "ещё 1 фактор")
+        #expect(ru(3) == "ещё 3 фактора")
+        #expect(ru(5) == "ещё 5 факторов")
+    }
+
+    /// No flagged input says it's close to normal; one names it alone; several name the first and count the rest.
+    @Test func zeroOneAndSeveralFlaggedInputs() throws {
+        let steady = Array(repeating: 60.0, count: 30)
+        func status(asleep: TimeInterval, breathing: Double) throws -> Recovery.Result {
+            try #require(Recovery.status(Recovery.Input(hrv: 60, hrvHistory: steady, restingHeartRate: 55,
+                                                        restingHeartRateHistory: Array(repeating: 55, count: 30),
+                                                        asleep: asleep, respiratoryRate: breathing,
+                                                        respiratoryRateHistory: Array(repeating: 14, count: 30))))
+        }
+        #expect(try status(asleep: 8 * 3600, breathing: 14).reason == "Close to your normal")
+        #expect(try status(asleep: 6 * 3600, breathing: 14).reason == "Short sleep")
+        let both = try status(asleep: 6 * 3600, breathing: 18)
+        #expect(both.reason == "Short sleep · 1 more factor")
+        #expect(both.rating == .poor, "The rating is unchanged")
     }
 }
