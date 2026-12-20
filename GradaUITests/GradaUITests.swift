@@ -149,6 +149,7 @@ final class GradaUITests: XCTestCase {
             button.tap()
             XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(tab) didn't open")
             attachScreenshot("\(tab) empty")
+            if tab == "Journal" { checkEmptyJournal(app) }
         }
         XCTAssertTrue(app.buttons["Privacy Policy"].exists || app.staticTexts["Privacy Policy"].exists)
         XCTAssertEqual(app.state, .runningForeground)
@@ -175,6 +176,27 @@ final class GradaUITests: XCTestCase {
                     || app.navigationBars.firstMatch.frame.contains(element.frame)
             }
             app.swipeUp()
+        }
+    }
+
+    /// Without sleep, the morning report's waiting message shows, today and on a past day, and the clipped-text audit
+    /// doesn't flag it (#284). A smoke check: on iOS 18.4 the message wasn't cut even before the fix, so this hasn't
+    /// been seen to fail on the reported truncation.
+    @MainActor
+    private func checkEmptyJournal(_ app: XCUIApplication) {
+        for (message, step) in [("Waiting for last night's sleep from Apple Health.", "Previous day"),
+                                ("No sleep recorded that night.", "Next day")] {
+            XCTAssertTrue(app.staticTexts[message].firstMatch.waitForExistence(timeout: 15), message)
+            do {
+                try app.performAccessibilityAudit(for: .textClipped) { issue in
+                    // Only the reports' messages are under test here; an issue without an element still fails.
+                    guard let element = issue.element else { return false }
+                    return element.label != message
+                }
+            } catch {
+                XCTFail("Audit failed: \(error)")
+            }
+            app.buttons[step].tap()
         }
     }
 

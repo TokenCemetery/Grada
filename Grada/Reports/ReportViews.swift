@@ -76,6 +76,10 @@ struct ReportCard: View {
                 Text(isToday ? String(localized: "Waiting for last night's sleep from Apple Health.") : String(localized: "No sleep recorded that night."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    // Asks for its full wrapped height, so the card's flexible frame inside a List row can't cut it
+                    // to one line ending in "Apple Heal…" (#284).
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
             }
         } else {
