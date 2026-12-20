@@ -10,9 +10,7 @@ struct CardView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     static let squareHeight: CGFloat = 176
-
-    /// Lines the comparison may wrap to: it explains the number, so it never ends in "…" (#266).
-    private var comparisonLines: Int? { dynamicTypeSize.isAccessibilitySize ? nil : 2 }
+    static let padding: CGFloat = 12
 
     private var color: Color { kind.category.color }
 
@@ -25,7 +23,7 @@ struct CardView: View {
                         Text(kind.title).font(.subheadline.weight(.semibold))
                         Text(snapshot.period).font(.caption).foregroundStyle(.secondary)
                         if let comparison = snapshot.comparison {
-                            comparisonText(comparison, snapshot).lineLimit(comparisonLines)
+                            comparisonText(comparison, snapshot)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +54,7 @@ struct CardView: View {
                 periodAndContent(snapshot)
             }
         }
-        .padding(12)
+        .padding(Self.padding)
         // maxHeight lets a card stretch to the tallest card in its grid row.
         .frame(maxWidth: .infinity, minHeight: kind.size == .square ? Self.squareHeight : nil, maxHeight: .infinity, alignment: .topLeading)
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -118,7 +116,7 @@ struct CardView: View {
         VStack(alignment: .leading, spacing: 2) {
             valueText(snapshot)
             if let comparison = snapshot.comparison {
-                comparisonText(comparison, snapshot).lineLimit(comparisonLines)
+                comparisonText(comparison, snapshot)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -138,10 +136,13 @@ struct CardView: View {
         }
     }
 
+    /// It explains the number, so it never ends in "…" (#266): it wraps to as many lines as it needs at every text
+    /// size, and a long one makes its card and row taller rather than hiding factors (#287).
     private func comparisonText(_ comparison: String, _ snapshot: CardSnapshot) -> some View {
         Text(comparison)
             .font(.caption)
             .foregroundStyle(comparisonColor(snapshot))
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func comparisonColor(_ snapshot: CardSnapshot) -> Color {
