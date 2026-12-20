@@ -5946,6 +5946,58 @@
         }
       }
     },
+    "Everyday activity and exercise, with sleep and recovery" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alltagsaktivität und Training, dazu Schlaf und Erholung"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad diaria y ejercicio, con sueño y recuperación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activité quotidienne et exercice, avec sommeil et récupération"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "रोज़ की गतिविधि और व्यायाम, साथ में नींद और रिकवरी"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività quotidiana ed esercizio, con sonno e recupero"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atividade diária e exercício, com sono e recuperação"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Повседневная активность и упражнения, а также сон и восстановление"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日常活动和锻炼，以及睡眠和恢复"
+          }
+        }
+      }
+    },
     "Grada hasn't found any health data. If your watch or apps record it, check what Grada can read from Apple Health, or import it from another source." : {
       "localizations" : {
         "de" : {
@@ -6046,6 +6098,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的身体今天对负荷的准备程度。每个输入项都对照一个阈值检查：夜间 HRV 比你的基线低超过一个标准差，静息心率比基线高超过一个标准差，睡眠不足 7 小时，或呼吸频率高于你的正常范围。良好：一切正常，适合发力的一天。一般：一项异常。较差：两项或更多；建议轻松训练和休息。这些阈值比健康状态的正常范围（上下各两个标准差）更严格，因此 HRV 或静息心率在那里处于范围内，在这里仍可能算作异常。"
+          }
+        }
+      }
+    },
+    "How well you recover: sleep consistency, HRV and sleep need" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie gut du dich erholst: Schlafkonstanz, HRV und Schlafbedarf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo te recuperas: regularidad del sueño, HRV y sueño necesario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre récupération : régularité du sommeil, VFC et besoin de sommeil"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आप कितनी अच्छी तरह रिकवर करते हैं: नींद की निरंतरता, HRV और नींद की ज़रूरत"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto recuperi: costanza del sonno, HRV e sonno necessario"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como você se recupera: regularidade do sono, VFC e sono necessário"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько хорошо вы восстанавливаетесь: постоянство сна, HRV и потребность во сне"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复得如何：睡眠一致性、HRV和睡眠需求"
           }
         }
       }
@@ -6671,6 +6775,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日训练负荷：心率处于各区间的分钟数（最大心率的 50–60%% 每分钟计 1，到 90%% 及以上每分钟计 5），即 Edwards TRIMP，涵盖全天，因此训练和忙碌的日子都会计入。比值是将你截至昨天的 7 天日均负荷与截至昨天的 28 天比较，这样尚未结束的一天不会拉低它；它的颜色标在比值那一行，而不是今天的数字上。在对运动员的研究中，比值为 0.8–1.3（绿色）时受伤最少，从 1.5 起（红色）最多；低于 0.8 或介于 1.3 与 1.5 之间为黄色。这些研究针对的是团队运动，且这种关联尚有争议，因此请将比值理解为你的负荷变化有多快。需要最近 28 天中有 21 天有心率数据。趋势图下方，训练单调性是你最近 7 天的日均负荷除以其波动程度，训练压力是一周总负荷乘以单调性（Foster）。运动员生病大多发生在高训练压力的几周之后，单调性高于 2 是常用的警示信号：每天负荷相同，没有用于恢复的轻松日。两者都需要 7 天都有负荷数据；今天的这一周截至昨天。如果“健康”中至少有 %lld 次你自己评过费力程度且有心率的体能训练（iOS 18 及更高版本），另外两张图会比较这些训练的费力负荷（你的评分乘以分钟数，即课程 RPE）与它们的心率负荷。Apple 自己的费力估算不计入，因为它部分来自心率。一项研究（Foster et al. 2001）中两者同升同降，所以当费力负荷上升而心率负荷没有时，训练的感觉比心率显示的更吃力。"
+          }
+        }
+      }
+    },
+    "Training load, readiness and fitness" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trainingslast, Bereitschaft und Fitness"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga de entrenamiento, preparación y forma física"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge d’entraînement, forme et condition physique"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ट्रेनिंग लोड, तैयारी और फ़िटनेस"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carico di allenamento, prontezza e forma fisica"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga de treino, prontidão e condicionamento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нагрузка, готовность и форма"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "训练负荷、准备度和体能"
           }
         }
       }
@@ -34744,58 +34900,6 @@
         }
       }
     },
-    "Readiness, activity and sleep at a glance" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bereitschaft, Aktivität und Schlaf auf einen Blick"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preparación, actividad y sueño de un vistazo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Forme, activité et sommeil en un coup d’œil"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "तैयारी, गतिविधि और नींद एक नज़र में"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prontezza, attività e sonno a colpo d’occhio"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prontidão, atividade e sono num relance"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Готовность, активность и сон с первого взгляда"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "一眼看清准备度、活动和睡眠"
-          }
-        }
-      }
-    },
     "Reading files…" : {
       "localizations" : {
         "de" : {
@@ -38361,58 +38465,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "睡眠评分"
-          }
-        }
-      }
-    },
-    "Sleep, recovery and readiness" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Schlaf, Erholung und Bereitschaft"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sueño, recuperación y preparación"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sommeil, récupération et forme"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "नींद, रिकवरी और तैयारी"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sonno, recupero e prontezza"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sono, recuperação e prontidão"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сон, восстановление и готовность"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "睡眠、恢复和准备度"
           }
         }
       }
@@ -43625,58 +43677,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以每个心率区间的分钟数表示的训练负荷，按 1 到 5 加权（TRIMP）"
-          }
-        }
-      }
-    },
-    "Training load, workouts and fitness" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trainingslast, Workouts und Fitness"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga de entrenamiento, entrenamientos y forma física"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Charge d’entraînement, séances et condition physique"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ट्रेनिंग लोड, वर्कआउट और फ़िटनेस"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carico di allenamento, allenamenti e forma fisica"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carga de treino, treinos e condicionamento"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нагрузка, тренировки и форма"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "训练负荷、锻炼和体能"
           }
         }
       }

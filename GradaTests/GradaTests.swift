@@ -33,6 +33,21 @@ struct HomeLayoutTests {
         }
     }
 
+    /// Each summary leads with what only its own set has: steps with exercise minutes for Health, sleep consistency for
+    /// Recovery, readiness and VO₂ max for Training, so the summaries stay true to the lists (#289).
+    @Test func personaSummariesNameWhatSetsThemApart() {
+        let distinct: [CardPersona: Set<CardKind>] = [
+            .health: [.steps, .exerciseMinutes], .recovery: [.sleepConsistency], .training: [.trainingReadiness, .vo2Max],
+        ]
+        for (persona, kinds) in distinct {
+            #expect(kinds.isSubset(of: persona.cards.map(\.kind)), "\(persona)")
+            for other in CardPersona.allCases where other != persona {
+                #expect(!kinds.isSubset(of: other.cards.map(\.kind)), "\(other) has \(persona)'s \(kinds)")
+            }
+        }
+        #expect(Set(CardPersona.allCases.map(\.summary)).count == CardPersona.allCases.count)
+    }
+
     @Test func healthPersonaLayout() {
         #expect(kinds(HomeLayout.rows(for: CardPersona.health.cards)) == [
             .cards([.recovery, .resources]), .cards([.strain, .steps]), .cards([.sleepStages]),
