@@ -13,9 +13,13 @@ enum ReportAdvice {
         case tomorrow(String)
     }
 
+    /// `Recommendation.dailyOrder` of the steps advice.
+    private static let stepsOrder = 0
+
     /// Nil reports are still loading.
     static func rows(morning: DailyReport?, evening: DailyReport?) -> [Row] {
         var rows: [Row] = []
+        var advice = Recommendations.dailyFirst((morning?.recommendations ?? []) + (evening?.recommendations ?? []))
         if let evening, evening.isEvening {
             rows += evening.followUps.map { .followUp($0, .evening) }
             if let focus = evening.focus { rows.append(.recommendation(focus, caption: String(localized: "Tonight"))) }
@@ -23,12 +27,18 @@ enum ReportAdvice {
             if let tomorrow = evening.tomorrow { rows.append(.tomorrow(tomorrow)) }
         } else if let morning {
             rows += morning.followUps.map { .followUp($0, .morning) }
-            if let focus = morning.focus { rows.append(.recommendation(focus, caption: String(localized: "Today's Focus"))) }
+            if var focus = morning.focus {
+                // A steps focus and the Steps card's advice are one goal: the focus takes the card's, which keeps
+                // the target and adds what's left, so the walking advice and its pace show once (#282).
+                if focus.dailyOrder == Self.stepsOrder, let index = advice.firstIndex(where: { $0.dailyOrder == Self.stepsOrder }) {
+                    focus = advice.remove(at: index)
+                }
+                rows.append(.recommendation(focus, caption: String(localized: "Today's Focus")))
+            }
             if let training = morning.training { rows.append(.recommendation(training, caption: String(localized: "Training"))) }
         }
         // Both reports take Strain's, so each is listed once.
-        rows += Recommendations.dailyFirst((morning?.recommendations ?? []) + (evening?.recommendations ?? []))
-            .map { .recommendation($0, caption: nil) }
+        rows += advice.map { .recommendation($0, caption: nil) }
         return rows
     }
 }

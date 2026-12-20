@@ -40,12 +40,14 @@ nonisolated enum Recommendations {
         )
     }
 
-    /// The morning's steps focus: the whole goal, before the day's walking starts.
+    /// The morning's steps focus: the whole goal, before the day's walking starts. Daily order 0 like `steps`, so
+    /// Journal can tell they're about the same goal (#282).
     static func stepsGoal(_ goal: Double) -> Recommendation {
         Recommendation(
             symbol: "figure.walk",
             text: String(localized: "Reach \(whole(goal)) steps"),
-            reason: String(localized: "Your daily goal. A brisk walk is about \(whole(stepsPerMinute)) steps a minute.")
+            reason: String(localized: "Your daily goal. A brisk walk is about \(whole(stepsPerMinute)) steps a minute."),
+            dailyOrder: 0
         )
     }
 

@@ -98,13 +98,48 @@ struct ReportTests {
     @MainActor
     @Test func adviceBeforeTheEveningIsTheMorningsThenAllDay() {
         let (morning, evening, strain) = adviceReports()
+        // The steps focus takes the Steps card's advice: the target and what's left, with the pace once (#282).
+        #expect(ReportAdvice.rows(morning: morning, evening: evening) == [
+            .followUp(morning.followUps[0], .morning),
+            .recommendation(Recommendations.steps(today: 3000, goal: 8000), caption: "Today's Focus"),
+            .recommendation(morning.training!, caption: "Training"),
+            .recommendation(strain, caption: nil),
+        ], "Strain's advice is listed once")
+    }
+
+    /// One walking row whatever the day's steps: before any data, under the target and past it (#282).
+    @MainActor
+    @Test func stepsFocusShowsOneWalkingRow() throws {
+        var (morning, evening, strain) = adviceReports()
+        for steps in [nil, 7999, 8000, 9500] as [Double?] {
+            evening.recommendations = steps.map { [Recommendations.steps(today: $0, goal: 8000)] } ?? []
+            let rows = ReportAdvice.rows(morning: morning, evening: evening)
+            let walking = rows.filter {
+                guard case .recommendation(let item, _) = $0 else { return false }
+                return item.dailyOrder == 0
+            }
+            #expect(walking.count == 1, "\(String(describing: steps))")
+            let expected = steps.map { Recommendations.steps(today: $0, goal: 8000) } ?? Recommendations.stepsGoal(8000)
+            #expect(walking.first == .recommendation(expected, caption: "Today's Focus"))
+            let paces = rows.filter {
+                guard case .recommendation(let item, _) = $0 else { return false }
+                return item.reason.contains("steps a minute")
+            }
+            #expect(paces.count <= 1, "The pace is explained once")
+            #expect(rows.contains(.recommendation(morning.training!, caption: "Training")), "Training advice stays")
+        }
+        #expect(morning.focus == Recommendations.stepsGoal(8000), "The saved focus is untouched")
+
+        // Training as the focus: the steps advice stays its own row below.
+        morning.focus = TrainingPlan.recommendation(.hard, reason: "")
+        morning.training = nil
+        evening.recommendations = [Recommendations.steps(today: 3000, goal: 8000)]
         #expect(ReportAdvice.rows(morning: morning, evening: evening) == [
             .followUp(morning.followUps[0], .morning),
             .recommendation(morning.focus!, caption: "Today's Focus"),
-            .recommendation(morning.training!, caption: "Training"),
             .recommendation(Recommendations.steps(today: 3000, goal: 8000), caption: nil),
             .recommendation(strain, caption: nil),
-        ], "Strain's advice is listed once")
+        ])
     }
 
     @MainActor
