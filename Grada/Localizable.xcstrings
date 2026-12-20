@@ -5790,6 +5790,59 @@
         }
       }
     },
+    "Change your cards any time on Home with %@ Customize." : {
+      "comment" : "Onboarding footer. %@ is the sliders symbol of Home's Customize button; keep it right before the translated Customize.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändere deine Karten jederzeit auf „Start“ mit %@ „Anpassen“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia tus tarjetas cuando quieras en Inicio con %@ Personalizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifiez vos cartes à tout moment dans Accueil avec %@ Personnaliser."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "होम पर %@ «अनुकूलित करें» से अपने कार्ड कभी भी बदलें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia le tue schede quando vuoi in Home con %@ Personalizza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altere seus cartões a qualquer momento no Início com %@ Personalizar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Карточки можно изменить в любой момент на вкладке «Главная» кнопкой %@ «Настроить»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时可在主页点按 %@ 自定义来更改卡片。"
+          }
+        }
+      }
+    },
     "Check Health Access" : {
       "localizations" : {
         "de" : {
@@ -5838,6 +5891,59 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查健康访问权限"
+          }
+        }
+      }
+    },
+    "Choose and order the cards on Home" : {
+      "comment" : "Accessibility hint for Home's Customize button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Karten auf „Start“ auswählen und anordnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige y ordena las tarjetas de Inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir et ordonner les cartes de l’accueil"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "होम के कार्ड चुनें और क्रम बदलें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli e ordina le schede della Home"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha e ordene os cartões do Início"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Выбрать карточки на главной и их порядок"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择主页卡片并调整顺序"
           }
         }
       }
@@ -14147,58 +14253,6 @@
         }
       }
     },
-    "Change your cards any time with Edit on Home." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ändere deine Karten jederzeit mit „Bearbeiten“ auf „Start“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia tus tarjetas cuando quieras con Editar en Inicio."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifiez vos cartes à tout moment avec Modifier dans Accueil."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "होम पर बदलें से अपने कार्ड कभी भी बदलें।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia le tue schede quando vuoi con Modifica in Home."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altere seus cartões a qualquer momento em Editar no Início."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки можно изменить в любой момент кнопкой «Изменить» на вкладке «Главная»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随时可在主页点按编辑来更改卡片。"
-          }
-        }
-      }
-    },
     "Changed by you on %@" : {
       "localizations" : {
         "de" : {
@@ -17174,58 +17228,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "轻松训练，30–40 分钟"
-          }
-        }
-      }
-    },
-    "Edit" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bearbeiten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बदलें"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifica"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Editar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Изменить"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "编辑"
           }
         }
       }

@@ -3,6 +3,9 @@ import SwiftUI
 
 /// Reorder and remove home cards, and add new ones from the gallery.
 struct CustomizeView: View {
+    /// Home's toolbar symbol for opening this sheet, also shown in the onboarding footer (#290).
+    static let symbol = "slider.horizontal.3"
+
     @Environment(HomeModel.self) private var model
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss

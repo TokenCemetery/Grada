@@ -47,6 +47,39 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Goals"].waitForExistence(timeout: 5))
     }
 
+    /// The card setup footer names the Home toolbar button as it shows, and following it opens Customize, in English
+    /// and a translated locale (#290).
+    @MainActor
+    func testCardSetupFooterLeadsToCustomize() throws {
+        let locales = [
+            (language: "en", locale: "en_US", strings: ["Welcome to Grada", "Continue", "Choose your cards", "Health", "Customize", "Done", "Home"]),
+            (language: "ru", locale: "ru_RU", strings: ["Добро пожаловать в Grada", "Продолжить", "Выберите карточки", "Здоровье", "Настроить", "Готово", "Главная"]),
+        ]
+        for (language, locale, strings) in locales {
+            let (welcome, next, chooseCards, health, customize, done, home) = (strings[0], strings[1], strings[2], strings[3], strings[4], strings[5], strings[6])
+            let app = XCUIApplication()
+            app.launchArguments = ["-FreshSetup", "-SampleData", "-AppleLanguages", "(\(language))", "-AppleLocale", locale]
+            app.launch()
+
+            XCTAssertTrue(app.staticTexts[welcome].waitForExistence(timeout: 5), language)
+            app.buttons[next].tap()
+            XCTAssertTrue(app.buttons[next].waitForExistence(timeout: 10), language)
+            app.buttons[next].tap()
+            XCTAssertTrue(app.navigationBars[chooseCards].waitForExistence(timeout: 5), language)
+            let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", home, customize)).firstMatch
+            XCTAssertTrue(footer.waitForExistence(timeout: 5), "\(language): no footer naming \(home) and \(customize)")
+            attachScreenshot("Card setup footer \(language)")
+            app.staticTexts[health].firstMatch.tap()
+
+            let button = app.navigationBars.buttons[customize]
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "\(language): no \(customize) button on Home")
+            button.tap()
+            XCTAssertTrue(app.navigationBars[customize].waitForExistence(timeout: 5), language)
+            app.navigationBars.buttons[done].tap()
+            app.terminate()
+        }
+    }
+
     @MainActor
     func testHomeScreenAndCustomize() throws {
         let app = XCUIApplication()
@@ -71,7 +104,7 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Duration"].waitForExistence(timeout: 5))
         attachScreenshot("Home bottom")
 
-        app.navigationBars.buttons["Edit"].tap()
+        app.navigationBars.buttons["Customize"].tap()
         XCTAssertTrue(app.navigationBars["Customize"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["Pinned"].exists)
         attachScreenshot("Customize")

@@ -48,7 +48,9 @@ struct HomeView: View {
             .navigationDestination(for: MetricRoute.self) { MetricDetailView(route: $0) }
             .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
             .toolbar {
-                Button("Edit", systemImage: "slider.horizontal.3") { isCustomizing = true }
+                // Named like the sheet it opens and the onboarding footer that points to it (#290).
+                Button("Customize", systemImage: CustomizeView.symbol) { isCustomizing = true }
+                    .accessibilityHint(Text("Choose and order the cards on Home"))
             }
             .refreshable { await refresh(.userRefresh) }
             .sheet(isPresented: $isCustomizing) {
