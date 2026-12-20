@@ -418,12 +418,21 @@ struct GarminTests {
         }
         let (garmin, store) = try source(fake)
         defer { store.delete() }
+        // A fixed clock: on a busy CI machine the two reads were once more than failureRetry apart.
+        var now = Date.now
+        garmin.clock = { now }
         let interval = DateInterval(start: day("2026-10-30"), end: day("2026-11-01"))
 
         #expect(try await garmin.heartRate(in: interval).map(\.date) == [day("2026-10-31")])
         let sent = fake.requests.count
         _ = try await garmin.heartRate(in: interval)
         #expect(fake.requests.count == sent, "A failed day waits failureRetry before it's asked again")
+
+        now += GarminSource.failureRetry
+        #expect(try await garmin.heartRate(in: interval).map(\.date) == [day("2026-10-31")])
+        #expect(fake.requests.count == sent + 1, "Then only the failed day is asked again")
+        let retried = fake.requests.last.flatMap { URLComponents(url: $0.url!, resolvingAgainstBaseURL: false)?.queryItems }
+        #expect(retried?.first { $0.name == "date" }?.value == "2026-10-30")
     }
 
     @Test func heartRateIsDroppedWhenTheKeyChanges() async throws {

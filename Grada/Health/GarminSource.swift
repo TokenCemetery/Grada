@@ -35,6 +35,9 @@ final class GarminSource: HealthSource {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let logger = Logger(subsystem: "Grada", category: "Garmin")
+    /// When live reads are made, for the days they cover and each cached day's age; tests hold it still, since a slow
+    /// machine can take longer than `failureRetry` between two reads.
+    @ObservationIgnored var clock: () -> Date = { .now }
     /// Intraday heart rate, and each night's sleep by wake day, by start of day. Cleared when the key changes,
     /// since it may be another account's.
     @ObservationIgnored private var heartRateDays: [Date: CachedDay<[TimedValue]>] = [:]
@@ -144,7 +147,8 @@ final class GarminSource: HealthSource {
         guard isAvailable else { return [] }
         var days: [Task<[TimedValue]?, Never>] = []
         var day = calendar.startOfDay(for: interval.start)
-        while day < interval.end, day <= .now {
+        let now = clock()
+        while day < interval.end, day <= now {
             days.append(heartRate(on: day))
             day = calendar.dayStart(byAdding: 1, to: day)
         }
@@ -156,7 +160,7 @@ final class GarminSource: HealthSource {
     /// One day's heart rate, nil if the request failed. Requests start at once, so a window's days load in
     /// parallel, and cards built in parallel share a request in flight.
     private func heartRate(on day: Date) -> Task<[TimedValue]?, Never> {
-        let now = Date.now
+        let now = clock()
         if let cached = heartRateDays[day], isCurrent(cached, day: day, now: now) { return cached.values }
         let values = Task { () -> [TimedValue]? in
             do {
@@ -175,7 +179,7 @@ final class GarminSource: HealthSource {
     /// on failure as heart rate is, with one request per `sleepChunk` days of nights not yet cached.
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         guard isAvailable else { return [] }
-        let now = Date.now
+        let now = clock()
         // A night that overlaps the interval ends on its first day through the day after its last.
         var days: [Date] = []
         var day = calendar.startOfDay(for: interval.start)

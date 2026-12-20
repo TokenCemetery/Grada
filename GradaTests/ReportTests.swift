@@ -219,7 +219,8 @@ struct ReportTests {
     @MainActor
     @Test(arguments: [(saved: -500.0, current: 1_000.0), (saved: 500.0, current: -1_000.0)])
     func walkingAdviceFollowsTheSavedFocusTarget(saved: Double, current: Double) async throws {
-        let defaults = try freshDefaults()
+        // A store per case: the cases run in parallel, and a shared one let each wipe the other's saved plan on CI.
+        let defaults = try freshDefaults("\(#function).\(saved)")
         var builder = SnapshotBuilder(source: SampleDataSource())
         let day = builder.calendar.startOfDay(for: builder.now)
         let steps = try #require(try await builder.source.daily(.steps, days: 1).last?.value)
