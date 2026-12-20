@@ -4133,6 +4133,161 @@
         }
       }
     },
+    "%lld nights" : {
+      "comment" : "HRV Sources: how many baseline nights came from a source",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Nacht"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Nächte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld night"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nights"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noche"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noches"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nuit"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld nuits"
+                }
+              }
+            }
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld रातें"
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notte"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld notti"
+                }
+              }
+            }
+          }
+        },
+        "pt" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noite"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld noites"
+                }
+              }
+            }
+          }
+        },
+        "ru" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ночь"
+                }
+              },
+              "few" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ночи"
+                }
+              },
+              "many" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ночей"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ночи"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 晚"
+          }
+        }
+      }
+    },
     "%lld of %@ workouts in the last 7 days." : {
       "localizations" : {
         "de" : {
@@ -5426,6 +5581,59 @@
         }
       }
     },
+    "Baseline, the %lld nights before" : {
+      "comment" : "HRV Sources: heading for the nights before the shown one, whose HRV forms the baseline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basiswert, die %lld Nächte davor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referencia, las %lld noches anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base, les %lld nuits précédentes"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "बेसलाइन, उससे पहले की %lld रातें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Base, le %lld notti precedenti"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Referência, as %lld noites anteriores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Базовый уровень, %lld ночей до неё"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基线：之前的 %lld 晚"
+          }
+        }
+      }
+    },
     "Check Health Access" : {
       "localizations" : {
         "de" : {
@@ -5526,6 +5734,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将昨晚的 HRV、静息心率、呼吸频率、血氧和手腕温度与你过去 30 天自己的正常范围进行比较。多项生命体征同时超出范围，往往出现在生病之前，或在高强度训练、饮酒、睡眠不足之后。该范围为你平均值上下各两个标准差。恢复会标记更小的 HRV 下降和静息心率上升，因此这里处于范围内的指标仍可能拉低恢复。"
+          }
+        }
+      }
+    },
+    "Each night uses the first source in Settings › Data Source › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für jede Nacht gilt die erste Quelle unter Einstellungen › Datenquelle › Priorität, die HRV dafür hat, daher kann der Basiswert Quellen mischen. Nächte ohne Messwert bleiben außen vor und zählen nicht als Messungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada noche usa la primera fuente de Ajustes › Fuente de datos › Prioridad que tenga HRV para ella, así que la referencia puede mezclar fuentes. Las noches sin medición quedan fuera y no cuentan como mediciones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque nuit utilise la première source de Réglages › Source de données › Priorité qui a une VFC pour elle : la base peut donc mêler des sources. Les nuits sans mesure en sont exclues et ne comptent pas comme des mesures."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर रात के लिए सेटिंग › डेटा स्रोत › प्राथमिकता में वह पहला स्रोत इस्तेमाल होता है जिसमें उस रात का HRV हो, इसलिए बेसलाइन में कई स्रोत मिल सकते हैं। बिना रीडिंग वाली रातें इसमें शामिल नहीं होतीं और माप नहीं गिनी जातीं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni notte usa la prima fonte in Impostazioni › Fonte dei dati › Priorità che ha l’HRV per quella notte, quindi la base può mescolare fonti. Le notti senza misurazione restano fuori e non contano come misurazioni."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada noite usa a primeira fonte em Ajustes › Fonte de dados › Prioridade que tenha VFC para ela, então a referência pode misturar fontes. Noites sem medição ficam de fora e não contam como medições."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Для каждой ночи берётся первый источник в Настройки › Источник данных › Приоритет, у которого есть HRV за эту ночь, поэтому базовый уровень может сочетать источники. Ночи без измерения в него не входят и не считаются измерениями."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每晚使用“设置 › 数据来源 › 优先级”中第一个有该晚 HRV 的来源，因此基线可能混合多个来源。没有读数的夜晚不计入基线，也不算作测量。"
           }
         }
       }
@@ -5686,6 +5946,58 @@
         }
       }
     },
+    "HRV Sources" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV-Quellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuentes de HRV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources de la VFC"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV स्रोत"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonti HRV"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fontes da VFC"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Источники HRV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV 来源"
+          }
+        }
+      }
+    },
     "Import Data" : {
       "localizations" : {
         "de" : {
@@ -5839,6 +6151,162 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用可将数据存入 Apple Health 的袖带式血压计测量，或在“健康”App 中添加一次读数。"
+          }
+        }
+      }
+    },
+    "Night shown on the card" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf der Karte gezeigte Nacht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noche que muestra la tarjeta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuit affichée sur la carte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कार्ड पर दिखाई गई रात"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notte mostrata sulla scheda"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noite mostrada no cartão"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ночь, показанная на карточке"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "卡片上显示的那一晚"
+          }
+        }
+      }
+    },
+    "No HRV reading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein HRV-Messwert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin medición de HRV"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune mesure de VFC"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई HRV रीडिंग नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna misurazione HRV"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem medição de VFC"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет измерения HRV"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无 HRV 读数"
+          }
+        }
+      }
+    },
+    "No reading" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Messwert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin medición"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune mesure"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई रीडिंग नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna misurazione"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem medição"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нет измерения"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无读数"
           }
         }
       }

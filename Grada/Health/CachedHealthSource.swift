@@ -151,6 +151,7 @@ nonisolated struct CachedHealthSource: HealthDataSource {
     func earliestDay() async throws -> Date? { try await base.earliestDay() }
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] { try await base.hourly(metric, on: day) }
     func origins() async throws -> [DataKind: [DataOrigin]] { try await base.origins() }
+    func overnightHRVSources(days: Int) async throws -> [NightSource?] { try await base.overnightHRVSources(days: days) }
     func time(in activity: TimedActivity, on day: Date) async throws -> TimeInterval? { try await base.time(in: activity, on: day) }
     func intake(_ intake: Intake, on day: Date) async throws -> Double? { try await base.intake(intake, on: day) }
     func heartRateRecovery(days: Int) async throws -> [DayValue] { try await base.heartRateRecovery(days: days) }

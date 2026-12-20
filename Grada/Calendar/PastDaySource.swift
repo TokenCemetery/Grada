@@ -84,6 +84,10 @@ nonisolated struct PastDaySource: HealthDataSource {
         Array(try await base.overnight(days: days + daysAgo).dropLast(daysAgo))
     }
 
+    func overnightHRVSources(days: Int) async throws -> [NightSource?] {
+        Array(try await base.overnightHRVSources(days: days + daysAgo).dropLast(daysAgo))
+    }
+
     func sleepNights(days: Int) async throws -> [SleepNight] {
         try await base.sleepNights(days: days + daysAgo).filter { $0.wakeDay < dayEnd }
     }

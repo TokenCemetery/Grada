@@ -99,10 +99,68 @@ struct SourcePriorityTests {
         #expect(try await data.heartRate(in: interval).map(\.value) == [2])
     }
 
+    /// The issue's case (#286): "first" has HRV on alternating nights but not last night, "second" every night. The
+    /// shown night and the baseline name the source each night's HRV actually came from, by the order in force.
+    @Test func hrvSourcesFollowTheNightsUsed() async throws {
+        let nights = SnapshotBuilder.baselineNights + 1
+        let data = try stored((0..<nights).map { index in
+            let offset = index - (nights - 1)
+            let first = offset != 0 && index.isMultiple(of: 2)
+            return (offset, first ? ["first": 50, "second": 60] : ["second": 60])
+        }, overnightOrigins: true)
+        let sources = try await data.overnightHRVSources(days: nights)
+        let used = try await data.overnight(days: nights)
+        #expect(sources.count == nights)
+        // Each night's source is the row whose HRV `overnight` returned: 40 from "first", 45 from "second".
+        #expect(zip(sources, used).allSatisfy { ($0?.connection == "first") == ($1.hrv == 40) })
+
+        let summary = try #require(HRVSourceSummary.make(sources))
+        let second = NightSource(connection: "second", origins: ["second watch"])
+        let first = NightSource(connection: "first", origins: ["first watch"])
+        #expect(summary.shown == second, "Last night only the second source has HRV")
+        #expect(summary.baseline == [.init(source: second, nights: 15), .init(source: first, nights: 15)])
+        #expect(summary.missingNights == 0 && summary.baselineNights == 30)
+        #expect(HRVSourceSummary.label(second, names: ["second": "Garmin Connect"]) == "second watch · Garmin Connect")
+
+        SourcePriority.set(["second", "first"], for: .overnightVitals, defaults: defaults)
+        let reordered = try #require(HRVSourceSummary.make(try await data.overnightHRVSources(days: nights)))
+        #expect(reordered.shown == second)
+        #expect(reordered.baseline == [.init(source: second, nights: 30)])
+    }
+
+    /// Until last night has data the cards show the one before; the summary follows them (#286).
+    @Test func hrvSourcesFollowTheCardsNight() {
+        let a = NightSource(connection: "a", origins: [])
+        let nights: [NightSource?] = [a, a, a, nil]
+        let previous = try? #require(HRVSourceSummary.make(nights, showsPreviousNight: true, baselineNights: 2))
+        #expect(previous?.shown == a && previous?.baselineNights == 2 && previous?.missingNights == 0)
+        let today = HRVSourceSummary.make(nights, showsPreviousNight: false, baselineNights: 2)
+        #expect(today?.shown == nil && today?.baselineNights == 2)
+    }
+
+    @MainActor
+    @Test func cardsShowLastNightWhenItHasData() async throws {
+        let builder = SnapshotBuilder(source: SampleDataSource())
+        #expect(try await !builder.showsPreviousNight(.healthStatus))
+        #expect(try await !builder.showsPreviousNight(.recovery))
+    }
+
+    /// One source with gaps: the gaps are counted apart, never as readings, and a night without HRV says so.
+    @Test func hrvSourcesCountGapsApart() async throws {
+        let data = try stored([(-3, ["first": 50]), (-1, ["first": 50])], overnightOrigins: true)
+        let summary = try #require(HRVSourceSummary.make(try await data.overnightHRVSources(days: 4)))
+        #expect(summary.shown == nil)
+        #expect(summary.baseline == [.init(source: NightSource(connection: "first", origins: ["first watch"]), nights: 2)])
+        #expect(summary.missingNights == 1 && summary.baselineNights == 3)
+        #expect(HRVSourceSummary.make([nil, nil]) == nil, "Nothing to say without any reading")
+        #expect(try await SampleDataSource().overnightHRVSources(days: 31).isEmpty, "Unknown, not empty nights")
+    }
+
     /// Rows by day offset from today and source, each with that resting heart rate, sleeping heart rate one lower,
     /// and for "first" and others: steps of 1,000 and 2,000, overnight HRV of 40 and 45, and 7 and 8 hours asleep
     /// from `bedtime(_:)`.
-    private func stored(_ days: [(offset: Int, bySource: [String: Double])]) throws -> StoredHealthData {
+    private func stored(_ days: [(offset: Int, bySource: [String: Double])],
+                        overnightOrigins: Bool = false) throws -> StoredHealthData {
         let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = ModelContext(container)
@@ -118,6 +176,7 @@ struct SourcePriorityTests {
                 row.sleepUnspecified = (source == "first" ? 7 : 8) * 3_600
                 row.bedtime = bedtime(source)
                 row.origins = [DataKind.restingHeartRate.rawValue: ["\(source) device"]]
+                if overnightOrigins { row.origins[DataKind.overnightHRV.rawValue] = ["\(source) watch"] }
                 context.insert(row)
             }
         }

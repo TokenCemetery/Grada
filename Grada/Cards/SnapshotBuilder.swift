@@ -13,7 +13,8 @@ nonisolated struct SnapshotBuilder {
     var memo = ReadCache()
 
     /// History used for personal normal ranges.
-    let baselineDays = 30
+    static let baselineNights = 30
+    let baselineDays = SnapshotBuilder.baselineNights
 
     /// Cards with a single variant ignore `variant`. `@concurrent`, so reading and scoring never run on the main actor.
     @concurrent func snapshot(for kind: CardKind, variant: CardVariant = .current) async throws -> CardSnapshot {

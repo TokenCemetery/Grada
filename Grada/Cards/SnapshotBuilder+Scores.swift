@@ -26,6 +26,22 @@ nonisolated extension SnapshotBuilder {
         )
     }
 
+    /// Whether Health Status or Recovery shows the night before last, as each does until last night has data of its
+    /// own: any vital for Health Status, HRV or heart rate for Recovery (#286).
+    func showsPreviousNight(_ kind: CardKind) async throws -> Bool {
+        switch kind {
+        case .recovery:
+            return try await recoveryDays(1).last?.hasData != true
+        case .healthStatus:
+            for (metric, _) in Self.vitals {
+                if try await Self.vitalSeries(metric, days: 1, source: source).last?.value != nil { return false }
+            }
+            return true
+        default:
+            return false
+        }
+    }
+
     static func tone(_ rating: DayRating) -> CardSnapshot.Tone {
         switch rating {
         case .good: .good

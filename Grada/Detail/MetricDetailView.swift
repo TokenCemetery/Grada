@@ -16,6 +16,8 @@ struct MetricDetailView: View {
     @State private var extraTrends: [Trend] = []
     @State private var breakdown: Breakdown?
     @State private var origins: [(kind: DataKind, origins: [DataOrigin])] = []
+    @State private var hrvSources: HRVSourceSummary?
+    @Environment(HomeModel.self) private var homeModel
 
     private var kind: CardKind { route.kind }
     private var calendar: Calendar { .current }
@@ -62,6 +64,11 @@ struct MetricDetailView: View {
                 }
                 if !origins.isEmpty {
                     DetailSection(title: String(localized: "Data from")) { OriginsView(origins: origins) }
+                }
+                if let hrvSources {
+                    DetailSection(title: String(localized: "HRV Sources")) {
+                        HRVSourcesView(summary: hrvSources, names: connectionNames)
+                    }
                 }
                 if !kind.sources.isEmpty || kind.estimateNote != nil {
                     DetailSection(title: String(localized: "Sources")) { SourcesView(sources: kind.sources, estimateNote: kind.estimateNote) }
@@ -119,6 +126,14 @@ struct MetricDetailView: View {
             snapshot = try? await builder.snapshot(for: kind)
             let all = (try? await baseSource.origins()) ?? [:]
             origins = kind.dataKinds.compactMap { kind in all[kind].map { (kind, $0) } }
+            if Self.showsHRVSources.contains(kind) {
+                // The night the card shows and the baseline nights before it, as the card compares them: until last
+                // night has data the card shows the one before, and Health Status's baseline is then a night shorter.
+                let previous = (try? await builder.showsPreviousNight(kind)) ?? false
+                let baseline = SnapshotBuilder.baselineNights - (previous && kind == .healthStatus ? 1 : 0)
+                let all = (try? await source.overnightHRVSources(days: SnapshotBuilder.baselineNights + 2)) ?? []
+                hrvSources = HRVSourceSummary.make(all, showsPreviousNight: previous, baselineNights: baseline)
+            }
         }
         .task(id: period) {
             var trendBuilder = TrendBuilder(source: source, calendar: calendar)
@@ -137,6 +152,13 @@ struct MetricDetailView: View {
             breakdown = try? await Breakdown.load(for: kind, day: day, period: period, source: source, calendar: calendar,
                                                   goals: GoalHistory(goalChanges))
         }
+    }
+
+    /// Cards comparing last night's HRV with the nights before it (#286).
+    private static let showsHRVSources: Set<CardKind> = [.healthStatus, .recovery]
+
+    private var connectionNames: [String: String] {
+        Dictionary((homeModel.importer?.connectionsInUse() ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
     }
 
     @ViewBuilder
@@ -239,6 +261,45 @@ struct OriginsView: View {
         if calendar.isDateInToday(day) { return String(localized: "Today") }
         if calendar.isDateInYesterday(day) { return String(localized: "Yesterday") }
         return day.formatted(date: .abbreviated, time: .omitted)
+    }
+}
+
+/// The shown night's HRV source, then the sources of the nights before it and the nights without a reading (#286).
+struct HRVSourcesView: View {
+    let summary: HRVSourceSummary
+    /// Connection names by `LiveHealthSource.id`.
+    let names: [String: String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Night shown on the card").font(.caption).foregroundStyle(.secondary)
+                Text(summary.shown.map { HRVSourceSummary.label($0, names: names) } ?? String(localized: "No HRV reading"))
+                    .font(.subheadline)
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Baseline, the \(summary.baselineNights) nights before").font(.caption).foregroundStyle(.secondary)
+                ForEach(summary.baseline, id: \.source) { share in
+                    row(HRVSourceSummary.label(share.source, names: names), nights: share.nights)
+                }
+                if summary.missingNights > 0 {
+                    row(String(localized: "No reading"), nights: summary.missingNights).foregroundStyle(.secondary)
+                }
+            }
+            Text("Each night uses the first source in Settings › Data Source › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func row(_ label: String, nights: Int) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label)
+            Spacer()
+            Text(String(localized: "\(nights) nights", comment: "HRV Sources: how many baseline nights came from a source")).monospacedDigit()
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
     }
 }
 

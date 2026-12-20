@@ -334,6 +334,13 @@ nonisolated enum DataKind: String, CaseIterable, Identifiable {
     }
 }
 
+/// Where one night's overnight HRV came from: the connection Grada imported it through (its `LiveHealthSource.id`)
+/// and the apps or devices that connection named for it. Names are shown as stored; no device is inferred (#286).
+nonisolated struct NightSource: Hashable {
+    let connection: String
+    let origins: [String]
+}
+
 /// An app or device whose data Grada used, and the last day it did.
 nonisolated struct DataOrigin: Hashable {
     let name: String
@@ -403,6 +410,9 @@ nonisolated protocol HealthDataSource {
     func workoutDetail(_ workout: WorkoutSummary) async throws -> WorkoutDetail
     /// The apps and devices whose data Grada used, per kind of data, most recently used first.
     func origins() async throws -> [DataKind: [DataOrigin]]
+    /// One entry per night for the `days` days ending today, oldest first: where the overnight HRV `overnight(days:)`
+    /// uses came from, nil for a night without one. Empty when the source can't tell.
+    func overnightHRVSources(days: Int) async throws -> [NightSource?]
     /// Whether a source provides the user's age and sex, so what's entered in Settings › Profile isn't used (#121).
     @MainActor func providesProfile() -> (age: Bool, sex: Bool)
     /// A copy that reads the last `days` days once, for callers that ask for long ranges many times in a row.
@@ -429,6 +439,7 @@ nonisolated extension HealthDataSource {
     func highestHeartRate(days: Int, before end: Date) async throws -> Double? { try await highestHeartRate(days: days) }
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] { [] }
     func origins() async throws -> [DataKind: [DataOrigin]] { [:] }
+    func overnightHRVSources(days: Int) async throws -> [NightSource?] { [] }
     @concurrent func withDaysLoaded(_ days: Int) async throws -> HealthDataSource { self }
     @MainActor func providesProfile() -> (age: Bool, sex: Bool) { (false, false) }
     func time(in activity: TimedActivity, on day: Date) async throws -> TimeInterval? { nil }

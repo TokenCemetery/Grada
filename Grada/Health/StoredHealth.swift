@@ -368,6 +368,17 @@ nonisolated struct StoredHealthData: HealthDataSource {
         }
     }
 
+    /// The row `overnight(days:)` takes each night's HRV from, by the same order, with the origins stored for it.
+    func overnightHRVSources(days: Int) async throws -> [NightSource?] {
+        let rows = try rows(days: days)
+        let vitals = rank(.overnightVitals)
+        return lastDays(days).map { day in
+            first(in: rows, on: day, by: vitals) { $0.overnightHRV != nil }.map {
+                NightSource(connection: $0.source, origins: $0.origins[DataKind.overnightHRV.rawValue] ?? [])
+            }
+        }
+    }
+
     /// Each night comes whole from one source; stages from different devices aren't mixed.
     func sleepNights(days: Int) async throws -> [SleepNight] {
         let rows = try rows(days: days)
