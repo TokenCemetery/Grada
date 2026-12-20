@@ -2671,12 +2671,17 @@ struct HealthStatusCountTests {
 private struct WorkoutsOnlySource: HealthDataSource {
     let base = SampleDataSource()
     var hasWorkouts = true
+    var liveHeartRate: [TimedValue] = []
+    var liveFails = false
     func workouts(days: Int) async throws -> [WorkoutSummary] { hasWorkouts ? try await base.workouts(days: days) : [] }
     func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { [] }
     func standHours(days: Int) async throws -> [DayValue] { [] }
     func overnight(days: Int) async throws -> [OvernightVitals] { [] }
     func sleepNights(days: Int) async throws -> [SleepNight] { [] }
-    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { [] }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
+        if liveFails { throw CancellationError() }
+        return liveHeartRate.filter { interval.contains($0.date) }
+    }
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
     func age() async throws -> Int? { nil }
     func biologicalSex() async throws -> BiologicalSex? { nil }
@@ -2700,6 +2705,47 @@ struct EmptyHomeTests {
     /// Workouts are stored apart from days; a history of only workouts isn't empty.
     @Test func workoutsAloneAreData() async throws {
         let model = HomeModel(source: WorkoutsOnlySource())
+        await model.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(!model.hasNoData)
+    }
+
+    /// Today's heart rate is read live and never stored: with nothing else, Home isn't empty, and the Heart Rate card
+    /// shows it without the guide beside it.
+    @Test func liveHeartRateAloneIsData() async throws {
+        let now = Date.now
+        let source = WorkoutsOnlySource(hasWorkouts: false,
+                                        liveHeartRate: [TimedValue(date: now.addingTimeInterval(-600), value: 64)])
+        #expect(try await !HomeModel.isEmpty(source, now: now))
+        #expect(try await HomeModel.isEmpty(WorkoutsOnlySource(hasWorkouts: false), now: now))
+        #expect(try await HomeModel.isEmpty(WorkoutsOnlySource(hasWorkouts: false, liveFails: true), now: now),
+                "Denied access or an offline source has nothing to show")
+    }
+
+    /// A day whose only reading a later batch cleared keeps its row, but no reading: the guide shows, and leaves
+    /// again once a reading is stored.
+    @MainActor
+    @Test func clearedReadingsAreNoData() async throws {
+        let calendar = Calendar.current
+        let container = try ModelStores.makeInMemoryContainer()
+        let writer = HealthStoreWriter(modelContainer: container)
+        let today = calendar.startOfDay(for: .now)
+        func save(steps: Double?) async throws {
+            var batch = HealthBatch(days: DateInterval(start: today, end: calendar.dayStart(byAdding: 1, to: today)))
+            batch.daily = [.steps: [DayValue(day: today, value: steps)]]
+            try await writer.save(batch, from: HealthKitReader.sourceID, merging: false, calendar: calendar)
+        }
+        let model = HomeModel(source: StoredHealthData(container: container, calendar: calendar))
+
+        try await save(steps: 4_200)
+        await model.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(!model.hasNoData)
+
+        try await save(steps: nil)
+        #expect(try await StoredHealthData(container: container, calendar: calendar).earliestDay() != nil, "The row stays")
+        await model.reload([CardID(kind: .steps)], goals: GoalHistory([]))
+        #expect(model.hasNoData)
+
+        try await save(steps: 300)
         await model.reload([CardID(kind: .steps)], goals: GoalHistory([]))
         #expect(!model.hasNoData)
     }

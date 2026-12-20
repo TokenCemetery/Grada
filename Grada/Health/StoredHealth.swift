@@ -192,6 +192,11 @@ nonisolated struct StoredDay {
 
     func value(for metric: QuantityMetric) -> Double? { metrics[metric] }
 
+    /// Whether any value is a reading, not a source's "no reading" or a value a later batch cleared (#280).
+    var hasReading: Bool {
+        !metrics.isEmpty || standHours != nil || overnightHRV != nil || sleepingHeartRate != nil || sleepNight != nil
+    }
+
     /// The night's heart rate: the lowest while asleep, or for a Garmin night its daily resting heart rate, since
     /// Garmin's API has no sleeping minimum (#242). Read here rather than imported, so days already stored get it.
     var nightHeartRate: Double? {
@@ -482,6 +487,24 @@ nonisolated struct StoredHealthData: HealthDataSource {
         var descriptor = FetchDescriptor<DaySummary>(sortBy: [SortDescriptor(\.day)])
         descriptor.fetchLimit = 1
         return try ModelContext(container).fetch(descriptor).first?.day
+    }
+
+    /// Newest rows first, a page at a time: a usable reading is nearly always on the first page, and a store of
+    /// cleared rows is read through once.
+    func hasReadings() async throws -> Bool {
+        let context = ModelContext(container)
+        // A day has a row per source, so the sort goes down to the source: pages of an unstable order could skip a row.
+        var descriptor = FetchDescriptor<DaySummary>(sortBy: [SortDescriptor(\.day, order: .reverse),
+                                                              SortDescriptor(\.dayKey), SortDescriptor(\.source)])
+        descriptor.fetchLimit = 200
+        var offset = 0
+        while true {
+            descriptor.fetchOffset = offset
+            let page = try context.fetch(descriptor)
+            if page.contains(where: { StoredDay($0).hasReading }) { return true }
+            if page.count < descriptor.fetchLimit! { return false }
+            offset += page.count
+        }
     }
 
     /// For each day, the value from the first source in `group`'s order that has one.

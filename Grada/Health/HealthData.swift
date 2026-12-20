@@ -404,6 +404,8 @@ nonisolated protocol HealthDataSource {
     func workouts(days: Int) async throws -> [WorkoutSummary]
     /// The oldest day with data, where the calendar starts. Nil if unknown.
     func earliestDay() async throws -> Date?
+    /// Whether any stored day holds a usable reading: a row whose values were all cleared doesn't count (#280).
+    func hasReadings() async throws -> Bool
     /// Hourly totals of a cumulative metric on `day`, oldest first; hours without data are left out.
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue]
     /// Heart rate, distance and route of one workout.
@@ -435,6 +437,7 @@ nonisolated protocol HealthDataSource {
 
 nonisolated extension HealthDataSource {
     func earliestDay() async throws -> Date? { nil }
+    func hasReadings() async throws -> Bool { try await earliestDay() != nil }
     /// Sources whose data ends today can't tell later readings apart, so they answer for the last `days` days.
     func highestHeartRate(days: Int, before end: Date) async throws -> Double? { try await highestHeartRate(days: days) }
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] { [] }

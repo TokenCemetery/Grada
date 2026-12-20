@@ -82,10 +82,13 @@ final class HomeModel {
         }
     }
 
-    /// Off the main thread, like the cards' reads. Workouts are stored apart from days, so a workouts-only history
-    /// has no earliest day (#280).
-    @concurrent nonisolated private static func isEmpty(_ source: HealthDataSource) async throws -> Bool {
-        guard try await source.earliestDay() == nil else { return false }
-        return try await source.workouts(days: 365).isEmpty
+    /// Off the main thread, like the cards' reads. Empty until a usable reading is stored, a workout is, or the
+    /// sources have heart rate or sleep from the last day, which is read live and not stored (#280). A live read
+    /// that fails, with Health access denied or a source offline, has nothing to show, so it doesn't hide the guide.
+    @concurrent nonisolated static func isEmpty(_ source: HealthDataSource, now: Date = .now) async throws -> Bool {
+        guard try await !source.hasReadings(), try await source.workouts(days: 365).isEmpty else { return false }
+        let lastDay = DateInterval(start: now.addingTimeInterval(-24 * 3600), end: now)
+        guard (try? await source.heartRate(in: lastDay))?.isEmpty ?? true else { return false }
+        return (try? await source.sleepPeriods(in: lastDay))?.isEmpty ?? true
     }
 }

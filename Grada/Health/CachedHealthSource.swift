@@ -149,6 +149,7 @@ nonisolated struct CachedHealthSource: HealthDataSource {
     func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
     @MainActor func providesProfile() -> (age: Bool, sex: Bool) { base.providesProfile() }
     func earliestDay() async throws -> Date? { try await base.earliestDay() }
+    func hasReadings() async throws -> Bool { try await base.hasReadings() }
     func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] { try await base.hourly(metric, on: day) }
     func origins() async throws -> [DataKind: [DataOrigin]] { try await base.origins() }
     func overnightHRVSources(days: Int) async throws -> [NightSource?] { try await base.overnightHRVSources(days: days) }
