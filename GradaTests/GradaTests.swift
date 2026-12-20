@@ -988,10 +988,10 @@ struct RecoveryTests {
     @Test func hrvAndRestingHeartRateFlagAtOneSD() async throws {
         #expect(try #require(Recovery.status(input(hrv: 58.1))).rating == .good)
         #expect(try #require(Recovery.status(input(hrv: 59.3))).rating == .good, "Past 0.5 SD but within 1 SD")
-        #expect(try #require(Recovery.status(input(hrv: 57.9))).reason == "HRV below normal")
+        #expect(try #require(Recovery.status(input(hrv: 57.9))).reason == "HRV below baseline")
         #expect(try #require(Recovery.status(input(hrv: 80))).rating == .good, "High HRV isn't a fatigue sign")
         #expect(try #require(Recovery.status(input(rhr: 56.9))).rating == .good)
-        #expect(try #require(Recovery.status(input(rhr: 57.1))).reason == "Resting HR high")
+        #expect(try #require(Recovery.status(input(rhr: 57.1))).reason == "Resting HR above baseline")
         #expect(try #require(Recovery.status(input(rhr: 48))).rating == .good, "Low resting HR isn't a fatigue sign")
     }
 
@@ -1003,7 +1003,7 @@ struct RecoveryTests {
                                            restingHeartRateHistory: Array(repeating: 54, count: 10), asleep: nil))
         }
         #expect(try #require(status(56)).rating == .good)
-        #expect(try #require(status(58)).reason == "Resting HR high")
+        #expect(try #require(status(58)).reason == "Resting HR above baseline")
     }
 
     /// AASM/SRS: at least 7 hours.
@@ -1022,7 +1022,7 @@ struct RecoveryTests {
 
     @Test func twoOrMoreOffIsPoorAndCounted() async throws {
         let result = try #require(Recovery.status(input(hrv: 50, rhr: 58, asleep: 5 * 3600, breathing: 17)))
-        #expect(result == Recovery.Result(rating: .poor, measured: 4, inRange: 0, reason: "HRV below normal · 3 more off"))
+        #expect(result == Recovery.Result(rating: .poor, measured: 4, inRange: 0, reason: "HRV below baseline · 3 more off"))
         #expect(try #require(Recovery.status(input(hrv: 50, asleep: 6 * 3600))).rating == .poor)
     }
 

@@ -431,8 +431,8 @@ struct ScoreBreakdownTests {
         #expect(checks[1].limit == 57)
         #expect(checks[2].limit == 7 * 3600)
         #expect(abs(checks[3].limit - 15.5) < 0.000_1)
-        #expect(checks.filter(\.isOff).map(\.reason) == ["HRV below normal"])
-        #expect(Recovery.status(input)?.reason == "HRV below normal", "Status counts the same checks")
+        #expect(checks.filter(\.isOff).map(\.reason) == ["HRV below baseline"])
+        #expect(Recovery.status(input)?.reason == "HRV below baseline", "Status counts the same checks")
     }
 
     /// Each step's cause takes the change actually applied, so the amounts add up to the level's change.

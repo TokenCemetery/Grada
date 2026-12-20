@@ -24,7 +24,7 @@ nonisolated enum Recovery {
         /// Inputs measured with enough history to judge, and how many of them were within their threshold.
         let measured: Int
         let inRange: Int
-        /// The first input that's off, e.g. "HRV below normal", or "Close to your normal".
+        /// The first input that's off, e.g. "HRV below baseline", or "Close to your normal".
         let reason: String
     }
 
@@ -50,7 +50,8 @@ nonisolated enum Recovery {
         /// The threshold: the lowest healthy value when `higherIsBetter`, otherwise the highest.
         let limit: Double
         let higherIsBetter: Bool
-        /// How it's described when off, e.g. "HRV below normal".
+        /// How it's described when off, e.g. "HRV below baseline". "Baseline", not "normal": Health Status's normal range
+        /// is wider and two-sided, so a reading can be in range there and still off here (#278).
         let reason: String
 
         var isOff: Bool { higherIsBetter ? value < limit : value > limit }
@@ -75,7 +76,7 @@ nonisolated enum Recovery {
         if let hrv = input.hrv, hrv > 0,
            let spread = Baseline.spread(history: input.hrvHistory.filter { $0 > 0 }.map(log), minimumSD: minimumLogHRVSD) {
             checks.append(Check(kind: .hrv, value: hrv, limit: exp(spread.mean - singleNightThresholdInSD * spread.sd),
-                                higherIsBetter: true, reason: String(localized: "HRV below normal")))
+                                higherIsBetter: true, reason: String(localized: "HRV below baseline")))
         }
         // The SD floor is 3 bpm, so a night must be at least 3 bpm above the mean to count: the same minimum
         // distance the Resting Heart Rate card's normal range uses.
@@ -83,7 +84,7 @@ nonisolated enum Recovery {
            let spread = Baseline.spread(history: input.restingHeartRateHistory.filter { $0 > 0 },
                                         minimumSD: QuantityMetric.restingHeartRate.minimumHalfWidth) {
             checks.append(Check(kind: .restingHeartRate, value: rhr, limit: spread.mean + singleNightThresholdInSD * spread.sd,
-                                higherIsBetter: false, reason: String(localized: "Resting HR high")))
+                                higherIsBetter: false, reason: String(localized: "Resting HR above baseline")))
         }
         guard !checks.isEmpty else { return nil }
         if let asleep = input.asleep {

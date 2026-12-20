@@ -100,14 +100,14 @@ struct BaselineEdgeTests {
 
 private let recoveryStatusCases: [([Recovery.Check.Kind], DayRating, String)] = [
     ([], .good, "Close to your normal"),
-    ([.hrv], .fair, "HRV below normal"),
+    ([.hrv], .fair, "HRV below baseline"),
     ([.sleep], .fair, "Short sleep"),
     ([.breathing], .fair, "Breathing rate up"),
-    ([.restingHeartRate, .breathing], .poor, "Resting HR high · 1 more off"),
+    ([.restingHeartRate, .breathing], .poor, "Resting HR above baseline · 1 more off"),
     ([.sleep, .breathing], .poor, "Short sleep · 1 more off"),
-    ([.hrv, .sleep], .poor, "HRV below normal · 1 more off"),
-    ([.restingHeartRate, .sleep, .breathing], .poor, "Resting HR high · 2 more off"),
-    ([.hrv, .restingHeartRate, .sleep, .breathing], .poor, "HRV below normal · 3 more off"),
+    ([.hrv, .sleep], .poor, "HRV below baseline · 1 more off"),
+    ([.restingHeartRate, .sleep, .breathing], .poor, "Resting HR above baseline · 2 more off"),
+    ([.hrv, .restingHeartRate, .sleep, .breathing], .poor, "HRV below baseline · 3 more off"),
 ]
 
 private let sleepCases: [(TimeInterval, Bool)] = [(7 * 3600, false), (7 * 3600 - 1, true), (0, true), (12 * 3600, false)]
@@ -303,7 +303,7 @@ struct RecoveryEdgeTests {
         // HRV still calibrating, breathing without history: resting HR and sleep are measured.
         let result = try #require(Recovery.status(input(hrv: 40, hrvHistory: [60, 60], rhr: 60, rhrHistory: steadyRHR,
                                                         asleep: 8 * 3600, breathing: 30)))
-        #expect(result == Recovery.Result(rating: .fair, measured: 2, inRange: 1, reason: "Resting HR high"))
+        #expect(result == Recovery.Result(rating: .fair, measured: 2, inRange: 1, reason: "Resting HR above baseline"))
     }
 }
 
@@ -919,5 +919,55 @@ struct MaxHeartRateEdgeTests {
     @Test(arguments: recordedCases)
     func recordedRaisesTheFormulaUpToTheCap(_ recorded: Double, expected: Double) throws {
         #expect(abs(try #require(Resources.maxHeartRate(age: 30, highestRecorded: recorded)) - expected) < 1e-9)
+    }
+}
+
+// MARK: - Health Status and Recovery on one HRV reading (#278)
+
+/// One source whose HRV was 60 ms for 30 nights and 56 ms last night, with a steady sleeping heart rate.
+private struct SteadyHRVDipSource: HealthDataSource {
+    let base = SampleDataSource()
+
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] { try await base.daily(metric, days: days) }
+    func standHours(days: Int) async throws -> [DayValue] { try await base.standHours(days: days) }
+    func overnight(days: Int) async throws -> [OvernightVitals] {
+        let nights = try await base.overnight(days: days)
+        return nights.enumerated().map { index, night in
+            var night = night
+            night.hrv = index == nights.count - 1 ? 56 : 60
+            night.heartRate = 55
+            return night
+        }
+    }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await base.sleepNights(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await base.heartRate(in: interval) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
+    func age() async throws -> Int? { try await base.age() }
+    func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
+    func highestHeartRate(days: Int) async throws -> Double? { try await base.highestHeartRate(days: days) }
+}
+
+@MainActor
+struct HRVExplanationTests {
+    /// 56 ms is inside Health Status's 60 ± 6 ms range but under Recovery's 1 SD threshold (60 × e^−0.05 ≈ 57 ms).
+    /// The calculations differ on purpose; the words say which check is which.
+    @Test func inRangeHRVCanStillLowerRecovery() async throws {
+        let builder = SnapshotBuilder(source: SteadyHRVDipSource())
+        let health = try await builder.snapshot(for: .healthStatus)
+        guard case .vitals(let vitals) = health.detail else { Issue.record("\(health.detail)"); return }
+        #expect(try #require(vitals.first { $0.name == "HRV" }).state == .inRange)
+
+        let recovery = try await builder.snapshot(for: .recovery)
+        let reason = try #require(recovery.comparison)
+        #expect(reason.hasPrefix("HRV below baseline"), "Not \"below normal\", which Health Status contradicts")
+        let checks = try #require(try await builder.recoveryDays(1).last?.checks)
+        let hrv = try #require(checks.first { $0.kind == .hrv })
+        #expect(hrv.isOff && hrv.reason == "HRV below baseline")
+        #expect(abs(hrv.limit - 60 * exp(-0.05)) < 0.01)
+
+        // Each explanation names the other card's threshold, so the two cards don't read as the same check.
+        #expect(CardKind.healthStatus.explanation.contains("can still lower Recovery"))
+        #expect(CardKind.recovery.explanation.contains("can be in range there and still count as off here"))
     }
 }

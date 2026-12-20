@@ -8,7 +8,7 @@ struct RecommendationTests {
         #expect(!input.shouldHoldGoalIncreases)
         input.readiness = .init(rating: .good, measured: 4, inRange: 4, reason: "Ready")
         #expect(!input.shouldHoldGoalIncreases)
-        input.bodyWarning = "HRV below normal"
+        input.bodyWarning = "HRV below baseline"
         #expect(input.shouldHoldGoalIncreases)
         input.bodyWarning = nil
         input.loadRatio = Strain.dangerRatio

@@ -267,7 +267,7 @@ struct GarminTests {
 
         let builder = SnapshotBuilder(source: stored)
         let recovery = try #require(try await builder.recoveryDays(1).first)
-        #expect(recovery.result?.reason == "Resting HR high")
+        #expect(recovery.result?.reason == "Resting HR above baseline")
         let check = try #require(recovery.checks.first { $0.kind == .restingHeartRate })
         #expect(check.value == 55 && check.isOff)
     }

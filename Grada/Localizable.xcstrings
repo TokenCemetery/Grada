@@ -5295,6 +5295,214 @@
         }
       }
     },
+    "Compares last night's HRV, resting heart rate, breathing rate, blood oxygen and wrist temperature with your own normal range from the last 30 days. Several vitals out of range together often come before illness or follow heavy training, alcohol or poor sleep. The range reaches two standard deviations either side of your average. Recovery flags smaller drops in HRV and rises in resting heart rate, so a vital in range here can still lower Recovery." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergleicht HRV, Ruhepuls, Atemfrequenz, Blutsauerstoff und Handgelenktemperatur der letzten Nacht mit deinem eigenen Normbereich der letzten 30 Tage. Mehrere Vitalwerte außerhalb des Bereichs treten oft vor einer Erkrankung auf oder folgen auf hartes Training, Alkohol oder schlechten Schlaf. Der Bereich reicht zwei Standardabweichungen beiderseits deines Durchschnitts. Erholung erfasst schon kleinere HRV-Abfälle und Ruhepuls-Anstiege, daher kann ein Vitalwert hier im Bereich liegen und die Erholung trotzdem senken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compara el HRV de anoche, la frecuencia cardíaca en reposo, la frecuencia respiratoria, el oxígeno en sangre y la temperatura de la muñeca con tu propio rango normal de los últimos 30 días. Varias constantes fuera de rango a la vez suelen preceder a una enfermedad o seguir a un entrenamiento intenso, al alcohol o a un mal descanso. El rango llega a dos desviaciones estándar a cada lado de tu promedio. Recuperación detecta bajadas de HRV y subidas de la frecuencia cardíaca en reposo más pequeñas, así que una constante dentro del rango aquí aún puede bajar la Recuperación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compare la VFC, la fréquence cardiaque au repos, la fréquence respiratoire, l’oxygène sanguin et la température du poignet de la nuit dernière à votre plage normale des 30 derniers jours. Plusieurs constantes hors plage en même temps précèdent souvent une maladie ou suivent un entraînement intense, de l’alcool ou un mauvais sommeil. La plage s’étend à deux écarts types de part et d’autre de votre moyenne. Récupération signale des baisses de VFC et des hausses de fréquence cardiaque au repos plus faibles : une constante dans la plage ici peut donc quand même abaisser la Récupération."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछली रात के HRV, विश्राम हृदय गति, साँस की दर, ब्लड ऑक्सीजन और कलाई के तापमान की तुलना पिछले 30 दिनों की आपकी अपनी सामान्य सीमा से करता है। कई वाइटल एक साथ सीमा से बाहर होना अक्सर बीमारी से पहले या भारी ट्रेनिंग, शराब या कम नींद के बाद होता है। यह सीमा आपके औसत के दोनों ओर दो मानक विचलन तक जाती है। रिकवरी HRV में छोटी गिरावट और विश्राम हृदय गति में छोटी बढ़त भी पकड़ती है, इसलिए यहाँ सीमा में रहा वाइटल भी रिकवरी घटा सकता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Confronta HRV, frequenza cardiaca a riposo, frequenza respiratoria, ossigeno nel sangue e temperatura al polso di stanotte con il tuo intervallo normale degli ultimi 30 giorni. Più parametri fuori norma insieme spesso precedono una malattia o seguono un allenamento intenso, alcol o poco sonno. L’intervallo arriva a due deviazioni standard da entrambi i lati della tua media. Recupero segnala cali di HRV e aumenti della frequenza cardiaca a riposo più piccoli, quindi un parametro nell’intervallo qui può comunque abbassare il Recupero."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compara a VFC, a frequência cardíaca em repouso, a frequência respiratória, o oxigênio no sangue e a temperatura do pulso da última noite com a sua própria faixa normal dos últimos 30 dias. Vários indicadores fora da faixa ao mesmo tempo costumam vir antes de uma doença ou depois de treino pesado, álcool ou sono ruim. A faixa vai até dois desvios-padrão de cada lado da sua média. Recuperação sinaliza quedas de VFC e subidas da frequência cardíaca em repouso menores, então um indicador dentro da faixa aqui ainda pode baixar a Recuperação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сравнивает HRV прошлой ночи, пульс покоя, частоту дыхания, кислород в крови и температуру запястья с вашей нормой за последние 30 дней. Если сразу несколько показателей вне нормы, это часто предшествует болезни или следует за тяжёлой тренировкой, алкоголем или плохим сном. Норма — два стандартных отклонения в обе стороны от вашего среднего. Восстановление замечает и меньшее падение HRV или рост пульса покоя, поэтому показатель в норме здесь всё равно может снизить Восстановление."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将昨晚的 HRV、静息心率、呼吸频率、血氧和手腕温度与你过去 30 天自己的正常范围进行比较。多项生命体征同时超出范围，往往出现在生病之前，或在高强度训练、饮酒、睡眠不足之后。该范围为你平均值上下各两个标准差。恢复会标记更小的 HRV 下降和静息心率上升，因此这里处于范围内的指标仍可能拉低恢复。"
+          }
+        }
+      }
+    },
+    "How ready your body is for strain today. Each input is checked against a threshold: overnight HRV more than one standard deviation below your baseline, resting heart rate more than one standard deviation above it, under 7 hours of sleep, or breathing rate above your normal range. Good: nothing off, a good day to push. Fair: one input off. Poor: two or more; favour easy training and rest. These thresholds are tighter than Health Status's normal range, which reaches two standard deviations either side, so HRV or resting heart rate can be in range there and still count as off here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie bereit dein Körper heute für Belastung ist. Jede Eingangsgröße wird an einem Schwellenwert geprüft: nächtliche HRV mehr als eine Standardabweichung unter deinem Basiswert, Ruhepuls mehr als eine Standardabweichung darüber, weniger als 7 Stunden Schlaf oder Atemfrequenz über deinem Normbereich. Gut: nichts auffällig, ein guter Tag zum Pushen. Mittel: eine Eingangsgröße auffällig. Schlecht: zwei oder mehr; bevorzuge leichtes Training und Ruhe. Diese Schwellen sind enger als der Normbereich des Gesundheitsstatus, der zwei Standardabweichungen beiderseits reicht. HRV oder Ruhepuls können dort im Bereich liegen und hier trotzdem als auffällig zählen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué tan preparado está tu cuerpo para el esfuerzo hoy. Cada entrada se compara con un umbral: HRV nocturno a más de una desviación estándar por debajo de tu referencia, frecuencia cardíaca en reposo a más de una desviación estándar por encima, menos de 7 horas de sueño o frecuencia respiratoria por encima de tu rango normal. Bueno: nada fuera de lugar, buen día para exigirte. Regular: una entrada fuera. Malo: dos o más; prioriza el entrenamiento suave y el descanso. Son más estrictos que el rango normal de Estado de salud, que llega a dos desviaciones estándar a cada lado, así que el HRV o la frecuencia cardíaca en reposo pueden estar en rango allí y aun así contar como fuera aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À quel point votre corps est prêt pour l’effort aujourd’hui. Chaque entrée est comparée à un seuil : VFC nocturne de plus d’un écart type sous votre base, fréquence cardiaque au repos de plus d’un écart type au-dessus, moins de 7 heures de sommeil, ou fréquence respiratoire au-dessus de votre plage normale. Bon : rien d’anormal, bon jour pour se dépasser. Moyen : une entrée hors norme. Mauvais : deux ou plus ; privilégiez un entraînement facile et du repos. Ces seuils sont plus serrés que la plage normale d’État de santé, qui s’étend à deux écarts types de part et d’autre : la VFC ou la fréquence cardiaque au repos peuvent y être dans la plage et compter ici comme hors norme."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका शरीर आज स्ट्रेन के लिए कितना तैयार है। हर इनपुट को एक सीमा से जाँचा जाता है: रात का HRV आपकी बेसलाइन से एक मानक विचलन से ज़्यादा नीचे, विश्राम हृदय गति उससे एक मानक विचलन से ज़्यादा ऊपर, 7 घंटे से कम नींद, या साँस की दर आपकी सामान्य सीमा से ऊपर। अच्छा: कुछ गड़बड़ नहीं, ज़ोर लगाने का अच्छा दिन। ठीक: एक इनपुट गड़बड़। खराब: दो या ज़्यादा; हल्की ट्रेनिंग और आराम चुनें। ये सीमाएँ स्वास्थ्य स्थिति की सामान्य सीमा से सख्त हैं, जो दोनों ओर दो मानक विचलन तक जाती है, इसलिए HRV या विश्राम हृदय गति वहाँ सीमा में होकर भी यहाँ गड़बड़ गिनी जा सकती है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto è pronto il tuo corpo per lo sforzo oggi. Ogni parametro viene confrontato con una soglia: HRV notturno oltre una deviazione standard sotto la tua base, frequenza cardiaca a riposo oltre una deviazione standard sopra la base, meno di 7 ore di sonno o frequenza respiratoria sopra il tuo intervallo normale. Buono: nessun parametro fuori norma, giornata adatta a spingere. Discreto: un parametro fuori norma. Scarso: due o più; meglio allenamento leggero e riposo. Sono più stretti dell’intervallo normale di Stato di salute, che arriva a due deviazioni standard da entrambi i lati, quindi HRV o frequenza cardiaca a riposo possono essere nell’intervallo lì e contare comunque fuori norma qui."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quão preparado seu corpo está para o esforço hoje. Cada critério é verificado em relação a um limite: VFC noturna mais de um desvio-padrão abaixo da sua referência, frequência cardíaca em repouso mais de um desvio-padrão acima dela, menos de 7 horas de sono ou frequência respiratória acima da sua faixa normal. Bom: nada fora do normal, um bom dia para puxar. Regular: um critério fora. Ruim: dois ou mais; prefira treino leve e descanso. Eles são mais rígidos que a faixa normal do Estado de saúde, que vai até dois desvios-padrão de cada lado, então a VFC ou a frequência cardíaca em repouso podem estar na faixa lá e ainda contar como fora aqui."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько ваш организм готов к нагрузке сегодня. Каждый показатель проверяется по порогу: ночная HRV более чем на одно стандартное отклонение ниже вашего базового уровня, пульс покоя более чем на одно стандартное отклонение выше него, сон менее 7 часов или частота дыхания выше вашей нормы. Хорошо: всё в норме, хороший день, чтобы выложиться. Нормально: один показатель вне нормы. Плохо: два и больше; выбирайте лёгкие тренировки и отдых. Эти пороги строже нормы в «Состоянии здоровья», которая составляет два стандартных отклонения в обе стороны, поэтому HRV или пульс покоя могут быть там в норме и всё равно считаться здесь отклонением."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的身体今天对负荷的准备程度。每个输入项都对照一个阈值检查：夜间 HRV 比你的基线低超过一个标准差，静息心率比基线高超过一个标准差，睡眠不足 7 小时，或呼吸频率高于你的正常范围。良好：一切正常，适合发力的一天。一般：一项异常。较差：两项或更多；建议轻松训练和休息。这些阈值比健康状态的正常范围（上下各两个标准差）更严格，因此 HRV 或静息心率在那里处于范围内，在这里仍可能算作异常。"
+          }
+        }
+      }
+    },
+    "HRV below baseline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV unter Basiswert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV por debajo de tu referencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VFC sous votre base"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV बेसलाइन से कम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV sotto la base"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VFC abaixo da referência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV ниже базового уровня"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HRV 低于基线"
+          }
+        }
+      }
+    },
+    "Resting HR above baseline" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ruhepuls über Basiswert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FC en reposo sobre tu referencia"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FC au repos au-dessus de votre base"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "विश्राम HR बेसलाइन से ज़्यादा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FC a riposo sopra la base"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "FC em repouso acima da referência"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пульс покоя выше базового уровня"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静息心率高于基线"
+          }
+        }
+      }
+    },
     "−%@ of %@" : {
       "localizations" : {
         "de" : {
@@ -13340,58 +13548,6 @@
         }
       }
     },
-    "Compares last night's HRV, resting heart rate, breathing rate, blood oxygen and wrist temperature with your own normal range from the last 30 days. Several vitals out of range together often come before illness or follow heavy training, alcohol or poor sleep." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vergleicht HRV, Ruhepuls, Atemfrequenz, Blutsauerstoff und Handgelenktemperatur der letzten Nacht mit deinem eigenen Normbereich der letzten 30 Tage. Mehrere Vitalwerte außerhalb des Bereichs treten oft vor einer Erkrankung auf oder folgen auf hartes Training, Alkohol oder schlechten Schlaf."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compara el HRV de anoche, la frecuencia cardíaca en reposo, la frecuencia respiratoria, el oxígeno en sangre y la temperatura de la muñeca con tu propio rango normal de los últimos 30 días. Varias constantes fuera de rango a la vez suelen preceder a una enfermedad o seguir a un entrenamiento intenso, al alcohol o a un mal descanso."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compare la VFC, la fréquence cardiaque au repos, la fréquence respiratoire, l’oxygène sanguin et la température du poignet de la nuit dernière à votre plage normale des 30 derniers jours. Plusieurs constantes hors plage en même temps précèdent souvent une maladie ou suivent un entraînement intense, de l’alcool ou un mauvais sommeil."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पिछली रात के HRV, विश्राम हृदय गति, साँस की दर, ब्लड ऑक्सीजन और कलाई के तापमान की तुलना पिछले 30 दिनों की आपकी अपनी सामान्य सीमा से करता है। कई वाइटल एक साथ सीमा से बाहर होना अक्सर बीमारी से पहले या भारी ट्रेनिंग, शराब या कम नींद के बाद होता है।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Confronta HRV, frequenza cardiaca a riposo, frequenza respiratoria, ossigeno nel sangue e temperatura al polso di stanotte con il tuo intervallo normale degli ultimi 30 giorni. Più parametri fuori norma insieme spesso precedono una malattia o seguono un allenamento intenso, alcol o poco sonno."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Compara a VFC, a frequência cardíaca em repouso, a frequência respiratória, o oxigênio no sangue e a temperatura do pulso da última noite com a sua própria faixa normal dos últimos 30 dias. Vários indicadores fora da faixa ao mesmo tempo costumam vir antes de uma doença ou depois de treino pesado, álcool ou sono ruim."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Сравнивает HRV прошлой ночи, пульс покоя, частоту дыхания, кислород в крови и температуру запястья с вашей нормой за последние 30 дней. Если сразу несколько показателей вне нормы, это часто предшествует болезни или следует за тяжёлой тренировкой, алкоголем или плохим сном."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "将昨晚的 HRV、静息心率、呼吸频率、血氧和手腕温度与你过去 30 天自己的正常范围进行比较。多项生命体征同时超出范围，往往出现在生病之前，或在高强度训练、饮酒、睡眠不足之后。"
-          }
-        }
-      }
-    },
     "Comparing the last 7 days' load with the last 28" : {
       "localizations" : {
         "de" : {
@@ -21200,58 +21356,6 @@
         }
       }
     },
-    "How ready your body is for strain today. Each input is checked against a threshold: overnight HRV more than one standard deviation below your baseline, resting heart rate more than one standard deviation above it, under 7 hours of sleep, or breathing rate above your normal range. Good: nothing off, a good day to push. Fair: one input off. Poor: two or more; favour easy training and rest." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wie bereit dein Körper heute für Belastung ist. Jede Eingangsgröße wird an einem Schwellenwert geprüft: nächtliche HRV mehr als eine Standardabweichung unter deinem Basiswert, Ruhepuls mehr als eine Standardabweichung darüber, weniger als 7 Stunden Schlaf oder Atemfrequenz über deinem Normbereich. Gut: nichts auffällig, ein guter Tag zum Pushen. Mittel: eine Eingangsgröße auffällig. Schlecht: zwei oder mehr; bevorzuge leichtes Training und Ruhe."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué tan preparado está tu cuerpo para el esfuerzo hoy. Cada entrada se compara con un umbral: HRV nocturno a más de una desviación estándar por debajo de tu referencia, frecuencia cardíaca en reposo a más de una desviación estándar por encima, menos de 7 horas de sueño o frecuencia respiratoria por encima de tu rango normal. Bueno: nada fuera de lugar, buen día para exigirte. Regular: una entrada fuera. Malo: dos o más; prioriza el entrenamiento suave y el descanso."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "À quel point votre corps est prêt pour l’effort aujourd’hui. Chaque entrée est comparée à un seuil : VFC nocturne de plus d’un écart type sous votre base, fréquence cardiaque au repos de plus d’un écart type au-dessus, moins de 7 heures de sommeil, ou fréquence respiratoire au-dessus de votre plage normale. Bon : rien d’anormal, bon jour pour se dépasser. Moyen : une entrée hors norme. Mauvais : deux ou plus ; privilégiez un entraînement facile et du repos."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आपका शरीर आज स्ट्रेन के लिए कितना तैयार है। हर इनपुट को एक सीमा से जाँचा जाता है: रात का HRV आपकी बेसलाइन से एक मानक विचलन से ज़्यादा नीचे, विश्राम हृदय गति उससे एक मानक विचलन से ज़्यादा ऊपर, 7 घंटे से कम नींद, या साँस की दर आपकी सामान्य सीमा से ऊपर। अच्छा: कुछ गड़बड़ नहीं, ज़ोर लगाने का अच्छा दिन। ठीक: एक इनपुट गड़बड़। खराब: दो या ज़्यादा; हल्की ट्रेनिंग और आराम चुनें।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quanto è pronto il tuo corpo per lo sforzo oggi. Ogni parametro viene confrontato con una soglia: HRV notturno oltre una deviazione standard sotto la tua base, frequenza cardiaca a riposo oltre una deviazione standard sopra la base, meno di 7 ore di sonno o frequenza respiratoria sopra il tuo intervallo normale. Buono: nessun parametro fuori norma, giornata adatta a spingere. Discreto: un parametro fuori norma. Scarso: due o più; meglio allenamento leggero e riposo."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quão preparado seu corpo está para o esforço hoje. Cada critério é verificado em relação a um limite: VFC noturna mais de um desvio-padrão abaixo da sua referência, frequência cardíaca em repouso mais de um desvio-padrão acima dela, menos de 7 horas de sono ou frequência respiratória acima da sua faixa normal. Bom: nada fora do normal, um bom dia para puxar. Regular: um critério fora. Ruim: dois ou mais; prefira treino leve e descanso."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Насколько ваш организм готов к нагрузке сегодня. Каждый показатель проверяется по порогу: ночная HRV более чем на одно стандартное отклонение ниже вашего базового уровня, пульс покоя более чем на одно стандартное отклонение выше него, сон менее 7 часов или частота дыхания выше вашей нормы. Хорошо: всё в норме, хороший день, чтобы выложиться. Нормально: один показатель вне нормы. Плохо: два и больше; выбирайте лёгкие тренировки и отдых."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你的身体今天对负荷的准备程度。每个输入项都对照一个阈值检查：夜间 HRV 比你的基线低超过一个标准差，静息心率比基线高超过一个标准差，睡眠不足 7 小时，或呼吸频率高于你的正常范围。良好：一切正常，适合发力的一天。一般：一项异常。较差：两项或更多；建议轻松训练和休息。"
-          }
-        }
-      }
-    },
     "How to Get a Key" : {
       "localizations" : {
         "de" : {
@@ -21664,58 +21768,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "HRV 均衡"
-          }
-        }
-      }
-    },
-    "HRV below normal" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV unter Normal"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV por debajo de lo normal"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VFC sous la normale"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV सामान्य से कम"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV sotto il normale"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "VFC abaixo do normal"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV ниже нормы"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HRV 低于正常"
           }
         }
       }
@@ -35180,58 +35232,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "высокий пульс покоя"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "静息心率偏高"
-          }
-        }
-      }
-    },
-    "Resting HR high" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ruhepuls hoch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FC en reposo alta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FC au repos élevée"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "विश्राम HR ज़्यादा"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FC a riposo alta"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "FC em repouso alta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пульс покоя высокий"
           }
         },
         "zh-Hans" : {
