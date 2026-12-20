@@ -5791,6 +5791,58 @@
         }
       }
     },
+    "Measure with a blood pressure cuff that saves to Apple Health, or add a reading in the Health app." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Miss mit einer Blutdruckmanschette, die in Apple Health speichert, oder trage einen Messwert in der Health-App ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mide con un tensiómetro de brazalete que guarde en Apple Health o añade una medición en la app Salud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesurez avec un tensiomètre à brassard qui enregistre dans Apple Health, ou ajoutez une mesure dans l’app Santé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health में सेव करने वाले ब्लड प्रेशर कफ़ से मापें, या Health ऐप में रीडिंग जोड़ें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misura con un bracciale per la pressione che salva in Apple Health, oppure aggiungi una misurazione nell’app Salute."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meça com um medidor de pressão de braçadeira que salve no Apple Health ou adicione uma medição no app Saúde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Измерьте давление тонометром с манжетой, который сохраняет данные в Apple Health, или добавьте измерение в приложении «Здоровье»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用可将数据存入 Apple Health 的袖带式血压计测量，或在“健康”App 中添加一次读数。"
+          }
+        }
+      }
+    },
     "No readings yet" : {
       "localizations" : {
         "de" : {

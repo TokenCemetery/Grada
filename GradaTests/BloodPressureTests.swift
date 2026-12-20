@@ -67,6 +67,20 @@ struct BloodPressureTests {
         #expect(try await SnapshotBuilder(source: StoredHealthData(container: store)).snapshot(for: .bloodPressure).value == nil)
     }
 
+    /// Missing or incomplete readings show No data with a cuff hint, not the heart cards' watch hint (#285).
+    @Test func emptyCardPointsToACuff() async throws {
+        for readings in [[], [(0, ["health": (120, nil)])]] as [[(offset: Int, bySource: [String: (Double?, Double?)])]] {
+            let store = try store(readings)
+            #expect(try await SnapshotBuilder(source: StoredHealthData(container: store)).snapshot(for: .bloodPressure).value == nil)
+        }
+        let hint = CardKind.bloodPressure.missingDataHint
+        #expect(hint.contains("blood pressure cuff") && hint.contains("Apple Health"))
+        #expect(!hint.localizedCaseInsensitiveContains("watch"))
+        let heart = CardKind.allCases.filter { $0.category == .heart && $0 != .bloodPressure }
+        #expect(!heart.isEmpty)
+        #expect(heart.allSatisfy { $0.missingDataHint == "Recorded by Apple Watch or a watch that syncs to Apple Health." })
+    }
+
     @Test func anOldReadingShowsWithoutColor() async throws {
         let store = try store([(-10, ["health": (145, 95)])])
         let snapshot = try await SnapshotBuilder(source: StoredHealthData(container: store)).snapshot(for: .bloodPressure)

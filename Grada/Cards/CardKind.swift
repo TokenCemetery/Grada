@@ -259,7 +259,11 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
 
     /// Shown when Apple Health has no data for this card.
     var missingDataHint: String {
-        switch category {
+        // A cuff, not a watch, measures it; the heart category's watch hint would send people the wrong way (#285).
+        if self == .bloodPressure {
+            return String(localized: "Measure with a blood pressure cuff that saves to Apple Health, or add a reading in the Health app.")
+        }
+        return switch category {
         case .heart: String(localized: "Recorded by Apple Watch or a watch that syncs to Apple Health.")
         case .sleep: String(localized: "Wear a watch to bed or track sleep in a sleep app.")
         case .activity: String(localized: "Recorded by your iPhone or watch.")
