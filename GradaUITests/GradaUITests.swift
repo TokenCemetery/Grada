@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Smoke test of the home screen using sample data (the simulator has no Health data).
 final class GradaUITests: XCTestCase {
@@ -149,21 +150,7 @@ final class GradaUITests: XCTestCase {
         app.launchArguments = ["-FreshSetup", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
-        completeOnboarding(app, timeout: 10, screenshots: true, expectsEmptyImport: true) {
-            let dontAllow = app.buttons["Don’t Allow"]
-            if dontAllow.waitForExistence(timeout: 10) {
-                attachScreenshot("Health access")
-                // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
-                for _ in 0..<3 where dontAllow.exists {
-                    dontAllow.tap()
-                    _ = dontAllow.waitForNonExistence(timeout: 3)
-                }
-                // Health confirms that categories can be turned on later.
-                // Health's own view, so it isn't always reported as an alert, and it can take a while to appear.
-                let ok = app.buttons["OK"]
-                if ok.waitForExistence(timeout: 10) { ok.tap() }
-            }
-        }
+        completeOnboarding(app, timeout: 10, screenshots: true, expectsEmptyImport: true) { denyHealthAccess(app) }
 
         XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
         // Once loading ends with nothing to show, Home points to Health access and imports (#280).
@@ -186,6 +173,40 @@ final class GradaUITests: XCTestCase {
         }
         XCTAssertTrue(app.buttons["Privacy Policy"].exists || app.staticTexts["Privacy Policy"].exists)
         XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// Without Health data, at an accessibility text size, the morning report's waiting messages wrap in full (#284).
+    /// Like testFirstLaunchWithoutHealthData, it needs a simulator with no sleep in Apple Health: with Health access
+    /// allowed and sleep recorded, the reports show rows instead of the messages.
+    @MainActor
+    func testEmptyJournalAtAccessibilityTextSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-FreshSetup", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        completeOnboarding(app, timeout: 10) { denyHealthAccess(app) }
+
+        let journal = app.tabBars.buttons["Journal"]
+        XCTAssertTrue(journal.waitForExistence(timeout: 10))
+        journal.tap()
+        checkEmptyJournal(app, textSize: .accessibilityLarge)
+    }
+
+    /// Denies the Apple Health sheet, if it shows: only on a simulator that hasn't answered it yet.
+    @MainActor
+    private func denyHealthAccess(_ app: XCUIApplication) {
+        let dontAllow = app.buttons["Don’t Allow"]
+        guard dontAllow.waitForExistence(timeout: 10) else { return }
+        attachScreenshot("Health access")
+        // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
+        for _ in 0..<3 where dontAllow.exists {
+            dontAllow.tap()
+            _ = dontAllow.waitForNonExistence(timeout: 3)
+        }
+        // Health confirms that categories can be turned on later.
+        // Health's own view, so it isn't always reported as an alert, and it can take a while to appear.
+        let ok = app.buttons["OK"]
+        if ok.waitForExistence(timeout: 10) { ok.tap() }
     }
 
     /// At accessibility text sizes Home's cards keep their whole title and comparison line (#266).
@@ -213,18 +234,30 @@ final class GradaUITests: XCTestCase {
     }
 
     /// Without sleep, the morning report's waiting message shows, today and on a past day, and the clipped-text audit
-    /// doesn't flag it (#284). A smoke check: on iOS 18.4 the message wasn't cut even before the fix, so this hasn't
-    /// been seen to fail on the reported truncation.
+    /// doesn't flag it (#284). A smoke check at the launch's text size: on iOS 18.4 the message wasn't cut even before
+    /// the fix, so this hasn't been seen to fail on the reported truncation.
     @MainActor
-    private func checkEmptyJournal(_ app: XCUIApplication) {
+    private func checkEmptyJournal(_ app: XCUIApplication, textSize: UIContentSizeCategory = .large) {
+        // The message's subheadline font at the launch's text size.
+        let font = UIFont.preferredFont(forTextStyle: .subheadline,
+                                        compatibleWith: UITraitCollection(preferredContentSizeCategory: textSize))
         for (message, step) in [("Waiting for last night's sleep from Apple Health.", "Previous day"),
                                 ("No sleep recorded that night.", "Next day")] {
-            XCTAssertTrue(app.staticTexts[message].firstMatch.waitForExistence(timeout: 15), message)
+            let element = app.staticTexts[message].firstMatch
+            XCTAssertTrue(element.waitForExistence(timeout: 15), "\(message) Needs a simulator without sleep in Apple Health.")
+            attachScreenshot("Journal \(message)")
+            // A cut message keeps its whole label, and the audit hasn't flagged one, so its height is what tells: as
+            // tall as the whole message wrapped at its width, not one line ending in "…".
+            let wrapped = (message as NSString).boundingRect(
+                with: CGSize(width: element.frame.width, height: .greatestFiniteMagnitude),
+                options: .usesLineFragmentOrigin, attributes: [.font: font], context: nil).height
+            XCTAssertGreaterThanOrEqual(element.frame.height, wrapped - font.lineHeight / 2,
+                                        "\(message) is \(element.frame) at \(textSize.rawValue)")
             do {
                 try app.performAccessibilityAudit(for: .textClipped) { issue in
-                    // Only the reports' messages are under test here; an issue without an element still fails.
-                    guard let element = issue.element else { return false }
-                    return element.label != message
+                    // Only the reports' messages are under test here. The screen also raises warnings without an
+                    // element, and for Log Tags, which shows in full; the report rows' own clipping is #293.
+                    issue.element?.label != message
                 }
             } catch {
                 XCTFail("Audit failed: \(error)")
