@@ -41,6 +41,7 @@ struct ReportCard: View {
     /// Opens a row's detail screen. Buttons, not navigation links: in a List row, every link's tap goes to the last.
     let open: (MetricRoute) -> Void
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
 
@@ -93,35 +94,51 @@ struct ReportCard: View {
 
     /// A row's shape before its values are in, so the report doesn't jump when they arrive.
     private func placeholderRow(_ kind: CardKind) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Label(kind.title, systemImage: kind.symbol).lineLimit(1)
-            Spacer(minLength: 8)
-            VStack(alignment: .trailing, spacing: 2) {
+        // Stacked at accessibility sizes, like the rows (`row(_:_:)`). There a loaded row can still grow, as its lines
+        // wrap; at default sizes the heights match.
+        let stacked = dynamicTypeSize.isAccessibilitySize
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline))
+        return layout {
+            Label(kind.title, systemImage: kind.symbol)
+            if !stacked { Spacer(minLength: 8) }
+            VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
                 Text(verbatim: "00,000").font(.body.weight(.semibold))
                 Text(verbatim: "Placeholder").font(.caption)
             }
-            .lineLimit(1)
         }
+        .lineLimit(1)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
     }
 
-    /// Learning comparisons can wrap so the progress and status fit together.
+    /// Learning comparisons can wrap so the progress and status fit together. At accessibility sizes the value and
+    /// its caption go under the card's name, as on Home's cards, and each line wraps in full rather than ending in "…"
+    /// (#293).
     private func row(_ kind: CardKind, _ snapshot: CardSnapshot) -> some View {
         Button { open(MetricRoute(kind: kind, day: isToday ? nil : day)) } label: {
             HStack(alignment: .firstTextBaseline) {
-                Label {
-                    Text(kind.title).lineLimit(1).minimumScaleFactor(0.8)
-                } icon: {
-                    Image(systemName: kind.symbol).foregroundStyle(kind.category.color)
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: 4) {
+                        title(kind)
+                        VStack(alignment: .leading, spacing: 2) {
+                            value(snapshot)
+                            caption(snapshot)
+                        }
+                    }
+                    // fixedSize: a List row would otherwise cut the wrapped lines.
+                    .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 8)
+                } else {
+                    title(kind).lineLimit(1).minimumScaleFactor(0.8)
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 2) {
+                        value(snapshot).lineLimit(1)
+                        caption(snapshot).lineLimit(snapshot.isGoalLearning ? 2 : 1)
+                    }
+                    .minimumScaleFactor(0.8)
                 }
-                Spacer(minLength: 8)
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(snapshot.value ?? "").font(.body.weight(.semibold)).foregroundStyle(valueColor(snapshot)).lineLimit(1)
-                    Text(snapshot.comparison ?? " ").font(.caption).foregroundStyle(.secondary)
-                        .lineLimit(snapshot.isGoalLearning ? 2 : 1)
-                }
-                .minimumScaleFactor(0.8)
                 Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
             }
             .padding(.horizontal, 16)
@@ -130,6 +147,22 @@ struct ReportCard: View {
         }
         // Several buttons share one List row; a non-default style keeps each its own tap target.
         .buttonStyle(.plain)
+    }
+
+    private func title(_ kind: CardKind) -> some View {
+        Label {
+            Text(kind.title)
+        } icon: {
+            Image(systemName: kind.symbol).foregroundStyle(kind.category.color)
+        }
+    }
+
+    private func value(_ snapshot: CardSnapshot) -> some View {
+        Text(snapshot.value ?? "").font(.body.weight(.semibold)).foregroundStyle(valueColor(snapshot))
+    }
+
+    private func caption(_ snapshot: CardSnapshot) -> some View {
+        Text(snapshot.comparison ?? " ").font(.caption).foregroundStyle(.secondary)
     }
 
     /// Like the cards: the rating's color, else the tone's.

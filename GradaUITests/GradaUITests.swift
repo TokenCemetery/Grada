@@ -192,6 +192,61 @@ final class GradaUITests: XCTestCase {
         checkEmptyJournal(app, textSize: .accessibilityLarge)
     }
 
+    /// At accessibility text sizes the Journal's report rows keep their whole card name, value and caption: stacked,
+    /// not cut to "Str… Calibrating" (#293).
+    @MainActor
+    func testJournalReportsAtAccessibilityTextSize() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        completeOnboarding(app)
+
+        app.tabBars.buttons["Journal"].tap()
+        // Both reports' card names: the morning's, then the evening's.
+        let titles = ["Sleep Score", "Sleep", "Recovery", "Health Status", "Training Readiness",
+                      "Steps", "Active Energy", "Intensity Minutes", "Training Volume", "Strain"]
+        // A row's label starts with its card name, then a comma: "Sleep Score, 75, …" isn't the Sleep row.
+        func title(_ row: XCUIElement) -> String { row.label.components(separatedBy: ",")[0] }
+        func reportRows() -> [XCUIElement] {
+            app.buttons.allElementsBoundByIndex.filter { titles.contains(title($0)) }
+        }
+        let strain = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strain'")).firstMatch
+        // A stacked row's text: the name and value in body, the caption in caption, at the launch's text size.
+        let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityLarge)
+        let stacked = 2 * UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).lineHeight
+            + UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: traits).lineHeight
+        var seen = Set<String>()
+        for screen in 0..<8 {
+            _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+            let rows = reportRows()
+            if !rows.isEmpty {
+                attachScreenshot("Journal reports accessibility size \(screen)")
+                // Each row is one button, whose label stays whole however its text is cut, and the audit hasn't been
+                // seen to flag the cut rows. So the height tells: tall enough for the name, value and caption stacked,
+                // not one line beside the value (about 91pt) ending in "Ste…". It can't tell a stacked row from a
+                // side-by-side one that wraps to the same height; the screenshots show which.
+                for row in rows {
+                    XCTAssertGreaterThanOrEqual(row.frame.height, stacked, "\(row.label) isn't stacked: \(row.frame)")
+                }
+                let frames = rows.map(\.frame)
+                // Only the report rows are under test here; issues without an element can't be placed, so are left.
+                try app.performAccessibilityAudit(for: .textClipped) { issue in
+                    guard let element = issue.element else { return true }
+                    return !frames.contains { $0.intersects(element.frame) }
+                }
+                seen.formUnion(rows.map(title))
+            }
+            if strain.exists && strain.isHittable { break }
+            // Slowly, so a fling doesn't carry the Strain row past the screen in one swipe.
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(strain.exists && strain.isHittable, "The Evening Report's Strain row never came on screen")
+        // Sample data gives every card in both reports a value, so every row was checked.
+        let missed = titles.filter { !seen.contains($0) }
+        XCTAssertEqual(missed, [], "Report rows never checked: \(missed)")
+    }
+
     /// Denies the Apple Health sheet, if it shows: only on a simulator that hasn't answered it yet.
     @MainActor
     private func denyHealthAccess(_ app: XCUIApplication) {
