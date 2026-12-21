@@ -477,7 +477,12 @@ final class GradaUITests: XCTestCase {
             XCTAssertTrue(continueButton.waitForExistence(timeout: timeout))
             if expectsEmptyImport {
                 let empty = app.staticTexts["No health data was available. You can start with these goals while Grada learns your routine."]
-                XCTAssertTrue(empty.exists)
+                // An app built without code signing has no HealthKit entitlement, so authorization fails and setup says
+                // "Import stopped for Apple Health" instead.
+                let stopped = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Import stopped'")).firstMatch
+                XCTAssertTrue(empty.exists, stopped.exists
+                              ? "Import stopped: is the app built with CODE_SIGNING_ALLOWED=NO, so without its HealthKit entitlement?"
+                              : "Setup didn't report an empty import")
             }
             shot("Calibration summary")
             continueButton.tap()

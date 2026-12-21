@@ -89,6 +89,12 @@ xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iO
 
 Replace `iPhone 15` with any simulator from `xcrun simctl list devices available`. The command ends with `** TEST SUCCEEDED **`. CI ([build.yml](.github/workflows/build.yml)) runs it on every push to `main` and every pull request; UI tests in `GradaUITests` run only locally.
 
+UI tests in `GradaUITests` need the app signed with its HealthKit entitlement, so leave code signing on: without it, Apple Health authorization fails and the first-launch tests see "Import stopped for Apple Health".
+
+```bash
+xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iOS Simulator,name=iPhone 15" -only-testing:GradaUITests -testLanguage en -testRegion US
+```
+
 ## Contributing
 
 Bugs and feature requests go in [GitHub issues](https://github.com/TokenCemetery/Grada/issues); search open and closed issues first. Each issue carries one type and one priority label from [labels.yml](.github/workflows/labels.yml). Commits follow [Conventional Commits](https://www.conventionalcommits.org/), which [git-cliff](cliff.toml) turns into release notes when a version tag is pushed.
