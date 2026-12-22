@@ -6102,59 +6102,6 @@
         }
       }
     },
-    "Change your cards any time on Home with %@ Customize." : {
-      "comment" : "Onboarding footer. %@ is the sliders symbol of Home's Customize button; keep it right before the translated Customize.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ändere deine Karten jederzeit auf „Start“ mit %@ „Anpassen“."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia tus tarjetas cuando quieras en Inicio con %@ Personalizar."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifiez vos cartes à tout moment dans Accueil avec %@ Personnaliser."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "होम पर %@ «अनुकूलित करें» से अपने कार्ड कभी भी बदलें।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cambia le tue schede quando vuoi in Home con %@ Personalizza."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altere seus cartões a qualquer momento no Início com %@ Personalizar."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Карточки можно изменить в любой момент на вкладке «Главная» кнопкой %@ «Настроить»."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "随时可在主页点按 %@ 自定义来更改卡片。"
-          }
-        }
-      }
-    },
     "Check Health Access" : {
       "localizations" : {
         "de" : {
@@ -7661,6 +7608,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示你的恢复、压力以及与平常范围的差异。"
+          }
+        }
+      }
+    },
+    "Tap Customize on Home tab to change your cards any time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe im Tab „Start“ auf „Anpassen“, um deine Karten jederzeit zu ändern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Personalizar en la pestaña Inicio para cambiar tus tarjetas cuando quieras"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Personnaliser dans l’onglet Accueil pour modifier vos cartes à tout moment"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अपने कार्ड कभी भी बदलने के लिए होम टैब पर «अनुकूलित करें» पर टैप करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Personalizza nel pannello Home per cambiare le tue schede quando vuoi"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Personalizar na aba Início para alterar seus cartões a qualquer momento"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нажмите «Настроить» на вкладке «Главная», чтобы изменить карточки в любой момент"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "随时可在“主页”标签页点按“自定义”来更改卡片"
           }
         }
       }

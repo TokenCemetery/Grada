@@ -385,8 +385,7 @@ private struct CardPersonaStep: View {
             }
             Section {
             } footer: {
-                // The symbol the Home toolbar shows, without its name, so the instruction matches it (#290).
-                Text("Change your cards any time on Home with \(Image(systemName: CustomizeView.symbol)) Customize.")
+                Text("Tap Customize on Home tab to change your cards any time")
             }
         }
         .listSectionSpacing(.compact)
