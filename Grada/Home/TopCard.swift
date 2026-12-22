@@ -6,6 +6,8 @@ nonisolated enum TopCard: String, CaseIterable, Identifiable {
     case healthStatus
     /// How is today going? One circle per metric.
     case overallStatus
+    /// What shape has today taken? Nested rings with a legend (#301).
+    case dayProgress
 
     var id: Self { self }
 
@@ -13,6 +15,7 @@ nonisolated enum TopCard: String, CaseIterable, Identifiable {
         switch self {
         case .healthStatus: CardKind.healthStatus.title
         case .overallStatus: String(localized: "Overall Status", comment: "Home's top card with a circle each for load, Resources, sleep and vitals")
+        case .dayProgress: String(localized: "My Day", comment: "Home's top card with nested rings for load, Resources and sleep")
         }
     }
 
@@ -20,6 +23,7 @@ nonisolated enum TopCard: String, CaseIterable, Identifiable {
         switch self {
         case .healthStatus: String(localized: "Last night's vitals against your normal range")
         case .overallStatus: String(localized: "Load, Resources, sleep and vitals at a glance")
+        case .dayProgress: String(localized: "The day as rings: load, Resources and sleep, with vitals beside them")
         }
     }
 
@@ -27,6 +31,7 @@ nonisolated enum TopCard: String, CaseIterable, Identifiable {
         switch self {
         case .healthStatus: CardKind.healthStatus.symbol
         case .overallStatus: "gauge.medium"
+        case .dayProgress: "circle.circle"
         }
     }
 
@@ -34,7 +39,7 @@ nonisolated enum TopCard: String, CaseIterable, Identifiable {
     var cards: [CardID] {
         let kinds: [CardKind] = switch self {
         case .healthStatus: [.healthStatus]
-        case .overallStatus: [.strain, .resources, .sleepScore, .healthStatus]
+        case .overallStatus, .dayProgress: [.strain, .resources, .sleepScore, .healthStatus]
         }
         return kinds.map { CardID(kind: $0, variant: $0.defaultVariant) }
     }

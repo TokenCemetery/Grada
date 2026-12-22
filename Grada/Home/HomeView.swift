@@ -40,6 +40,7 @@ struct HomeView: View {
                     switch topCard {
                     case .healthStatus: card(CardID(kind: .healthStatus))
                     case .overallStatus: OverallStatusCard(snapshots: model.snapshots)
+                    case .dayProgress: DayProgressCard(snapshots: model.snapshots)
                     }
                     HomeGrid(items: cardIDs) { card($0) }
                 }

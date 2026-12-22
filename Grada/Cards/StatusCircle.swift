@@ -1,6 +1,6 @@
 import Foundation
 
-/// One Overall Status circle, read from the metric's own card so the two never disagree (#300).
+/// One Overall Status circle or Day Progress ring, read from the metric's own card so they never disagree (#300).
 nonisolated struct StatusCircle: Equatable {
     enum Center: Equatable {
         case text(String)
@@ -9,16 +9,21 @@ nonisolated struct StatusCircle: Equatable {
     }
 
     let center: Center
-    /// How much of the ring is drawn, 0–1; nil leaves the track empty.
-    var fill: Double?
+    /// The value as a share of a full ring; load can pass 1. Nil without a value.
+    var progress: Double?
+    /// How much of a single lap is drawn, 0–1; nil leaves the track empty.
+    var fill: Double? { progress.map { min(max($0, 0), 1) } }
     /// Nil draws the ring in a neutral color.
     var rating: DayRating?
+    /// The value beside the metric's name in Day Progress, or why there's none.
+    let legend: String
     /// A full sentence for VoiceOver, after the metric's name.
     let spoken: String
 
     init(kind: CardKind, snapshot: CardSnapshot) {
         guard let value = snapshot.value else {
             center = .text("–")
+            legend = String(localized: "No data")
             spoken = String(localized: "No data yet")
             return
         }
@@ -28,12 +33,17 @@ nonisolated struct StatusCircle: Equatable {
             switch snapshot.dayShare {
             case .share(let share, _)?:
                 center = .text(Self.percent(share))
-                // More than an average day keeps the ring full while the number goes on. Not rated: more isn't better.
-                fill = min(max(share, 0), 1)
+                legend = Self.percent(share)
+                // Not rated: more than an average day isn't better.
+                progress = share
             case .learning(let days)?:
-                center = .learning(progress: days < Strain.minimumShareDays ? "\(days)/\(Strain.minimumShareDays)" : nil)
+                let isCounting = days < Strain.minimumShareDays
+                center = .learning(progress: isCounting ? "\(days)/\(Strain.minimumShareDays)" : nil)
+                legend = isCounting ? String(localized: "\(days) of \(Strain.minimumShareDays) days", comment: "My Day: days with heart rate so far of those the average needs")
+                    : String(localized: "Learning")
             case nil:
                 center = .text("–")
+                legend = String(localized: "Set up", comment: "My Day: load needs an age or max heart rate first")
             }
             spoken = snapshot.dayShare?.text ?? explained
         case .healthStatus:
@@ -41,21 +51,25 @@ nonisolated struct StatusCircle: Equatable {
             // temperature on many watches, or still calibrating doesn't count, as on the Health Status card (#281).
             if let share = Self.shareInRange(snapshot.detail) {
                 center = .text(Self.percent(share))
-                fill = share
+                legend = Self.percent(share)
+                progress = share
                 rating = snapshot.rating
             } else {
                 center = .learning(progress: nil)
+                legend = String(localized: "Calibrating")
             }
             spoken = explained
         default:
             // Resources and Sleep Score count from 0 to 100; anything else is "Calibrating".
             if let number = Double(value) {
                 center = .text(value + snapshot.unit)
-                fill = min(max(number / 100, 0), 1)
+                legend = value + snapshot.unit
+                progress = number / 100
                 rating = snapshot.rating
                 spoken = [value + snapshot.unit, snapshot.comparison].compactMap { $0 }.joined(separator: ", ")
             } else {
                 center = .learning(progress: nil)
+                legend = value
                 spoken = explained
             }
         }

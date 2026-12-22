@@ -11,36 +11,16 @@ struct OverallStatusCard: View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(TopCard.overallStatus.title).font(.subheadline.weight(.semibold))
-                    .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 4)
-                Image(systemName: TopCard.overallStatus.symbol).foregroundStyle(CardCategory.status.color)
-                    .accessibilityHidden(true)
-            }
+        TopCardFrame(card: .overallStatus) {
             layout {
                 ForEach(TopCard.overallStatus.cards) { card in
                     NavigationLink(value: MetricRoute(kind: card.kind, day: nil)) {
                         StatusCircleView(kind: card.kind, snapshot: snapshots[card], isStacked: isStacked)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("overallStatus.\(Self.identifier(card.kind))")
+                    .accessibilityIdentifier("overallStatus.\(card.kind.statusIdentifier)")
                 }
             }
-        }
-        .padding(CardView.padding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    }
-
-    /// Fixed names for UI tests, whatever the language.
-    private static func identifier(_ kind: CardKind) -> String {
-        switch kind {
-        case .strain: "Strain"
-        case .resources: "Resources"
-        case .sleepScore: "Sleep"
-        default: "Vitals"
         }
     }
 }
@@ -55,15 +35,6 @@ private struct StatusCircleView: View {
 
     private var circle: StatusCircle? { snapshot.map { StatusCircle(kind: kind, snapshot: $0) } }
 
-    private var title: String {
-        switch kind {
-        case .strain: String(localized: "Load", comment: "Overall Status circle: today's training load as a share of an average day")
-        case .sleepScore: String(localized: "Sleep")
-        case .healthStatus: String(localized: "Vitals", comment: "Overall Status circle: last night's vitals against their normal range")
-        default: kind.title
-        }
-    }
-
     /// Strain's own orange would read as a warning, so its unrated ring is teal, which no rating uses.
     private var color: Color { circle?.rating?.text(colorBlind: colorBlind) ?? .teal }
 
@@ -73,23 +44,16 @@ private struct StatusCircleView: View {
             ring
                 .frame(maxWidth: isStacked ? 104 : 88)
                 .aspectRatio(1, contentMode: .fit)
-            Text(title).font(.caption.weight(.semibold)).lineLimit(isStacked ? 2 : 1).minimumScaleFactor(0.7)
+            Text(kind.statusTitle).font(.caption.weight(.semibold)).lineLimit(isStacked ? 2 : 1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .top)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
+        .accessibilityLabel(kind.statusTitle)
         .accessibilityValue([circle?.spoken, snapshot?.period].compactMap { $0 }.joined(separator: ", "))
     }
 
-    private var gaugeSymbol: String? {
-        switch kind {
-        case .resources: "bolt.fill"
-        case .sleepScore: "moon.fill"
-        case .healthStatus: "heart.fill"
-        default: nil
-        }
-    }
+    private var gaugeSymbol: String? { kind == .strain ? nil : kind.statusSymbol }
 
     private var ring: some View {
         // Resources, Sleep Score and vitals end at 100, so they're open gauges with an icon in the gap. Load can pass

@@ -70,6 +70,8 @@ struct StatusCircleTests {
         let circle = strain(.share(1.8, days: 28))
         #expect(circle.center == .text("180%"))
         #expect(circle.fill == 1)
+        #expect(circle.progress == 1.8, "Day Progress laps the ring")
+        #expect(circle.legend == "180%")
     }
 
     @Test func learningLeavesTheTrackEmpty() {
@@ -83,6 +85,19 @@ struct StatusCircleTests {
         #expect(circle.center == .text("–"))
         #expect(circle.fill == nil)
         #expect(circle.spoken == "No data yet")
+    }
+
+    /// Day Progress has room to say why a ring is empty (#301).
+    @Test func legendSaysWhyThereIsNoValue() {
+        #expect(strain(.share(0.64, days: 28)).legend == "64%")
+        #expect(strain(.learning(days: 4)).legend == "4 of 7 days")
+        #expect(strain(.learning(days: 28)).legend == "Learning")
+        #expect(strain(nil).legend == "Set up")
+        #expect(StatusCircle(kind: .strain, snapshot: .noData(period: "Today")).legend == "No data")
+        #expect(StatusCircle(kind: .resources, snapshot: CardSnapshot(period: "Now", value: "36", unit: "%")).legend == "36%")
+        #expect(StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "Calibrating")).legend == "Calibrating")
+        #expect(vitals([.inRange, .outOfRange], rating: .fair).legend == "50%")
+        #expect(vitals([.calibrating], rating: nil).legend == "Calibrating")
     }
 
     @Test func missingMaxHeartRateSaysWhatStrainNeeds() async throws {
