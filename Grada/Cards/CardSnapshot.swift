@@ -68,6 +68,8 @@ nonisolated struct CardSnapshot {
     /// Colors the comparison line instead, when it rates something other than the value, e.g. Strain's ratio
     /// ending yesterday under today's load (#279).
     var comparisonRating: DayRating?
+    /// Resources only: when the last heart rate behind the level was measured.
+    var measuredAt: Date?
     /// Strain only: the day's load against an average day. Nil without a max heart rate or heart rate that day.
     var dayShare: Strain.DayShare?
     var chart: Chart = .none

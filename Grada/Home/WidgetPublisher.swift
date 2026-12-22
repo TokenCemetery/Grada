@@ -52,10 +52,16 @@ final class WidgetPublisher {
     }
 
     static func card(_ kind: CardKind, _ snapshot: CardSnapshot) -> WidgetCard {
-        WidgetCard(id: kind.rawValue, title: kind.title, symbol: kind.symbol, tint: kind.category.tint,
-                   period: snapshot.period, value: snapshot.value, unit: snapshot.unit,
+        // "Now" is only true while the app is open; the widget keeps the level until the next import (#299).
+        let measured = snapshot.measuredAt.map {
+            String(localized: "As of \($0.formatted(date: .omitted, time: .shortened))",
+                   comment: "Resources widget: the time its level was measured, e.g. As of 14:32")
+        }
+        return WidgetCard(id: kind.rawValue, title: kind.title, symbol: kind.symbol, tint: kind.category.tint,
+                   period: measured ?? snapshot.period, value: snapshot.value, unit: snapshot.unit,
                    comparison: snapshot.comparison, comparisonWarns: snapshot.comparisonWarns(for: kind),
-                   style: snapshot.valueStyle(for: kind), isGoalLearning: snapshot.isGoalLearning ? true : nil)
+                   style: snapshot.valueStyle(for: kind), isGoalLearning: snapshot.isGoalLearning ? true : nil,
+                   level: kind == .resources ? snapshot.value.flatMap(Double.init) : nil)
     }
 
     private static func save(_ cards: WidgetCards) {

@@ -16,6 +16,9 @@ nonisolated struct WidgetCard: Codable, Hashable, Identifiable {
     let style: CardValueStyle
     /// Optional so an existing widget cache can still be decoded.
     var isGoalLearning: Bool? = nil
+    /// Resources only: 0–100, drawn as a battery. Nil without a level, which mustn't look like an empty one. Optional
+    /// for the same reason.
+    var level: Double? = nil
 }
 
 /// The cards the app last wrote for the widgets. Stays in the App Group container on this device: no iCloud,
@@ -36,7 +39,10 @@ nonisolated struct WidgetCards: Codable {
     /// "Today" no longer holds; the app writes fresh ones on its next import.
     func card(_ id: String, on day: Date, calendar: Calendar = .current) -> WidgetCard? {
         guard var card = cards.first(where: { $0.id == id }) else { return nil }
-        if !calendar.isDate(date, inSameDayAs: day) { card.value = nil }
+        if !calendar.isDate(date, inSameDayAs: day) {
+            card.value = nil
+            card.level = nil
+        }
         return card
     }
 

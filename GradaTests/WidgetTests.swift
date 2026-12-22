@@ -64,4 +64,38 @@ struct WidgetTests {
         #expect(card.tint == .green)
         #expect(card.style == .good)
     }
+
+    // MARK: - Resources as a battery (#299)
+
+    @MainActor
+    @Test func resourcesPublishTheirLevelAndWhenItWasMeasured() async throws {
+        let snapshot = try await SnapshotBuilder(source: SampleDataSource()).snapshot(for: .resources)
+        let measured = try #require(snapshot.measuredAt)
+        let card = WidgetPublisher.card(.resources, snapshot)
+        #expect(card.level == Double(try #require(snapshot.value)))
+        #expect(card.period == "As of \(measured.formatted(date: .omitted, time: .shortened))")
+        #expect(card.style == snapshot.valueStyle(for: .resources))
+        #expect(WidgetPublisher.card(.recovery, CardSnapshot(period: "Today", value: "72", unit: "%")).level == nil)
+    }
+
+    @Test func noLevelIsNotAnEmptyBattery() {
+        #expect(WidgetPublisher.card(.resources, .noData(period: "Now")).level == nil)
+        #expect(WidgetPublisher.card(.resources, CardSnapshot(period: "Now", value: "Calibrating")).level == nil)
+        #expect(WidgetPublisher.card(.resources, CardSnapshot(period: "Now", value: "0", unit: "%")).level == 0)
+    }
+
+    @Test func theLevelClearsAtMidnight() throws {
+        let now = Date.now
+        let card = WidgetPublisher.card(.resources, CardSnapshot(period: "Now", value: "36", unit: "%"))
+        let published = WidgetCards(date: now, colorBlind: false, cards: [card])
+        #expect(published.card("resources", on: now)?.level == 36)
+        #expect(published.card("resources", on: now.addingTimeInterval(2 * 86_400))?.level == nil)
+    }
+
+    /// Written before `level` existed.
+    @Test func cardsFromThePreviousVersionStillDecode() throws {
+        let data = try JSONEncoder().encode(WidgetCards(date: .now, colorBlind: false, cards: [card]))
+        #expect(!String(decoding: data, as: UTF8.self).contains("level"), "Without a level the file is as it was")
+        #expect(try JSONDecoder().decode(WidgetCards.self, from: data).cards == [card])
+    }
 }

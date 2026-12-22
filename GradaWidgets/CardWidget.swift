@@ -88,10 +88,23 @@ struct CardWidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        if let card = entry.card, let level = card.level {
+            EnergyWidgetView(card: card, level: level, size: energySize, colorBlind: entry.colorBlind)
+        } else {
+            switch family {
+            case .accessoryCircular: circular
+            case .accessoryRectangular: rectangular
+            default: home
+            }
+        }
+    }
+
+    private var energySize: EnergyWidgetView.Size {
         switch family {
-        case .accessoryCircular: circular
-        case .accessoryRectangular: rectangular
-        default: home
+        case .accessoryCircular: .circular
+        case .accessoryRectangular: .rectangular
+        case .systemMedium: .medium
+        default: .small
         }
     }
 

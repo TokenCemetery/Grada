@@ -110,6 +110,7 @@ nonisolated extension SnapshotBuilder {
             comparison: comparison,
             tone: Self.tone(Resources.rating(level)),
             rating: Resources.rating(level),
+            measuredAt: heartRate.map(\.date).max(),
             chart: .intraday(todayLevels.map { (hour: $0.date.timeIntervalSince(today) / 3600, value: $0.value) }, domain: 0...100)
         )
     }
