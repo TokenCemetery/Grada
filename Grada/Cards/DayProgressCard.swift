@@ -37,11 +37,13 @@ private struct LegendRow: View {
     let kind: CardKind
     let snapshot: CardSnapshot?
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         let circle = snapshot.map { StatusCircle(kind: kind, snapshot: $0) }
         HStack(spacing: 8) {
-            // The card group's color, as on the metric's card; ratings only color values. The same icon starts the metric's ring, so rings and rows match without color.
+            // The card group's color, as on the metric's card; ratings only color values. The same icon starts the
+            // metric's ring, so rings and rows match without color.
             Image(systemName: kind.statusSymbol)
                 .font(.footnote)
                 .foregroundStyle(kind.category.color)
@@ -57,7 +59,8 @@ private struct LegendRow: View {
                 ProgressView()
             }
         }
-        .lineLimit(1)
+        // At accessibility sizes a long name wraps rather than ending in "…" (#266).
+        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         .minimumScaleFactor(0.7)
         .frame(minHeight: 40)
         .contentShape(Rectangle())

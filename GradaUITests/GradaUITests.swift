@@ -370,7 +370,7 @@ final class GradaUITests: XCTestCase {
     @MainActor
     func testHomeCardsAtAccessibilityTextSize() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        app.launchArguments = ["-SampleData", "-topCards", "healthStatus,overallStatus,dayProgress", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
         app.launch()
         completeOnboarding(app)

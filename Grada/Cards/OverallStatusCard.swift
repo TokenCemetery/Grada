@@ -49,7 +49,7 @@ private struct StatusCircleView: View {
             ring
                 .frame(maxWidth: isStacked ? 104 : 80)
                 .aspectRatio(1, contentMode: .fit)
-            Text(kind.statusTitle).font(.caption.weight(.semibold)).lineLimit(isStacked ? 2 : 1).minimumScaleFactor(0.7)
+            Text(kind.statusTitle).font(.caption.weight(.semibold)).lineLimit(isStacked ? nil : 1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity, alignment: isStacked ? .leading : .top)
         .contentShape(Rectangle())
