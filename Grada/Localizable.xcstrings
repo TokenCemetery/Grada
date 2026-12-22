@@ -6050,6 +6050,58 @@
         }
       }
     },
+    "Calibrating Grada" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada wird kalibriert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibrando Grada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibrage de Grada"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada कैलिब्रेट हो रहा है"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibrazione di Grada"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calibrando o Grada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada калибруется"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在校准 Grada"
+          }
+        }
+      }
+    },
     "Change your cards any time on Home with %@ Customize." : {
       "comment" : "Onboarding footer. %@ is the sliders symbol of Home's Customize button; keep it right before the translated Customize.",
       "localizations" : {
@@ -6672,6 +6724,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grada 未找到任何健康数据。如果你的手表或 App 有记录，请检查 Grada 能从 Apple Health 读取哪些数据，或从其他来源导入。"
+          }
+        }
+      }
+    },
+    "Grada is learning your routine from your health history to set your starting goals. This can take several minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada lernt deine Gewohnheiten aus deinem Gesundheitsverlauf, um deine Startziele festzulegen. Das kann einige Minuten dauern."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada está conociendo tu rutina a partir de tu historial de salud para definir tus objetivos iniciales. Puede tardar varios minutos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada découvre vos habitudes à partir de votre historique de santé pour définir vos objectifs de départ. Cela peut prendre plusieurs minutes."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada आपके शुरुआती लक्ष्य तय करने के लिए आपके स्वास्थ्य इतिहास से आपकी दिनचर्या समझ रहा है। इसमें कई मिनट लग सकते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada sta imparando le tue abitudini dalla cronologia dei dati sanitari per definire gli obiettivi iniziali. Possono volerci alcuni minuti."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada está aprendendo sua rotina com seu histórico de saúde para definir suas metas iniciais. Isso pode levar alguns minutos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada изучает ваш распорядок по истории данных о здоровье, чтобы определить начальные цели. Это может занять несколько минут."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 正在通过你的健康历史数据了解你的日常习惯，以设定初始目标。这可能需要几分钟。"
           }
         }
       }
@@ -20751,58 +20855,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "目标"
-          }
-        }
-      }
-    },
-    "Goals are tentative while health data imports." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Ziele sind vorläufig, bis der Import abgeschlossen ist."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los objetivos son provisionales mientras se importan los datos de salud."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les objectifs restent provisoires pendant l’importation des données de santé."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्वास्थ्य डेटा आयात होने तक ये लक्ष्य अस्थायी हैं।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli obiettivi sono provvisori durante l’importazione dei dati sanitari."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "As metas são provisórias durante a importação dos dados de saúde."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Пока идёт импорт данных о здоровье, цели предварительные."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "健康数据导入期间显示的是临时目标。"
           }
         }
       }

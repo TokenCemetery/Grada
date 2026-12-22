@@ -224,34 +224,10 @@ private struct CalibrationStep: View {
     private var store: GoalStore { GoalStore(context: modelContext, source: healthSource) }
 
     var body: some View {
-        List {
-            Section {
-                importStatus
-            }
-            Section {
-                ForEach(GoalMetric.allCases) { metric in
-                    let goal = goals[metric] ?? GoalCalibration.starting(metric)
-                    LabeledContent {
-                        Text(target(goal)).monospacedDigit()
-                    } label: {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(metric.title)
-                            Text(goal.isLearning ? metric.learningText(goal.observationCount) : String(localized: "Personalized"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("calibration-\(metric.rawValue)")
-                }
-            } footer: {
-                if result == nil {
-                    Text("Goals are tentative while health data imports.")
-                } else if GoalMetric.allCases.contains(where: { goals[$0]?.isLearning != false }) {
-                    Text("We’ll personalize the remaining goals as more data comes in.")
-                }
-            }
+        Group {
+            if let result { goalList(result) } else { progress }
         }
+        .animation(.default, value: result == nil)
         .navigationTitle("Calibration")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
@@ -270,54 +246,107 @@ private struct CalibrationStep: View {
                 .background(.bar)
             }
         }
-        .task(id: importer?.revision) {
-            guard result == nil else { return }
-            // Each committed batch can improve some of the tentative targets.
-            await readGoals()
-        }
         .task(id: attempt) {
             guard result == nil else { return }
             let imported = await importer?.importForCalibration(afterAuthorization: attempt == 0 ? authorizationFailures : nil)
                 ?? CalibrationImportResult(foundData: true)
             guard !Task.isCancelled else { return }
-            await readGoals(isFinal: true)
+#if DEBUG
+            // Sample data has nothing to import, so UI tests ask for time to see this state.
+            if ProcessInfo.processInfo.arguments.contains("-SlowCalibration") { try? await Task.sleep(for: .seconds(5)) }
+#endif
+            await readGoals()
             guard !Task.isCancelled else { return }
             result = imported
         }
     }
 
-    private func readGoals(isFinal: Bool = false) async {
+    private func readGoals() async {
         do {
-            let preview = try await store.calibration()
-            if !Task.isCancelled, result == nil { goals = preview }
+            let calibrated = try await store.calibration()
+            if !Task.isCancelled { goals = calibrated }
         } catch {
-            guard !Task.isCancelled, result == nil else { return }
+            guard !Task.isCancelled else { return }
             if let error = error as? GoalCalibrationReadError {
                 goals.merge(error.partial) { _, available in available }
             }
-            if isFinal { readFailed = true }
+            readFailed = true
+        }
+    }
+
+    /// Goals can still change while data arrives, so none show until the import ends (#296).
+    private var progress: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 16) {
+                    Image(systemName: "heart.text.square")
+                        .font(.system(size: 64))
+                        .foregroundStyle(.tint)
+                        .accessibilityHidden(true)
+                    Text("Calibrating Grada").font(.title2.bold())
+                    Text("Grada is learning your routine from your health history to set your starting goals. This can take several minutes.")
+                        .foregroundStyle(.secondary)
+                    importProgress.padding(.top, 8)
+                }
+                .multilineTextAlignment(.center)
+                .padding()
+                .frame(maxWidth: 480)
+                .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+            }
         }
     }
 
     @ViewBuilder
-    private var importStatus: some View {
-        if let result {
-            if !result.failedSources.isEmpty {
-                let sources = result.failedSources.sorted().formatted(.list(type: .and))
-                Text("Import stopped for \(sources). You can retry or continue with the data available.")
-            } else if readFailed {
-                Text("Grada couldn’t check your goals. You can retry or continue with the goals shown.")
-            } else if !result.foundData, goals.values.allSatisfy({ $0.observationCount == 0 }) {
-                Text("No health data was available. You can start with these goals while Grada learns your routine.")
-            } else {
-                Text("Your starting goals")
-                    .font(.headline)
-            }
-        } else if let importer, importer.hasHistoryTotal, let progress = importer.historyProgress, progress < 1,
-                  let source = importer.historySource {
+    private var importProgress: some View {
+        if let importer, importer.hasHistoryTotal, let progress = importer.historyProgress, progress < 1,
+           let source = importer.historySource {
             ProgressView(value: progress) { Text("Importing your \(source) history") }
         } else {
             ProgressView { Text("Checking for health data…") }
+        }
+    }
+
+    private func goalList(_ result: CalibrationImportResult) -> some View {
+        List {
+            Section {
+                outcome(result)
+            }
+            Section {
+                ForEach(GoalMetric.allCases) { metric in
+                    let goal = goals[metric] ?? GoalCalibration.starting(metric)
+                    LabeledContent {
+                        Text(target(goal)).monospacedDigit()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(metric.title)
+                            Text(goal.isLearning ? metric.learningText(goal.observationCount) : String(localized: "Personalized"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("calibration-\(metric.rawValue)")
+                }
+            } footer: {
+                if GoalMetric.allCases.contains(where: { goals[$0]?.isLearning != false }) {
+                    Text("We’ll personalize the remaining goals as more data comes in.")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func outcome(_ result: CalibrationImportResult) -> some View {
+        if !result.failedSources.isEmpty {
+            let sources = result.failedSources.sorted().formatted(.list(type: .and))
+            Text("Import stopped for \(sources). You can retry or continue with the data available.")
+        } else if readFailed {
+            Text("Grada couldn’t check your goals. You can retry or continue with the goals shown.")
+        } else if !result.foundData, goals.values.allSatisfy({ $0.observationCount == 0 }) {
+            Text("No health data was available. You can start with these goals while Grada learns your routine.")
+        } else {
+            Text("Your starting goals")
+                .font(.headline)
         }
     }
 

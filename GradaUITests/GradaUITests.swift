@@ -10,7 +10,7 @@ final class GradaUITests: XCTestCase {
     @MainActor
     func testFreshSetupShowsCalibratedGoalsBeforeCards() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-FreshSetup", "-SampleData", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-FreshSetup", "-SampleData", "-SlowCalibration", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["Welcome to Grada"].waitForExistence(timeout: 5))
@@ -20,6 +20,11 @@ final class GradaUITests: XCTestCase {
         app.buttons["Continue"].tap()
         let calibration = app.navigationBars["Calibration"]
         XCTAssertTrue(calibration.waitForExistence(timeout: 10))
+        // No goal shows, and setup can't go on, until calibration ends (#296).
+        XCTAssertTrue(app.staticTexts["Calibrating Grada"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'calibration-'")).firstMatch.exists)
+        XCTAssertFalse(app.buttons["Continue"].exists)
+        attachScreenshot("Calibrating")
         let summary = app.staticTexts["Your starting goals"]
         XCTAssertTrue(summary.waitForExistence(timeout: 10))
         XCTAssertFalse(app.navigationBars["Profile"].exists)
