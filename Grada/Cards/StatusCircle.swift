@@ -13,7 +13,7 @@ nonisolated struct StatusCircle: Equatable {
     var progress: Double?
     /// How much of a single lap is drawn, 0–1; nil leaves the track empty.
     var fill: Double? { progress.map { min(max($0, 0), 1) } }
-    /// Nil draws the ring in a neutral color.
+    /// Colors My Day's value and Overall Status's Vitals circle. Nil keeps the value neutral.
     var rating: DayRating?
     /// The value beside the metric's name in Day Progress, or why there's none.
     let legend: String

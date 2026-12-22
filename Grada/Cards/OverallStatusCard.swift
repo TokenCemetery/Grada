@@ -35,8 +35,17 @@ private struct StatusCircleView: View {
 
     private var circle: StatusCircle? { snapshot.map { StatusCircle(kind: kind, snapshot: $0) } }
 
-    /// Strain's own orange would read as a warning, so its unrated ring is teal, which no rating uses.
-    private var color: Color { circle?.rating?.text(colorBlind: colorBlind) ?? .teal }
+    /// Of the ring and the number in it: the metric's card group color, as in My Day, in the shades that are readable
+    /// as text. Vitals take their rating's color instead, green only with every measured vital in range, as one out of
+    /// range can be an early sign of illness.
+    private var color: Color {
+        if kind == .healthStatus, let rating = circle?.rating { return rating.text(colorBlind: colorBlind) }
+        return switch kind.category.tint {
+        case .green: .goodText
+        case .orange: .warningText
+        default: kind.category.color
+        }
+    }
 
     var body: some View {
         let layout = isStacked ? AnyLayout(HStackLayout(spacing: 16)) : AnyLayout(VStackLayout(spacing: 6))
@@ -81,6 +90,7 @@ private struct StatusCircleView: View {
         switch circle?.center {
         case .text(let text)?:
             Text(text).font(.headline).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
+                .foregroundStyle(circle?.fill == nil ? .primary : color)
         case .learning(let progress)?:
             VStack(spacing: 0) {
                 Image(systemName: "hourglass").font(.caption).foregroundStyle(.secondary)
