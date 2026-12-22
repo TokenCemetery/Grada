@@ -6,9 +6,9 @@ Text to paste into App Store Connect for each Grada submission, and the answers 
 
 > Grada reads Apple Health and needs no account or login.
 >
-> To see it with data on a test device: open the Health app and add a few days of steps, heart rate and sleep in Health › Browse (Add Data). Launch Grada and allow it to read all types when asked. Calibration shows your starting goals after the import finishes. Tap Continue and choose a card layout to open Home.
+> To see it with data on a test device: open the Health app and add a few days of steps, heart rate and sleep in Health › Browse (Add Data). Launch Grada and tap Continue on Welcome. The next screen lists what Grada reads and why; tap Continue there and allow all types. Calibration shows your starting goals after the import finishes. Tap Continue and choose a card layout to open Home.
 >
-> Without Health data, Calibration shows starting goals that adapt as more measurements arrive. Cards say "No data yet" and what they need, calendar days show as "No data", and the journal still works.
+> Without readable Health data, the access screen explains where to allow it and offers Retry and Continue Without Data. Calibration then shows starting goals that adapt as more measurements arrive. Cards say "No data yet" and what they need, calendar days show as "No data", and the journal still works.
 >
 > Settings › Import is optional:
 > - FIT Files reads workout files the user picks in Files, on the device, with no network access.

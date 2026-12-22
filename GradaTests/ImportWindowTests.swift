@@ -100,6 +100,39 @@ struct ImportWindowTests {
         #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
     }
 
+    /// Setup's access step: an empty read isn't an error, and a retry finds data allowed since.
+    @Test func healthAccessCheckFindsDataOnceReadable() async {
+        let health = ImportSource(id: HealthKitReader.sourceID)
+        // Another source's data says nothing about Apple Health.
+        source.earliest = day(-10)
+        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let empty = await importer.checkHealthAccess()
+        #expect(!empty.canRead)
+        #expect(empty.failures.isEmpty)
+
+        health.earliest = day(-10)
+        let allowed = await importer.checkHealthAccess()
+        #expect(allowed.canRead)
+        #expect(health.authorizations == 1)
+        #expect(health.batches.isEmpty)
+    }
+
+    @Test func healthAccessCheckAsksAgainAfterAFailedRequest() async {
+        let health = ImportSource(id: HealthKitReader.sourceID)
+        health.earliest = day(-10)
+        health.failsAuthorization = true
+        let importer = HealthImporter(sources: [health], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let failed = await importer.checkHealthAccess()
+        #expect(!failed.canRead)
+        #expect(failed.failures == [health.name])
+
+        health.failsAuthorization = false
+        let retried = await importer.checkHealthAccess()
+        #expect(retried.canRead)
+        #expect(retried.failures.isEmpty)
+        #expect(health.authorizations == 2)
+    }
+
     @Test func aFailedRecentRefreshIsReportedEvenWhenHistoryCompletes() async {
         source.earliest = day(-10)
         source.beforeBatch = { days in
@@ -286,6 +319,7 @@ private final class ImportSource: HealthSource {
     var earliest: Date?
     var totals: [Date: [String: Double]] = [:]
     var needsSheet = false
+    var failsAuthorization = false
     var onBatch: (() -> Void)?
     var beforeBatch: ((DateInterval) async throws -> Void)?
     /// Today's steps in each batch, nil for none.
@@ -297,7 +331,10 @@ private final class ImportSource: HealthSource {
     var name: String { id }
     var isAvailable: Bool { true }
     init(id: String = "importTest") { self.id = id }
-    func requestAuthorization() async throws { authorizations += 1 }
+    func requestAuthorization() async throws {
+        authorizations += 1
+        if failsAuthorization { throw ImportFailure.expected }
+    }
     func needsAuthorizationSheet() async -> Bool { needsSheet }
     func observeChanges(_ onChange: @escaping @Sendable (_ completion: @escaping @Sendable () -> Void) -> Void) async throws {
         observing = true

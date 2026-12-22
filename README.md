@@ -23,7 +23,7 @@ Grada follows the device language, or the one picked in Settings › Appearance 
 
 ## How goals work
 
-On first launch, allow Health access and review your goals while Grada imports your history. Once the import finishes, continue to choose your Home cards. You can add missing profile details in **Settings > Profile**.
+On first launch, Grada explains which Apple Health data it reads and why, then asks for access. If it finds no data, setup shows where to allow access, and you can retry or continue without it. Next, review your goals while Grada imports your history. Once the import finishes, continue to choose your Home cards. You can add missing profile details in **Settings > Profile**.
 
 Grada uses the median of measured days for steps and active energy (7 days out of 14) and floors (10 out of 21). It uses complete weekly totals for intensity minutes (3 weeks out of 4) and workouts (4 out of 6). Sleep Need uses 4 weekend nights in the last 28 days.
 

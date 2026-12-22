@@ -15,6 +15,9 @@ final class GradaUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Welcome to Grada"].waitForExistence(timeout: 5))
         app.buttons["Continue"].tap()
+        XCTAssertTrue(app.navigationBars["Apple Health access"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sets your activity goals'")).firstMatch.exists)
+        app.buttons["Continue"].tap()
         let calibration = app.navigationBars["Calibration"]
         XCTAssertTrue(calibration.waitForExistence(timeout: 10))
         let summary = app.staticTexts["Your starting goals"]
@@ -37,8 +40,7 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 5))
         app.buttons["Continue"].tap()
         XCTAssertTrue(cards.waitForExistence(timeout: 5))
-        app.staticTexts["Health"].tap()
-        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
+        chooseHealthCards(app)
 
         app.tabBars.buttons["Settings"].tap()
         app.buttons["Goals"].tap()
@@ -53,8 +55,8 @@ final class GradaUITests: XCTestCase {
     @MainActor
     func testCardSetupFooterLeadsToCustomize() throws {
         let locales = [
-            (language: "en", locale: "en_US", strings: ["Welcome to Grada", "Continue", "Choose your cards", "Health", "Customize", "Done", "Home"]),
-            (language: "ru", locale: "ru_RU", strings: ["Добро пожаловать в Grada", "Продолжить", "Выберите карточки", "Здоровье", "Настроить", "Готово", "Главная"]),
+            (language: "en", locale: "en_US", strings: ["Welcome to Grada", "Continue", "Choose your cards", "Health", "Customize", "Done", "Home", "Apple Health access", "Calibration"]),
+            (language: "ru", locale: "ru_RU", strings: ["Добро пожаловать в Grada", "Продолжить", "Выберите карточки", "Здоровье", "Настроить", "Готово", "Главная", "Доступ к Apple Health", "Калибровка"]),
         ]
         for (language, locale, strings) in locales {
             let (welcome, next, chooseCards, health, customize, done, home) = (strings[0], strings[1], strings[2], strings[3], strings[4], strings[5], strings[6])
@@ -64,6 +66,10 @@ final class GradaUITests: XCTestCase {
 
             XCTAssertTrue(app.staticTexts[welcome].waitForExistence(timeout: 5), language)
             app.buttons[next].tap()
+            XCTAssertTrue(app.navigationBars[strings[7]].waitForExistence(timeout: 5), language)
+            attachScreenshot("Health access step \(language)")
+            app.buttons[next].tap()
+            XCTAssertTrue(app.navigationBars[strings[8]].waitForExistence(timeout: 10), language)
             XCTAssertTrue(app.buttons[next].waitForExistence(timeout: 10), language)
             app.buttons[next].tap()
             XCTAssertTrue(app.navigationBars[chooseCards].waitForExistence(timeout: 5), language)
@@ -450,7 +456,7 @@ final class GradaUITests: XCTestCase {
     }
 
     /// Walks first-launch setup if it shows and chooses the Health cards. `askedForHealth` answers the Apple Health
-    /// sheet, which comes after Welcome or at launch when setup is already done.
+    /// sheet, which comes from the access step or at launch when setup is already done.
     @MainActor
     private func completeOnboarding(_ app: XCUIApplication, timeout: TimeInterval = 5, screenshots: Bool = false,
                                     expectsEmptyImport: Bool = false,
@@ -468,9 +474,39 @@ final class GradaUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [either], timeout: timeout), .completed, "Neither setup nor the tabs appeared")
         if welcome.exists {
             shot("Welcome")
+            // A tap right after launch can be lost, so tap until the step changes.
+            let access = app.navigationBars["Apple Health access"]
+            for _ in 0..<3 where !access.exists {
+                continueButton.tap()
+                _ = access.waitForExistence(timeout: timeout)
+            }
+            XCTAssertTrue(access.exists, "Welcome didn't lead to the Health access step")
+            shot("Health access step")
             continueButton.tap()
         }
         askedForHealth()
+        if welcome.exists || app.navigationBars["Apple Health access"].exists {
+            // Nothing readable keeps setup on the access step until the user goes on without it.
+            let withoutData = app.buttons["Continue Without Data"]
+            let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                withoutData.exists || calibration.exists
+            }, object: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [checked], timeout: 10), .completed, "The Health access check didn't finish")
+            // On a simulator that hasn't shown the Health sheet yet, the request can time out before the sheet appears.
+            if app.staticTexts["Grada couldn’t ask for Apple Health access. Try again, or continue without it."].exists {
+                shot("Health access request failed")
+                app.buttons["Retry"].tap()
+                askedForHealth()
+                let rechecked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                    withoutData.exists || calibration.exists
+                }, object: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [rechecked], timeout: 10), .completed, "The Health access retry didn't finish")
+            }
+            if withoutData.exists {
+                shot("Health access without data")
+                withoutData.tap()
+            }
+        }
         guard !tabBar.exists else { return }
         if !cards.exists {
             XCTAssertTrue(calibration.waitForExistence(timeout: timeout))
@@ -489,7 +525,18 @@ final class GradaUITests: XCTestCase {
         }
         XCTAssertTrue(cards.waitForExistence(timeout: timeout))
         shot("Card setup")
-        app.staticTexts["Health"].tap()
+        chooseHealthCards(app)
+    }
+
+    /// A tap while the step is still sliding in can be lost, so tap until setup gives way to the tabs.
+    @MainActor
+    private func chooseHealthCards(_ app: XCUIApplication) {
+        let home = app.tabBars.buttons["Home"]
+        for _ in 0..<3 where !home.exists {
+            app.staticTexts["Health"].tap()
+            _ = home.waitForExistence(timeout: 10)
+        }
+        XCTAssertTrue(home.exists, "Choosing cards didn't open Home")
     }
 
     @MainActor

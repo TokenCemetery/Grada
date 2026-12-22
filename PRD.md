@@ -32,7 +32,11 @@ This replaces the first-run decisions in [#222](https://github.com/TokenCemetery
 
 ### FR-1 · First import and onboarding
 
-Welcome → Health access → Calibration → Cards → Home. Keep optional profile fields in Settings and use available Health profile values. Show real import progress, using a waiting message while the total is unknown. Update each metric as measurements arrive. Early results remain tentative.
+Welcome → Health access → Calibration → Cards → Home.
+
+Health access is its own step ([#295](https://github.com/TokenCemetery/Grada/issues/295)). It lists the kinds of data Grada reads and what each is for, and **Continue** brings up the Apple Health sheet. Grada then checks for readable data. If it finds some, setup goes on to Calibration. If not, the step says where to allow access and offers **Open Health App**, **Retry** and **Continue Without Data**. HealthKit doesn't say whether reading was allowed, so never state that access was denied.
+
+Keep optional profile fields in Settings and use available Health profile values. Show real import progress, using a waiting message while the total is unknown. Update each metric as measurements arrive. Early results remain tentative.
 
 Wait for both the recent refresh and the full historical import across available sources. Finishing the most recent year alone cannot unlock Cards. Once complete, show every target, unit, frequency and status. Keep the summary visible until the user taps **Continue**. Never wait for future measurements.
 

@@ -5737,6 +5737,214 @@
         }
       }
     },
+    "Activity and workouts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivität und Trainings"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actividad y entrenamientos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activité et entraînements"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "गतिविधि और वर्कआउट"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Attività e allenamenti"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Atividade e treinos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активность и тренировки"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活动与体能训练"
+          }
+        }
+      }
+    },
+    "Adds your cycle to the calendar and suggests journal tags." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt deinen Zyklus im Kalender und schlägt Journal-Tags vor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade tu ciclo al calendario y sugiere etiquetas para el diario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoute votre cycle au calendrier et suggère des étiquettes pour le journal."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके चक्र को कैलेंडर में जोड़ता है और जर्नल टैग सुझाता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiunge il tuo ciclo al calendario e suggerisce etichette per il diario."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adiciona seu ciclo ao calendário e sugere etiquetas para o diário."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавляет цикл в календарь и предлагает теги для журнала."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在日历中显示你的周期，并建议日志标签。"
+          }
+        }
+      }
+    },
+    "Age and sex" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alter und Geschlecht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edad y sexo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âge et sexe"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "उम्र और लिंग"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Età e sesso"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Idade e sexo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Возраст и пол"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "年龄和性别"
+          }
+        }
+      }
+    },
+    "Apple Health access" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple-Health-Zugriff"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceso a Salud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accès à Santé"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple Health एक्सेस"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso a Salute"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acesso ao Saúde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Доступ к Apple Health"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "健康访问权限"
+          }
+        }
+      }
+    },
     "Baseline, the %lld nights before" : {
       "comment" : "HRV Sources: heading for the nights before the shown one, whose HRV forms the baseline",
       "localizations" : {
@@ -5786,6 +5994,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "基线：之前的 %lld 晚"
+          }
+        }
+      }
+    },
+    "Body measurements" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Körpermaße"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medidas corporales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesures corporelles"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "शरीर के माप"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Misure corporee"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medidas corporais"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Измерения тела"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身体测量"
           }
         }
       }
@@ -6000,6 +6260,110 @@
         }
       }
     },
+    "Continue Without Data" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Daten fortfahren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar sin datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer sans données"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "डेटा के बिना जारी रखें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua senza dati"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuar sem dados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Продолжить без данных"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用数据继续"
+          }
+        }
+      }
+    },
+    "Cycle, daylight, alcohol and caffeine" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zyklus, Tageslicht, Alkohol und Koffein"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciclo, luz natural, alcohol y cafeína"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cycle, lumière du jour, alcool et caféine"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "चक्र, दिन की रोशनी, शराब और कैफ़ीन"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciclo, luce diurna, alcol e caffeina"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ciclo, luz do dia, álcool e cafeína"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Цикл, дневной свет, алкоголь и кофеин"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "周期、日光、酒精和咖啡因"
+          }
+        }
+      }
+    },
     "Each night uses the first source in Settings › Data Source › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements." : {
       "localizations" : {
         "de" : {
@@ -6104,6 +6468,162 @@
         }
       }
     },
+    "Fits heart rate zones, sleep need and Health age to you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt Herzfrequenzzonen, Schlafbedarf und Gesundheitsalter an dich an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapta a ti las zonas de frecuencia cardiaca, la necesidad de sueño y la edad de salud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapte à votre profil les zones de fréquence cardiaque, le besoin de sommeil et l’âge de santé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हृदय गति ज़ोन, नींद की ज़रूरत और स्वास्थ्य आयु को आपके अनुसार ढालता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatta a te le zone di frequenza cardiaca, il fabbisogno di sonno e l’età della salute."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapta a você as zonas de frequência cardíaca, a necessidade de sono e a idade de saúde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подстраивает под вас зоны пульса, потребность во сне и возраст здоровья."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "让心率区间、睡眠需求和健康年龄更符合你的情况。"
+          }
+        }
+      }
+    },
+    "Grada can read your Apple Health data." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada kann deine Apple-Health-Daten lesen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada puede leer tus datos de la app Salud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada peut lire vos données de l’app Santé."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada आपका Apple Health डेटा पढ़ सकता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada può leggere i tuoi dati dell’app Salute."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada pode ler seus dados do app Saúde."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada может читать ваши данные из приложения «Здоровье»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 可以读取你的“健康”数据。"
+          }
+        }
+      }
+    },
+    "Grada couldn’t ask for Apple Health access. Try again, or continue without it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada konnte den Zugriff auf Apple Health nicht anfragen. Versuche es erneut oder fahre ohne fort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada no pudo solicitar acceso a la app Salud. Inténtalo de nuevo o continúa sin él."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada n’a pas pu demander l’accès à l’app Santé. Réessayez ou continuez sans cet accès."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada Apple Health का एक्सेस नहीं मांग सका। फिर कोशिश करें या इसके बिना जारी रखें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada non ha potuto chiedere l’accesso all’app Salute. Riprova o continua senza."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada não conseguiu pedir acesso ao app Saúde. Tente novamente ou continue sem ele."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada не удалось запросить доступ к приложению «Здоровье». Повторите попытку или продолжите без него."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 无法请求“健康”访问权限。请重试，或在没有权限的情况下继续。"
+          }
+        }
+      }
+    },
     "Grada hasn't found any health data. If your watch or apps record it, check what Grada can read from Apple Health, or import it from another source." : {
       "localizations" : {
         "de" : {
@@ -6152,6 +6672,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grada 未找到任何健康数据。如果你的手表或 App 有记录，请检查 Grada 能从 Apple Health 读取哪些数据，或从其他来源导入。"
+          }
+        }
+      }
+    },
+    "Grada only reads this data and never changes it. Your health data stays on this device." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada liest diese Daten nur und ändert sie nie. Deine Gesundheitsdaten bleiben auf diesem Gerät."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada solo lee estos datos y nunca los cambia. Tus datos de salud se quedan en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada lit seulement ces données et ne les modifie jamais. Vos données de santé restent sur cet appareil."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada यह डेटा केवल पढ़ता है, कभी बदलता नहीं। आपका स्वास्थ्य डेटा इसी डिवाइस पर रहता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada legge soltanto questi dati e non li modifica mai. I tuoi dati sulla salute restano su questo dispositivo."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada apenas lê esses dados e nunca os altera. Seus dados de saúde ficam neste dispositivo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada только читает эти данные и никогда их не меняет. Ваши данные о здоровье остаются на этом устройстве."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 只读取这些数据，绝不更改。你的健康数据会保留在这台设备上。"
+          }
+        }
+      }
+    },
+    "Grada reads Apple Health to calculate your scores and set your starting goals." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada liest Apple Health, um deine Werte zu berechnen und deine Startziele festzulegen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada lee la app Salud para calcular tus puntuaciones y definir tus objetivos iniciales."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada lit l’app Santé pour calculer vos scores et définir vos objectifs de départ."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada आपके स्कोर निकालने और शुरुआती लक्ष्य तय करने के लिए Apple Health पढ़ता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada legge l’app Salute per calcolare i tuoi punteggi e definire gli obiettivi iniziali."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada lê o app Saúde para calcular suas pontuações e definir suas metas iniciais."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada читает данные приложения «Здоровье», чтобы рассчитать ваши оценки и начальные цели."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 读取“健康”App 的数据，以计算你的得分并设定初始目标。"
           }
         }
       }
@@ -6833,6 +7457,110 @@
         }
       }
     },
+    "Sets your activity goals and training load." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestimmt deine Aktivitätsziele und deine Trainingsbelastung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define tus objetivos de actividad y tu carga de entrenamiento."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Définit vos objectifs d’activité et votre charge d’entraînement."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके गतिविधि लक्ष्य और ट्रेनिंग लोड तय करता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Definisce i tuoi obiettivi di attività e il carico di allenamento."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Define suas metas de atividade e sua carga de treino."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Определяет цели активности и тренировочную нагрузку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于设定你的活动目标和训练负荷。"
+          }
+        }
+      }
+    },
+    "Shows your recovery, stress and changes from your usual range." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt deine Erholung, deinen Stress und Abweichungen von deinem üblichen Bereich."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra tu recuperación, tu estrés y los cambios respecto a tu rango habitual."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montre votre récupération, votre stress et les écarts par rapport à votre plage habituelle."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपकी रिकवरी, तनाव और आपकी सामान्य सीमा से बदलाव दिखाता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il recupero, lo stress e le variazioni rispetto al tuo intervallo abituale."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra sua recuperação, seu estresse e mudanças em relação à sua faixa habitual."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показывает восстановление, стресс и отклонения от вашего обычного диапазона."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示你的恢复、压力以及与平常范围的差异。"
+          }
+        }
+      }
+    },
     "Today's training load: minutes with your heart rate in each zone (50–60%% of max counts 1 per minute, up to 90%% and above counting 5), Edwards' TRIMP, over the whole day, so workouts and busy days both count. The ratio compares your average daily load over the 7 days to yesterday with the 28 days to yesterday, so a day still under way doesn't pull it down; its colour marks the ratio line, not today's number. In studies of athletes, injuries were least common at ratios of 0.8–1.3 (green) and most common from 1.5 (red); below 0.8 or between 1.3 and 1.5 is yellow. Those studies were of team sports and the link is debated, so read the ratio as how fast your load is changing. Needs 21 of the last 28 days with heart rate. Below the trend, training monotony is your average daily load over the last 7 days divided by how much it varied, and training strain is the week's total load times monotony (Foster). Athletes' illnesses mostly came after weeks of high strain, and monotony above 2 is the usual warning sign: the same load every day, without easy days to recover. Both need a load on all 7 days; today's week ends yesterday. With at least %lld workouts you rated for effort in Apple Health (iOS 18 and later) that have heart rate, two more charts compare those workouts' effort load, your rating times minutes (session RPE), with their heart rate load. Apple's own effort estimates are left out, as they come partly from heart rate. In one study (Foster et al. 2001) the two rose and fell together, so when effort load climbs while heart rate load doesn't, training felt harder than your heart rate shows." : {
       "localizations" : {
         "de" : {
@@ -6881,6 +7609,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "今日训练负荷：心率处于各区间的分钟数（最大心率的 50–60%% 每分钟计 1，到 90%% 及以上每分钟计 5），即 Edwards TRIMP，涵盖全天，因此训练和忙碌的日子都会计入。比值是将你截至昨天的 7 天日均负荷与截至昨天的 28 天比较，这样尚未结束的一天不会拉低它；它的颜色标在比值那一行，而不是今天的数字上。在对运动员的研究中，比值为 0.8–1.3（绿色）时受伤最少，从 1.5 起（红色）最多；低于 0.8 或介于 1.3 与 1.5 之间为黄色。这些研究针对的是团队运动，且这种关联尚有争议，因此请将比值理解为你的负荷变化有多快。需要最近 28 天中有 21 天有心率数据。趋势图下方，训练单调性是你最近 7 天的日均负荷除以其波动程度，训练压力是一周总负荷乘以单调性（Foster）。运动员生病大多发生在高训练压力的几周之后，单调性高于 2 是常用的警示信号：每天负荷相同，没有用于恢复的轻松日。两者都需要 7 天都有负荷数据；今天的这一周截至昨天。如果“健康”中至少有 %lld 次你自己评过费力程度且有心率的体能训练（iOS 18 及更高版本），另外两张图会比较这些训练的费力负荷（你的评分乘以分钟数，即课程 RPE）与它们的心率负荷。Apple 自己的费力估算不计入，因为它部分来自心率。一项研究（Foster et al. 2001）中两者同升同降，所以当费力负荷上升而心率负荷没有时，训练的感觉比心率显示的更吃力。"
+          }
+        }
+      }
+    },
+    "Tracks your weight, body composition and blood pressure." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verfolgt dein Gewicht, deine Körperzusammensetzung und deinen Blutdruck."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sigue tu peso, tu composición corporal y tu presión arterial."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suit votre poids, votre composition corporelle et votre tension artérielle."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपके वज़न, शरीर की संरचना और रक्तचाप पर नज़र रखता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Segue il peso, la composizione corporea e la pressione sanguigna."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acompanha seu peso, sua composição corporal e sua pressão arterial."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отслеживает вес, состав тела и артериальное давление."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于跟踪你的体重、身体成分和血压。"
           }
         }
       }
@@ -29991,58 +30771,6 @@
         }
       }
     },
-    "Next, Grada asks to read Apple Health. Your health data stays on this device." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Als Nächstes fragt Grada, ob es Apple Health lesen darf. Deine Gesundheitsdaten bleiben auf diesem Gerät."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A continuación, Grada pedirá leer la app Salud. Tus datos de salud se quedan en este dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grada va ensuite demander à lire l’app Santé. Vos données de santé restent sur cet appareil."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इसके बाद Grada Apple Health पढ़ने की अनुमति मांगेगा। आपका स्वास्थ्य डेटा इसी डिवाइस पर रहता है।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Poi Grada chiederà di leggere l’app Salute. I tuoi dati sulla salute restano su questo dispositivo."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Em seguida, o Grada pede para ler o app Saúde. Seus dados de saúde ficam neste dispositivo."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Далее Grada попросит доступ к приложению «Здоровье». Ваши данные о здоровье остаются на этом устройстве."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接下来，Grada 会请求读取“健康”App。你的健康数据会保留在这台设备上。"
-          }
-        }
-      }
-    },
     "Night after: %@" : {
       "localizations" : {
         "de" : {
@@ -48092,6 +48820,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "训练日历"
+          }
+        }
+      }
+    },
+    "Works out your sleep score and how much sleep you need." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ermittelt deinen Schlafwert und wie viel Schlaf du brauchst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcula tu puntuación de sueño y cuánto necesitas dormir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcule votre score de sommeil et la durée de sommeil dont vous avez besoin."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका स्लीप स्कोर और आपको कितनी नींद चाहिए, यह पता लगाता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcola il tuo punteggio del sonno e quanto sonno ti serve."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calcula sua pontuação de sono e quanto sono você precisa."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Рассчитывает оценку сна и то, сколько сна вам нужно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于计算你的睡眠得分和所需睡眠时长。"
           }
         }
       }

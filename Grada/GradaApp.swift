@@ -172,11 +172,11 @@ struct RootView: View {
             if !isEmpty { didSeedHomeCards = true }
         }
         // On every return too: asks again if the permission sheet timed out in the background (#128). A fresh install
-        // asks from onboarding instead, once Welcome has said what Grada is.
+        // asks from onboarding instead, once it has said what Grada reads and why.
         .onChange(of: scenePhase, initial: true) { _, phase in
             if phase == .active, !choosesCards { Task { await authorizeAndImport() } }
         }
-        // Cards that iCloud brings before Welcome has asked skip it, so ask here instead.
+        // Cards that iCloud brings before onboarding has asked skip it, so ask here instead.
         .onChange(of: choosesCards) { _, chooses in
             if !chooses, !didStartCalibration, scenePhase == .active { Task { await authorizeAndImport() } }
         }

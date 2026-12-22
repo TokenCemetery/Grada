@@ -43,6 +43,14 @@ struct CalibrationImportResult {
     }
 }
 
+/// What setup can tell about Apple Health access. HealthKit never says whether reading was allowed: denied access and
+/// an empty Health app both return nothing.
+struct HealthAccessCheck {
+    var canRead: Bool
+    /// Names of the sources whose permission request failed, e.g. because the sheet timed out (#128).
+    var failures: Set<String> = []
+}
+
 /// Copies each source's data into the app's store: the whole history on first launch,
 /// then the last few days on every refresh, and once a day any past month whose data changed since.
 @Observable
@@ -141,6 +149,19 @@ final class HealthImporter {
             }
         }
         return await authorization?.value ?? []
+    }
+
+    /// Asks for access if it's still due, then looks for any Apple Health data Grada can read.
+    func checkHealthAccess() async -> HealthAccessCheck {
+        let failures = await authorize()
+        guard let source = availableSources.first(where: { $0.id == HealthKitReader.sourceID }),
+              !failures.contains(source.name) else { return HealthAccessCheck(canRead: false, failures: failures) }
+        do {
+            return HealthAccessCheck(canRead: try await source.earliestSampleDate() != nil, failures: failures)
+        } catch {
+            logger.error("Checking access to \(source.id) failed: \(error.localizedDescription)")
+            return HealthAccessCheck(canRead: false, failures: failures)
+        }
     }
 
     /// Both paths must finish before calibration can be accepted. A stopped attempt can be retried using the

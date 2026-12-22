@@ -35,8 +35,10 @@ struct OnboardingView: View {
     private func step(_ step: OnboardingStep) -> some View {
         switch step {
         case .welcome:
-            WelcomeStep {
-                authorizationFailures = await homeModel.importer?.authorize()
+            WelcomeStep { push(.healthAccess) }
+        case .healthAccess:
+            HealthAccessStep { failures in
+                authorizationFailures = failures
                 startCalibration()
                 push(.calibration)
             }
@@ -76,7 +78,7 @@ struct OnboardingView: View {
 }
 
 private enum OnboardingStep: Hashable {
-    case welcome, calibration, cards
+    case welcome, healthAccess, calibration, cards
 }
 
 private struct StepButton: View {
@@ -94,8 +96,7 @@ private struct StepButton: View {
 }
 
 private struct WelcomeStep: View {
-    let next: () async -> Void
-    @State private var isAsking = false
+    let next: () -> Void
 
     var body: some View {
         ScrollView {
@@ -107,26 +108,104 @@ private struct WelcomeStep: View {
                     .accessibilityHidden(true)
                 Text("Welcome to Grada").font(.largeTitle.bold())
                 Text("Grada turns your Apple Health data into a daily picture of your sleep, recovery and activity, with goals that adjust every week.")
-                Text("Next, Grada asks to read Apple Health. Your health data stays on this device.")
-                    .foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding()
             .padding(.top, 40)
         }
         .safeAreaInset(edge: .bottom) {
-            if isAsking {
-                ProgressView { Text("Checking for health data…") }.padding()
+            StepButton(title: "Continue", action: next)
+        }
+    }
+}
+
+/// Says what Grada reads and why, brings up the Apple Health sheet, then checks that something is readable (#295).
+private struct HealthAccessStep: View {
+    /// Takes the names of the sources whose permission request failed.
+    let next: (Set<String>) -> Void
+    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.openURL) private var openURL
+    @State private var check: HealthAccessCheck?
+    @State private var isChecking = false
+
+    var body: some View {
+        List {
+            if let check, !isChecking { status(check) }
+            Section {
+                row("Activity and workouts", "Sets your activity goals and training load.", icon: "figure.run", color: .green)
+                row("Sleep", "Works out your sleep score and how much sleep you need.", icon: "bed.double.fill", color: .indigo)
+                row("Heart and vitals", "Shows your recovery, stress and changes from your usual range.", icon: "heart.fill", color: .red)
+                row("Body measurements", "Tracks your weight, body composition and blood pressure.", icon: "figure", color: .purple)
+                row("Age and sex", "Fits heart rate zones, sleep need and Health age to you.", icon: "person.fill", color: .blue)
+                row("Cycle, daylight, alcohol and caffeine", "Adds your cycle to the calendar and suggests journal tags.",
+                    icon: "calendar", color: .orange)
+            } header: {
+                Text("Grada reads Apple Health to calculate your scores and set your starting goals.")
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    .textCase(nil)
+                    .padding(.bottom, 8)
+            } footer: {
+                Text("Grada only reads this data and never changes it. Your health data stays on this device.")
+            }
+        }
+        .navigationTitle("Apple Health access")
+        .navigationBarTitleDisplayMode(.large)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: 0) {
+                if isChecking {
+                    ProgressView { Text("Checking for health data…") }.padding()
+                } else if let check, !check.canRead {
+                    Button("Continue Without Data") { next(check.failures) }
+                        .padding(.top, 8)
+                    StepButton(title: "Retry", action: checkAccess)
+                } else {
+                    StepButton(title: "Continue", action: checkAccess)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .background(.bar)
+        }
+    }
+
+    private func checkAccess() {
+        guard !isChecking else { return }
+        isChecking = true
+        Task {
+            // Sample data has no importer and nothing to ask for.
+            let result = await homeModel.importer?.checkHealthAccess() ?? HealthAccessCheck(canRead: true)
+            check = result
+            isChecking = false
+            if result.canRead { next(result.failures) }
+        }
+    }
+
+    @ViewBuilder
+    private func status(_ check: HealthAccessCheck) -> some View {
+        Section {
+            if check.canRead {
+                Label("Grada can read your Apple Health data.", systemImage: "checkmark.circle.fill")
+            } else if !check.failures.isEmpty {
+                Text("Grada couldn’t ask for Apple Health access. Try again, or continue without it.")
             } else {
-                StepButton(title: "Continue") {
-                    isAsking = true
-                    Task {
-                        await next()
-                        isAsking = false
-                    }
+                Text("Apple Health returned no data. Allow Grada to read it in Health › Sharing › Apps › Grada, then try again.")
+                Button("Open Health App") {
+                    if let url = URL(string: "x-apple-health://") { openURL(url) }
                 }
             }
         }
+    }
+
+    private func row(_ title: LocalizedStringKey, _ reason: LocalizedStringKey, icon: String, color: Color) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                Text(reason).font(.subheadline).foregroundStyle(.secondary)
+            }
+        } icon: {
+            Image(systemName: icon).foregroundStyle(color)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
