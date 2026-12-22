@@ -38,9 +38,9 @@ nonisolated extension SnapshotBuilder {
             let word = Strain.word(ratio.value), value = format(ratio.value, 2)
             snapshot.comparison = isToday
                 ? String(localized: "7 vs 28 days to yesterday: \(word) · \(value)",
-                         comment: "Strain card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42")
+                         comment: "Load card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42")
                 : String(localized: "7 vs 28 days: \(word) · \(value)",
-                         comment: "Strain card on a past day: the acute:chronic load ratio of the 7 and 28 days ending that day")
+                         comment: "Load card on a past day: the acute:chronic load ratio of the 7 and 28 days ending that day")
             snapshot.comparisonRating = Strain.rating(ratio.value)
             snapshot.recommendation = isToday ? Recommendations.load(ratio: ratio.value) : nil
         } else {

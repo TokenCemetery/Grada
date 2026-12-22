@@ -122,7 +122,7 @@ final class GradaUITests: XCTestCase {
 
         // Overall Status or Day Progress replaces Health Status on top, and each metric opens its screen (#300, #301).
         app.navigationBars.buttons["Done"].tap()
-        let metrics = ["Strain": "Strain", "Resources": "Resources", "Sleep": "Sleep Score", "Vitals": "Health Status"]
+        let metrics = ["Strain": "Load", "Resources": "Resources", "Sleep": "Sleep Score", "Vitals": "Health Status"]
         for (title, prefix) in [("Overall Status", "overallStatus"), ("My Day", "dayProgress")] {
             app.navigationBars.buttons["Customize"].tap()
             app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.tap()
@@ -236,13 +236,13 @@ final class GradaUITests: XCTestCase {
         app.tabBars.buttons["Journal"].tap()
         // Both reports' card names: the morning's, then the evening's.
         let titles = ["Sleep Score", "Sleep", "Recovery", "Health Status", "Training Readiness",
-                      "Steps", "Active Energy", "Intensity Minutes", "Training Volume", "Strain"]
+                      "Steps", "Active Energy", "Intensity Minutes", "Training Volume", "Load"]
         // A row's label starts with its card name, then a comma: "Sleep Score, 75, …" isn't the Sleep row.
         func title(_ row: XCUIElement) -> String { row.label.components(separatedBy: ",")[0] }
         func reportRows() -> [XCUIElement] {
             app.buttons.allElementsBoundByIndex.filter { titles.contains(title($0)) }
         }
-        let strain = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Strain'")).firstMatch
+        let load = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Load,'")).firstMatch
         // A stacked row's text: the name and value in body, the caption in caption, at the launch's text size.
         let traits = UITraitCollection(preferredContentSizeCategory: .accessibilityLarge)
         let stacked = 2 * UIFont.preferredFont(forTextStyle: .body, compatibleWith: traits).lineHeight
@@ -268,11 +268,11 @@ final class GradaUITests: XCTestCase {
                 }
                 seen.formUnion(rows.map(title))
             }
-            if strain.exists && strain.isHittable { break }
-            // Slowly, so a fling doesn't carry the Strain row past the screen in one swipe.
+            if load.exists && load.isHittable { break }
+            // Slowly, so a fling doesn't carry the Load row past the screen in one swipe.
             app.swipeUp(velocity: .slow)
         }
-        XCTAssertTrue(strain.exists && strain.isHittable, "The Evening Report's Strain row never came on screen")
+        XCTAssertTrue(load.exists && load.isHittable, "The Evening Report's Load row never came on screen")
         // Sample data gives every card in both reports a value, so every row was checked.
         let missed = titles.filter { !seen.contains($0) }
         XCTAssertEqual(missed, [], "Report rows never checked: \(missed)")

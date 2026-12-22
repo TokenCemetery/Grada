@@ -632,7 +632,7 @@
       }
     },
     "Load" : {
-      "comment" : "Overall Status circle: today's training load as a share of an average day",
+      "comment" : "Card title: the day's training load",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6576,7 +6576,7 @@
       }
     },
     "7 vs 28 days to yesterday: %@ · %@" : {
-      "comment" : "Strain card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42",
+      "comment" : "Load card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6629,7 +6629,7 @@
       }
     },
     "7 vs 28 days: %@ · %@" : {
-      "comment" : "Strain card on a past day: the acute:chronic load ratio of the 7 and 28 days ending that day",
+      "comment" : "Load card on a past day: the acute:chronic load ratio of the 7 and 28 days ending that day",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -41519,58 +41519,6 @@
         }
       }
     },
-    "Strain" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Belastung"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esfuerzo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "स्ट्रेन"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sforzo"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Esforço"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Напряжение"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "负荷"
-          }
-        }
-      }
-    },
     "Strength" : {
       "comment" : "Workout type name",
       "localizations" : {
@@ -48933,7 +48881,7 @@
         }
       }
     },
-    "Whether today suits hard training, from the same inputs Garmin uses, each checked against the threshold its own card uses: last night's Sleep Score (off when red), Recovery Time (off while it's still counting down), HRV Status (off when not Balanced), the acute:chronic load ratio from Strain (off above 1.3, where studies saw injuries rise), and your last 3 nights against your Sleep Need. Garmin also uses all-day stress, which needs beat-to-beat heart rate variability that iPhone doesn't record, so it's left out. Garmin doesn't publish how it weighs these and no study has tested a weighting, so each counts the same. High: nothing off. Moderate: one off. Low: two or more; favour easy training. Needs at least 3 inputs." : {
+    "Whether today suits hard training, from the same inputs Garmin uses, each checked against the threshold its own card uses: last night's Sleep Score (off when red), Recovery Time (off while it's still counting down), HRV Status (off when not Balanced), the acute:chronic load ratio from Load (off above 1.3, where studies saw injuries rise), and your last 3 nights against your Sleep Need. Garmin also uses all-day stress, which needs beat-to-beat heart rate variability that iPhone doesn't record, so it's left out. Garmin doesn't publish how it weighs these and no study has tested a weighting, so each counts the same. High: nothing off. Moderate: one off. Low: two or more; favour easy training. Needs at least 3 inputs." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -48944,37 +48892,37 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si hoy es un buen día para entrenar duro, a partir de las mismas entradas que usa Garmin, cada una comparada con el umbral que usa su propia tarjeta: la Puntuación de sueño de anoche (fuera si está en rojo), el Tiempo de recuperación (fuera mientras aún cuenta atrás), el estado del HRV (fuera si no está Equilibrado), el ratio de carga aguda:crónica de Esfuerzo (fuera por encima de 1,3, donde los estudios vieron subir las lesiones) y tus últimas 3 noches frente a tu Necesidad de sueño. Garmin también usa el estrés de todo el día, que necesita HRV latido a latido que el iPhone no registra, así que se deja fuera. Garmin no publica cómo pondera estas entradas y ningún estudio ha probado una ponderación, así que cada una cuenta igual. Alto: nada fuera. Moderado: una fuera. Bajo: dos o más; prioriza el entrenamiento suave. Necesita al menos 3 entradas."
+            "value" : "Si hoy es un buen día para entrenar duro, a partir de las mismas entradas que usa Garmin, cada una comparada con el umbral que usa su propia tarjeta: la Puntuación de sueño de anoche (fuera si está en rojo), el Tiempo de recuperación (fuera mientras aún cuenta atrás), el estado del HRV (fuera si no está Equilibrado), el ratio de carga aguda:crónica de Carga (fuera por encima de 1,3, donde los estudios vieron subir las lesiones) y tus últimas 3 noches frente a tu Necesidad de sueño. Garmin también usa el estrés de todo el día, que necesita HRV latido a latido que el iPhone no registra, así que se deja fuera. Garmin no publica cómo pondera estas entradas y ningún estudio ha probado una ponderación, así que cada una cuenta igual. Alto: nada fuera. Moderado: una fuera. Bajo: dos o más; prioriza el entrenamiento suave. Necesita al menos 3 entradas."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si aujourd’hui convient à un entraînement intense, d’après les mêmes entrées que Garmin, chacune vérifiée par rapport au seuil de sa propre carte : le Score de sommeil de la nuit dernière (hors norme si rouge), le Temps de récupération (hors norme tant qu’il décompte), le statut VFC (hors norme si non Équilibré), le ratio de charge aiguë:chronique de l’Effort (hors norme au-dessus de 1,3, où les études ont vu les blessures augmenter) et vos 3 dernières nuits par rapport à votre Besoin de sommeil. Garmin utilise aussi le stress sur toute la journée, qui nécessite une VFC battement par battement que l’iPhone n’enregistre pas : il est donc omis. Garmin ne publie pas comment il les pondère et aucune étude n’a testé de pondération : chacune compte donc pareil. Élevé : rien d’anormal. Modéré : une entrée hors norme. Faible : deux ou plus ; privilégiez un entraînement facile. Nécessite au moins 3 entrées."
+            "value" : "Si aujourd’hui convient à un entraînement intense, d’après les mêmes entrées que Garmin, chacune vérifiée par rapport au seuil de sa propre carte : le Score de sommeil de la nuit dernière (hors norme si rouge), le Temps de récupération (hors norme tant qu’il décompte), le statut VFC (hors norme si non Équilibré), le ratio de charge aiguë:chronique de la Charge (hors norme au-dessus de 1,3, où les études ont vu les blessures augmenter) et vos 3 dernières nuits par rapport à votre Besoin de sommeil. Garmin utilise aussi le stress sur toute la journée, qui nécessite une VFC battement par battement que l’iPhone n’enregistre pas : il est donc omis. Garmin ne publie pas comment il les pondère et aucune étude n’a testé de pondération : chacune compte donc pareil. Élevé : rien d’anormal. Modéré : une entrée hors norme. Faible : deux ou plus ; privilégiez un entraînement facile. Nécessite au moins 3 entrées."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आज कठिन ट्रेनिंग के लिए ठीक है या नहीं, उन्हीं इनपुट से जो Garmin इस्तेमाल करता है, हर एक को उसके अपने कार्ड की सीमा से जाँचा जाता है: पिछली रात का नींद स्कोर (लाल होने पर गड़बड़), रिकवरी समय (जब तक उलटी गिनती चल रही हो तब तक गड़बड़), HRV स्थिति (संतुलित न होने पर गड़बड़), स्ट्रेन से तीव्र:दीर्घकालिक लोड अनुपात (1.3 से ऊपर गड़बड़, जहाँ अध्ययनों में चोटें बढ़ती दिखीं), और आपकी नींद की ज़रूरत के मुकाबले पिछली 3 रातें। Garmin पूरे दिन का तनाव भी इस्तेमाल करता है, जिसके लिए बीट-टू-बीट हृदय गति परिवर्तनशीलता चाहिए जो iPhone रिकॉर्ड नहीं करता, इसलिए उसे छोड़ दिया गया है। Garmin नहीं बताता कि वह इन्हें कैसे तौलता है और किसी अध्ययन ने कोई भार नहीं परखा, इसलिए हर एक बराबर गिना जाता है। उच्च: कुछ गड़बड़ नहीं। मध्यम: एक गड़बड़। कम: दो या ज़्यादा; हल्की ट्रेनिंग चुनें। कम से कम 3 इनपुट चाहिए।"
+            "value" : "आज कठिन ट्रेनिंग के लिए ठीक है या नहीं, उन्हीं इनपुट से जो Garmin इस्तेमाल करता है, हर एक को उसके अपने कार्ड की सीमा से जाँचा जाता है: पिछली रात का नींद स्कोर (लाल होने पर गड़बड़), रिकवरी समय (जब तक उलटी गिनती चल रही हो तब तक गड़बड़), HRV स्थिति (संतुलित न होने पर गड़बड़), लोड से तीव्र:दीर्घकालिक लोड अनुपात (1.3 से ऊपर गड़बड़, जहाँ अध्ययनों में चोटें बढ़ती दिखीं), और आपकी नींद की ज़रूरत के मुकाबले पिछली 3 रातें। Garmin पूरे दिन का तनाव भी इस्तेमाल करता है, जिसके लिए बीट-टू-बीट हृदय गति परिवर्तनशीलता चाहिए जो iPhone रिकॉर्ड नहीं करता, इसलिए उसे छोड़ दिया गया है। Garmin नहीं बताता कि वह इन्हें कैसे तौलता है और किसी अध्ययन ने कोई भार नहीं परखा, इसलिए हर एक बराबर गिना जाता है। उच्च: कुछ गड़बड़ नहीं। मध्यम: एक गड़बड़। कम: दो या ज़्यादा; हल्की ट्रेनिंग चुनें। कम से कम 3 इनपुट चाहिए।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se oggi è adatto a un allenamento intenso, in base agli stessi parametri usati da Garmin, ciascuno confrontato con la soglia della propria scheda: il Punteggio del sonno di stanotte (fuori norma se rosso), il Tempo di recupero (fuori norma finché il conto alla rovescia è in corso), lo stato HRV (fuori norma se non Equilibrato), il rapporto di carico acuto:cronico dello Sforzo (fuori norma sopra 1,3, dove gli studi hanno visto aumentare gli infortuni) e le ultime 3 notti rispetto al tuo Fabbisogno di sonno. Garmin usa anche lo stress di tutto il giorno, che richiede la variabilità della frequenza cardiaca battito per battito che l’iPhone non registra, quindi è escluso. Garmin non pubblica come li pesa e nessuno studio ha verificato una ponderazione, quindi ciascuno conta allo stesso modo. Alto: nessun parametro fuori norma. Moderato: uno fuori norma. Basso: due o più; meglio allenamento leggero. Richiede almeno 3 parametri."
+            "value" : "Se oggi è adatto a un allenamento intenso, in base agli stessi parametri usati da Garmin, ciascuno confrontato con la soglia della propria scheda: il Punteggio del sonno di stanotte (fuori norma se rosso), il Tempo di recupero (fuori norma finché il conto alla rovescia è in corso), lo stato HRV (fuori norma se non Equilibrato), il rapporto di carico acuto:cronico del Carico (fuori norma sopra 1,3, dove gli studi hanno visto aumentare gli infortuni) e le ultime 3 notti rispetto al tuo Fabbisogno di sonno. Garmin usa anche lo stress di tutto il giorno, che richiede la variabilità della frequenza cardiaca battito per battito che l’iPhone non registra, quindi è escluso. Garmin non pubblica come li pesa e nessuno studio ha verificato una ponderazione, quindi ciascuno conta allo stesso modo. Alto: nessun parametro fuori norma. Moderato: uno fuori norma. Basso: due o più; meglio allenamento leggero. Richiede almeno 3 parametri."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Se hoje é um bom dia para treino intenso, com base nos mesmos critérios que a Garmin usa, cada um verificado em relação ao limite do seu próprio cartão: a Pontuação de sono da última noite (fora quando vermelha), o Tempo de recuperação (fora enquanto ainda estiver em contagem regressiva), o Status de VFC (fora quando não está Equilibrado), a proporção de carga aguda:crônica do Esforço (fora acima de 1,3, onde os estudos viram as lesões aumentarem) e suas últimas 3 noites em relação à sua Necessidade de sono. A Garmin também usa o estresse ao longo do dia, que exige variabilidade da frequência cardíaca batimento a batimento que o iPhone não registra, então ele fica de fora. A Garmin não divulga como pondera esses critérios e nenhum estudo testou uma ponderação, então cada um conta igual. Alta: nada fora. Moderada: um fora. Baixa: dois ou mais; prefira treino leve. Requer pelo menos 3 critérios."
+            "value" : "Se hoje é um bom dia para treino intenso, com base nos mesmos critérios que a Garmin usa, cada um verificado em relação ao limite do seu próprio cartão: a Pontuação de sono da última noite (fora quando vermelha), o Tempo de recuperação (fora enquanto ainda estiver em contagem regressiva), o Status de VFC (fora quando não está Equilibrado), a proporção de carga aguda:crônica da Carga (fora acima de 1,3, onde os estudos viram as lesões aumentarem) e suas últimas 3 noites em relação à sua Necessidade de sono. A Garmin também usa o estresse ao longo do dia, que exige variabilidade da frequência cardíaca batimento a batimento que o iPhone não registra, então ele fica de fora. A Garmin não divulga como pondera esses critérios e nenhum estudo testou uma ponderação, então cada um conta igual. Alta: nada fora. Moderada: um fora. Baixa: dois ou mais; prefira treino leve. Requer pelo menos 3 critérios."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подходит ли сегодняшний день для тяжёлой тренировки, по тем же данным, что использует Garmin; каждый проверяется по порогу из его собственной карточки: Оценка сна прошлой ночи (вне нормы, если красная), Время восстановления (вне нормы, пока идёт отсчёт), статус HRV (вне нормы, если не «Сбалансированный»), соотношение острой и хронической нагрузки из «Напряжения» (вне нормы выше 1,3, где в исследованиях росло число травм) и ваши последние 3 ночи относительно Потребности во сне. Garmin также учитывает стресс в течение дня, для которого нужна покардиальная вариабельность сердечного ритма, а iPhone её не записывает, поэтому он не используется. Garmin не публикует, как оценивает эти данные, и ни одно исследование не проверяло веса, поэтому каждый показатель учитывается одинаково. Высокая: всё в норме. Умеренная: один показатель вне нормы. Низкая: два и больше; выбирайте лёгкие тренировки. Нужно не менее 3 показателей."
+            "value" : "Подходит ли сегодняшний день для тяжёлой тренировки, по тем же данным, что использует Garmin; каждый проверяется по порогу из его собственной карточки: Оценка сна прошлой ночи (вне нормы, если красная), Время восстановления (вне нормы, пока идёт отсчёт), статус HRV (вне нормы, если не «Сбалансированный»), соотношение острой и хронической нагрузки из «Нагрузки» (вне нормы выше 1,3, где в исследованиях росло число травм) и ваши последние 3 ночи относительно Потребности во сне. Garmin также учитывает стресс в течение дня, для которого нужна покардиальная вариабельность сердечного ритма, а iPhone её не записывает, поэтому он не используется. Garmin не публикует, как оценивает эти данные, и ни одно исследование не проверяло веса, поэтому каждый показатель учитывается одинаково. Высокая: всё в норме. Умеренная: один показатель вне нормы. Низкая: два и больше; выбирайте лёгкие тренировки. Нужно не менее 3 показателей."
           }
         },
         "zh-Hans" : {

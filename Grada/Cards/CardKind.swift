@@ -166,7 +166,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
         case .dayIntensity: String(localized: "Day Intensity")
         case .lastWorkout: String(localized: "Last Workout")
         case .weeklyTraining: String(localized: "Training Volume")
-        case .strain: String(localized: "Strain")
+        case .strain: String(localized: "Load", comment: "Card title: the day's training load")
         case .recoveryTime: String(localized: "Recovery Time")
         case .vo2Max: String(localized: "VO₂ Max")
         case .heartRateRecovery: String(localized: "Recovery Heart Rate")

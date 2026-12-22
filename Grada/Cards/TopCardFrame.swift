@@ -26,7 +26,6 @@ struct TopCardFrame<Content: View>: View {
 extension CardKind {
     var statusTitle: String {
         switch self {
-        case .strain: String(localized: "Load", comment: "Overall Status circle: today's training load as a share of an average day")
         case .sleepScore: String(localized: "Sleep")
         case .healthStatus: String(localized: "Vitals", comment: "Overall Status circle: last night's vitals against their normal range")
         default: title
