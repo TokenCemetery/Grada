@@ -95,7 +95,8 @@ final class GradaUITests: XCTestCase {
     @MainActor
     func testHomeScreenAndCustomize() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["-SampleData"]
+        // Fresh setup, so the top cards start as the Health set has them whatever ran before.
+        app.launchArguments = ["-FreshSetup", "-SampleData"]
         app.launch()
 
         // First launch on this simulator walks through setup.
@@ -103,6 +104,10 @@ final class GradaUITests: XCTestCase {
 
         XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.staticTexts["All in range"].waitForExistence(timeout: 5))
+        // The Health set puts My Day above Health Status (#303).
+        XCTAssertTrue(app.staticTexts["My Day"].waitForExistence(timeout: 5))
+        XCTAssertLessThan(app.staticTexts["My Day"].frame.minY, app.staticTexts["Health Status"].frame.minY)
+        XCTAssertFalse(app.staticTexts["Overall Status"].exists)
         attachScreenshot("Home top")
 
         // A vital's tile opens that vital's card, not Health Status (#256).
@@ -127,7 +132,7 @@ final class GradaUITests: XCTestCase {
             }
             app.navigationBars.buttons["Done"].tap()
         }
-        toggle("Overall Status", "My Day")
+        toggle("Overall Status")
         for _ in 0..<2 { app.swipeDown() }
         for title in ["Health Status", "Overall Status", "My Day"] {
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), title)
@@ -141,7 +146,7 @@ final class GradaUITests: XCTestCase {
                 XCTAssertTrue(app.staticTexts["My Day"].waitForExistence(timeout: 5))
             }
         }
-        // Dragged below the others, Health Status moves on Home too; then back up for the next test (#302).
+        // Dragged below the others, Health Status moves on Home too; then back up (#302).
         func dragHealthStatus(to title: String, dy: CGFloat) {
             app.navigationBars.buttons["Customize"].tap()
             func handle(_ name: String) -> XCUIElement {
@@ -153,12 +158,12 @@ final class GradaUITests: XCTestCase {
             app.navigationBars.buttons["Done"].tap()
         }
         func top(_ title: String) -> CGFloat { app.staticTexts[title].frame.minY }
-        dragHealthStatus(to: "My Day", dy: 0.9)
-        XCTAssertGreaterThan(top("Health Status"), top("My Day"))
+        dragHealthStatus(to: "Overall Status", dy: 0.9)
+        XCTAssertGreaterThan(top("Health Status"), top("Overall Status"))
         attachScreenshot("Health Status below")
-        dragHealthStatus(to: "Overall Status", dy: 0.1)
-        XCTAssertLessThan(top("Health Status"), top("Overall Status"))
-        // All three can be hidden; Health Status then comes back for the next test.
+        dragHealthStatus(to: "My Day", dy: 0.1)
+        XCTAssertLessThan(top("Health Status"), top("My Day"))
+        // All three can be hidden; Health Status then comes back.
         app.navigationBars.buttons["Customize"].tap()
         toggle("Health Status", "Overall Status", "My Day")
         for title in ["Health Status", "Overall Status", "My Day"] {
@@ -213,6 +218,9 @@ final class GradaUITests: XCTestCase {
         // Once loading ends with nothing to show, Home points to Health access and imports (#280).
         let checkAccess = app.buttons["Check Health Access"]
         XCTAssertTrue(checkAccess.waitForExistence(timeout: 30))
+        // The summary cards would stay empty, so setup leaves them off (#303).
+        XCTAssertTrue(app.staticTexts["Health Status"].exists)
+        XCTAssertFalse(app.staticTexts["My Day"].exists)
         attachScreenshot("Home empty")
         checkAccess.tap()
         XCTAssertTrue(app.navigationBars["Data Source"].waitForExistence(timeout: 5))

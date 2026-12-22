@@ -12,6 +12,7 @@ struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
+    @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
     let choosesCards: Bool
     let startCalibration: () -> Void
 
@@ -54,12 +55,13 @@ struct OnboardingView: View {
                 }
             }
         case .cards:
-            CardPersonaStep { persona in
+            CardPersonaStep { persona, startingTopCards in
                 // Cards restored while setup was running count as chosen.
                 guard !didSeedHomeCards else { return }
                 do {
                     if try modelContext.fetchCount(FetchDescriptor<HomeCard>()) == 0 {
                         try HomeStore(context: modelContext).seed(persona)
+                        topCards = startingTopCards
                     }
                     didSeedHomeCards = true
                 } catch {
@@ -359,20 +361,24 @@ private struct CalibrationStep: View {
 }
 /// Picks the persona whose cards a fresh install starts with.
 private struct CardPersonaStep: View {
-    let choose: (CardPersona) -> Void
+    let choose: (CardPersona, TopCards) -> Void
+    @Environment(\.healthSource) private var healthSource
+    /// True until checked, as most people reach this step with a watch's data.
+    @State private var hasSummaryData = true
 
     var body: some View {
         List {
             ForEach(CardPersona.allCases) { persona in
+                let topCards = persona.topCards(hasSummaryData: hasSummaryData)
                 Section {
                     Button {
-                        choose(persona)
+                        choose(persona, topCards)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(persona.title).font(.headline)
                                 Text(persona.summary).font(.subheadline).foregroundStyle(.secondary)
-                                Text(persona.cards.map(\.kind.title).joined(separator: " · "))
+                                Text((topCards.shown.map(\.title) + persona.cards.map(\.kind.title)).joined(separator: " · "))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -389,6 +395,7 @@ private struct CardPersonaStep: View {
             }
         }
         .listSectionSpacing(.compact)
+        .task { hasSummaryData = await TopCards.hasSummaryData(healthSource) }
         .navigationTitle("Choose your cards")
         .navigationBarTitleDisplayMode(.large)
     }

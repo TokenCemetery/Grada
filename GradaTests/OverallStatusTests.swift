@@ -161,6 +161,12 @@ struct TopCardsTests {
     @Test func unknownCardsAreLeftOut() {
         #expect(TopCards(rawValue: "future,dayProgress").shown == [.dayProgress])
     }
+
+    @Test func summaryCardsNeedHeartRateOrSleep() async {
+        #expect(await TopCards.hasSummaryData(SampleDataSource()))
+        #expect(await TopCards.hasSummaryData(SparseSource(readings: [TimedValue(date: .now, value: 60)])), "Heart rate alone")
+        #expect(await !TopCards.hasSummaryData(SparseSource(readings: [])), "Steps alone, as from an iPhone")
+    }
 }
 
 /// The same 50 minutes at 150 bpm every morning, so each full day is an average one.
@@ -190,4 +196,24 @@ private struct SteadyLoadSource: HealthDataSource {
     func workouts(days: Int) async throws -> [WorkoutSummary] { try await base.workouts(days: days) }
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await base.sleepPeriods(in: interval) }
     func biologicalSex() async throws -> BiologicalSex? { try await base.biologicalSex() }
+}
+
+/// Steps every day, and otherwise only the given heart rate.
+private struct SparseSource: HealthDataSource {
+    let readings: [TimedValue]
+    let base = SampleDataSource()
+
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { readings }
+    func age() async throws -> Int? { nil }
+    func highestHeartRate(days: Int) async throws -> Double? { nil }
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
+        let values = try await base.daily(metric, days: days)
+        return metric == .steps ? values : values.map { DayValue(day: $0.day, value: nil) }
+    }
+    func sleepNights(days: Int) async throws -> [SleepNight] { [] }
+    func standHours(days: Int) async throws -> [DayValue] { [] }
+    func overnight(days: Int) async throws -> [OvernightVitals] { [] }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { [] }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
+    func biologicalSex() async throws -> BiologicalSex? { nil }
 }

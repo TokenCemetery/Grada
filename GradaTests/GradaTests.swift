@@ -48,17 +48,33 @@ struct HomeLayoutTests {
         #expect(Set(CardPersona.allCases.map(\.summary)).count == CardPersona.allCases.count)
     }
 
+    /// The summary card on top already shows these (#303).
+    @Test(arguments: CardPersona.allCases) func personaDoesNotRepeatItsTopCards(persona: CardPersona) {
+        let onTop = Set(persona.topCards(hasSummaryData: true).shown.flatMap(\.cards).map(\.kind))
+        #expect(onTop.isDisjoint(with: persona.cards.map(\.kind)))
+        #expect(Set(persona.cards).count == persona.cards.count)
+    }
+
+    @Test func personaTopCardsPairHealthStatusWithASummary() {
+        #expect(CardPersona.health.topCards(hasSummaryData: true).shown == [.dayProgress, .healthStatus])
+        #expect(CardPersona.recovery.topCards(hasSummaryData: true).shown == [.healthStatus, .overallStatus])
+        #expect(CardPersona.training.topCards(hasSummaryData: true).shown == [.overallStatus, .healthStatus])
+        for persona in CardPersona.allCases {
+            #expect(persona.topCards(hasSummaryData: false).shown == [.healthStatus], "\(persona)")
+        }
+    }
+
     @Test func healthPersonaLayout() {
         #expect(kinds(HomeLayout.rows(for: CardPersona.health.cards)) == [
-            .cards([.recovery, .resources]), .cards([.strain, .steps]), .cards([.sleepStages]),
-            .cards([.sleepScore, .sleepNeed]), .cards([.lastWorkout]), .cards([.exerciseMinutes, .hrvStatus]),
+            .cards([.recovery, .heartRate]), .cards([.activeEnergy, .steps]), .cards([.sleepStages]),
+            .cards([.healthAge, .sleepNeed]), .cards([.lastWorkout]), .cards([.exerciseMinutes, .hrvStatus]),
         ])
     }
 
     @Test func threeColumnsPutAWideCardBesideTheNextSquare() {
         #expect(kinds(HomeLayout.rows(for: CardPersona.health.cards, columns: 3)) == [
-            .cards([.recovery, .resources, .strain]), .cards([.steps, .sleepStages]),
-            .cards([.sleepScore, .sleepNeed, .exerciseMinutes]), .cards([.lastWorkout, .hrvStatus]),
+            .cards([.recovery, .heartRate, .activeEnergy]), .cards([.steps, .sleepStages]),
+            .cards([.healthAge, .sleepNeed, .exerciseMinutes]), .cards([.lastWorkout, .hrvStatus]),
         ])
     }
 

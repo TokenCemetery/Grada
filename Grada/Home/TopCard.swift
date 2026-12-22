@@ -52,7 +52,11 @@ nonisolated struct TopCards: RawRepresentable, Equatable {
     private(set) var order: [TopCard]
     private var hidden: Set<TopCard>
 
-    static let initial = TopCards(rawValue: TopCard.healthStatus.rawValue)
+    static let initial = TopCards(showing: [.healthStatus])
+
+    init(showing cards: [TopCard]) {
+        self.init(rawValue: cards.map(\.rawValue).joined(separator: ","))
+    }
 
     /// Names this version doesn't know are left out; cards the value doesn't name come last, hidden.
     init(rawValue: String) {
@@ -84,5 +88,15 @@ nonisolated struct TopCards: RawRepresentable, Equatable {
         let before = order[..<destination].filter { !moved.contains($0) }
         let after = order[destination...].filter { !moved.contains($0) }
         order = before + moved + after
+    }
+
+    /// Whether Overall Status and My Day would have anything to show: sleep or heart rate, as an iPhone alone records
+    /// neither. A read that fails has nothing to show either.
+    @concurrent static func hasSummaryData(_ source: HealthDataSource, now: Date = .now) async -> Bool {
+        if let nights = try? await source.sleepNights(days: 28), nights.contains(where: { $0.asleep > 0 }) { return true }
+        if let days = try? await source.daily(.restingHeartRate, days: 28), days.contains(where: { $0.value != nil }) { return true }
+        // Read live, in case the import hasn't stored these days yet.
+        let week = DateInterval(start: now.addingTimeInterval(-7 * 24 * 3600), end: now)
+        return (try? await source.heartRate(in: week))?.isEmpty == false
     }
 }
