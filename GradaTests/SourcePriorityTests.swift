@@ -132,7 +132,7 @@ struct SourcePriorityTests {
     @Test func hrvSourcesFollowTheCardsNight() {
         let a = NightSource(connection: "a", origins: [])
         let nights: [NightSource?] = [a, a, a, nil]
-        let previous = try? #require(HRVSourceSummary.make(nights, showsPreviousNight: true, baselineNights: 2))
+        let previous = HRVSourceSummary.make(nights, showsPreviousNight: true, baselineNights: 2)
         #expect(previous?.shown == a && previous?.baselineNights == 2 && previous?.missingNights == 0)
         let today = HRVSourceSummary.make(nights, showsPreviousNight: false, baselineNights: 2)
         #expect(today?.shown == nil && today?.baselineNights == 2)

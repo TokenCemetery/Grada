@@ -887,6 +887,7 @@ struct MidnightDaylightSavingTests {
 
     /// Heart rate by day across the change: the first source has the 2 days before it, the second every day. Each
     /// later day still comes from the second source instead of being dropped.
+    @MainActor
     @Test(arguments: [true, false])
     func storedHeartRateKeepsEachDayAroundAMidnightChange(forward: Bool) async throws {
         let calendar = gregorian("America/Santiago")
