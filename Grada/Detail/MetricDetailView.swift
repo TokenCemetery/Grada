@@ -31,6 +31,19 @@ struct MetricDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 CardView(kind: kind, snapshot: snapshot, day: route.day)
+                if kind == .strain, let snapshot, snapshot.value != nil {
+                    DetailSection(title: String(localized: "Compared with your average day")) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            if let share = snapshot.dayShare {
+                                Text(share.text).font(.subheadline.weight(.semibold))
+                                Text(share.basis).font(.subheadline).foregroundStyle(.secondary)
+                            } else {
+                                Text("Needs your age or max heart rate").font(.subheadline.weight(.semibold))
+                                Text("Add your date of birth in Settings › Profile.").font(.subheadline).foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
                 if let recommendation = snapshot?.recommendation {
                     DetailSection(title: String(localized: "Recommendation")) {
                         VStack(alignment: .leading, spacing: 4) {

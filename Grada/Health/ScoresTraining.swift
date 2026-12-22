@@ -184,6 +184,30 @@ nonisolated enum Strain {
         return Ratio(acute: acuteMean, chronic: chronicMean)
     }
 
+    /// A day's load against the user's average day (#300).
+    enum DayShare: Equatable {
+        /// Too few days to average, or an average of zero; `days` have heart rate.
+        case learning(days: Int)
+        /// 1 is an average day. `days` of the window have heart rate.
+        case share(Double, days: Int)
+    }
+
+    /// Days with heart rate before a day is compared with their average. Grada's own choice: fewer than the ratio
+    /// needs, as this only describes the day and drives no advice.
+    static let minimumShareDays = 7
+
+    /// The load at `index` in `loads` (oldest first, nil without heart rate) against the average of the 28 days
+    /// before it, which leaves out a day still under way. Days without heart rate are left out, not counted as zero.
+    /// Nil without a load that day.
+    static func dayShare(loads: [Double?], at index: Int) -> DayShare? {
+        guard loads.indices.contains(index), let load = loads[index] else { return nil }
+        let history = loads[max(index - chronicDays, 0)..<index].compactMap { $0 }
+        guard history.count >= minimumShareDays, let mean = Baseline.average(history), mean > 0 else {
+            return .learning(days: history.count)
+        }
+        return .share(load / mean, days: history.count)
+    }
+
     /// Foster 1998 (Med Sci Sports Exerc 30:1164): a week's monotony is its mean daily load over the standard
     /// deviation, and training strain its total load times monotony. Athletes' illnesses mostly came when strain
     /// passed a threshold of their own; monotony above 2 is the warning later work takes from it (Clemente et al.

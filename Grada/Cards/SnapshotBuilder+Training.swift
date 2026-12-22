@@ -33,6 +33,7 @@ nonisolated extension SnapshotBuilder {
         let period = isToday ? String(localized: "\(todayLabel) · so far") : todayLabel
         var snapshot = CardSnapshot(period: period, value: format(load, 0), unit: "TRIMP",
                                     chart: .bars(days.map { $0.load ?? 0 }))
+        snapshot.dayShare = today.share
         if let ratio = today.ratio {
             let word = Strain.word(ratio.value), value = format(ratio.value, 2)
             snapshot.comparison = isToday
@@ -54,15 +55,18 @@ nonisolated extension SnapshotBuilder {
     /// Each of the last `count` days' load (nil without heart rate), its acute:chronic ratio and its 7-day
     /// monotony and strain, oldest first. Nil altogether without a max heart rate to set the zones. Today's week and
     /// ratio end yesterday: a day under way would read as an easy day, hide a monotonous week and sag the ratio (#204).
-    func strainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?)]? {
+    /// `share` is the day's load against the average of the 28 days before it, so the first day needs all of those.
+    func strainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?,
+                                                       share: Strain.DayShare?)]? {
         try await memo.value("strainDays|\(count)") { try await computeStrainDays(count) }
     }
 
-    private func computeStrainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?)]? {
+    private func computeStrainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?,
+                                                       share: Strain.DayShare?)]? {
         guard let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
                                                         highestRecorded: try await source.highestHeartRate(days: 365))
         else { return nil }
-        let days = lastDays(count + Strain.chronicDays - 1)
+        let days = lastDays(count + Strain.chronicDays)
         let heartRate = try await source.heartRate(in: DateInterval(start: days[0], end: max(now, days[0])))
         let byDay = Dictionary(grouping: heartRate) { calendar.startOfDay(for: $0.date) }
         let loads = days.map { day in
@@ -71,7 +75,8 @@ nonisolated extension SnapshotBuilder {
         }
         return (days.count - count..<days.count).map {
             let end = calendar.isDateInToday(days[$0]) ? $0 - 1 : $0
-            return (days[$0], loads[$0], Strain.ratio(loads: loads, endingAt: end), Strain.week(loads: loads, endingAt: end))
+            return (days[$0], loads[$0], Strain.ratio(loads: loads, endingAt: end), Strain.week(loads: loads, endingAt: end),
+                    Strain.dayShare(loads: loads, at: $0))
         }
     }
 

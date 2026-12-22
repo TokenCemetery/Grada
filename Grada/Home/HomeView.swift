@@ -11,13 +11,15 @@ struct HomeView: View {
     @Environment(\.healthSource) private var healthSource
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
+    @AppStorage(SettingsKey.topCard) private var topCard = TopCard.healthStatus
     @State private var isCustomizing = false
     /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
     @State private var refreshes = 0
     @State private var checkedGoalDay: Date?
 
     private var cardIDs: [CardID] { cards.compactMap(\.cardID) }
-    private let healthStatus = CardID(kind: .healthStatus)
+    /// Every card Home shows or draws from: the top card's, then the grid's.
+    private var shownCards: [CardID] { topCard.cards + cardIDs }
     private var goals: GoalHistory { GoalHistory(goalChanges) }
 
     var body: some View {
@@ -35,7 +37,10 @@ struct HomeView: View {
                         }
                     }
                     if showsEmptyGuide { EmptyHomeGuide() }
-                    card(healthStatus)
+                    switch topCard {
+                    case .healthStatus: card(CardID(kind: .healthStatus))
+                    case .overallStatus: OverallStatusCard(snapshots: model.snapshots)
+                    }
                     HomeGrid(items: cardIDs) { card($0) }
                 }
                 .padding(.horizontal)
@@ -62,7 +67,7 @@ struct HomeView: View {
             guard !model.didFirstLoad else { return }
             // Data already imported first: the import can take minutes on launch while the history imports or the
             // permission sheet waits, and Health Status has no other way in (#178).
-            await model.reload([healthStatus] + cardIDs, goals: goals)
+            await model.reload(shownCards, goals: goals)
             // Leaving the tab cancels the task; the next visit then loads again.
             if !Task.isCancelled { model.didFirstLoad = true }
             await refresh(.newData)
@@ -75,7 +80,7 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             Task {
                 await reviewGoals()
-                await model.reload([healthStatus] + cardIDs, goals: goals)
+                await model.reload(shownCards, goals: goals)
             }
         }
         .onChange(of: cardIDs) { oldCards, newCards in
@@ -83,15 +88,19 @@ struct HomeView: View {
             let added = newCards.filter { !oldCards.contains($0) && model.snapshots[$0] == nil }
             if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
         }
+        .onChange(of: topCard) {
+            let added = topCard.cards.filter { model.snapshots[$0] == nil }
+            if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
+        }
         .onChange(of: model.importer?.revision) {
-            Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
+            Task { await model.reload(shownCards, goals: goals) }
         }
         .onChange(of: goals) {
-            Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
+            Task { await model.reload(shownCards, goals: goals) }
         }
         // Age and sex entered in Settings › Profile change many cards' zones and ratings.
         .onChange(of: "\(enteredBirthDate) \(enteredSex)") {
-            Task { await model.reload([healthStatus] + cardIDs, goals: goals) }
+            Task { await model.reload(shownCards, goals: goals) }
         }
     }
 
@@ -116,7 +125,7 @@ struct HomeView: View {
         // Other refreshes reload through revision and goal changes. Pull-to-refresh always reads afresh (#268).
         if reason == .userRefresh {
             model.importer?.readCache.clear()
-            await model.reload([healthStatus] + cardIDs, goals: GoalHistory.orEmpty(context: modelContext))
+            await model.reload(shownCards, goals: GoalHistory.orEmpty(context: modelContext))
         }
     }
 

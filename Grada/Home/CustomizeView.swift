@@ -11,6 +11,7 @@ struct CustomizeView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \HomeCard.position) private var saved: [HomeCard]
     @Query private var goalChanges: [GoalChange]
+    @AppStorage(SettingsKey.topCard) private var topCard = TopCard.healthStatus
 
     /// Saved cards this version knows. Retired kinds, and kinds from a newer version, have no row, so they're left
     /// out of the list and the offsets moving and deleting use (#167).
@@ -20,11 +21,13 @@ struct CustomizeView: View {
         let onHome = Set(cards.compactMap(\.cardID))
         NavigationStack {
             List {
-                Section("On Home") {
-                    HStack {
-                        CardRow(card: CardID(kind: .healthStatus))
-                        Text("Pinned").font(.caption).foregroundStyle(.secondary)
+                Section("Top card") {
+                    ForEach(TopCard.allCases) { choice in
+                        Button { topCard = choice } label: { TopCardRow(card: choice, isSelected: choice == topCard) }
+                            .tint(.primary)
                     }
+                }
+                Section("On Home") {
                     ForEach(cards) { card in
                         if let id = card.cardID { CardRow(card: id) }
                     }
@@ -84,6 +87,29 @@ struct CustomizeView: View {
         var remaining = cards
         remaining.remove(atOffsets: offsets)
         HomeStore(context: modelContext).delete(offsets.map { cards[$0] }, remaining: remaining)
+    }
+}
+
+private struct TopCardRow: View {
+    let card: TopCard
+    let isSelected: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: card.symbol)
+                .foregroundStyle(CardCategory.status.color)
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(card.title)
+                Text(card.summary).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if isSelected {
+                Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 

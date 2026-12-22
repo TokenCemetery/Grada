@@ -118,8 +118,25 @@ final class GradaUITests: XCTestCase {
 
         app.navigationBars.buttons["Customize"].tap()
         XCTAssertTrue(app.navigationBars["Customize"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["Pinned"].exists)
         attachScreenshot("Customize")
+
+        // Overall Status replaces Health Status on top, and each circle opens its metric (#300).
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Overall Status")).firstMatch.tap()
+        app.navigationBars.buttons["Done"].tap()
+        app.swipeDown()
+        XCTAssertTrue(app.staticTexts["Overall Status"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Health Status"].exists)
+        let circles = ["Strain": "Strain", "Resources": "Resources", "Sleep": "Sleep Score", "Vitals": "Health Status"]
+        for (circle, screen) in circles.sorted(by: { $0.key < $1.key }) {
+            app.buttons["overallStatus.\(circle)"].tap()
+            XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), screen)
+            if circle == "Strain" { attachScreenshot("Strain compared with an average day") }
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.staticTexts["Overall Status"].waitForExistence(timeout: 5))
+        }
+        attachScreenshot("Overall Status")
+        app.navigationBars.buttons["Customize"].tap()
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Health Status")).firstMatch.tap()
         app.navigationBars.buttons["Done"].tap()
 
         app.tabBars.buttons["Journal"].tap()
@@ -282,6 +299,32 @@ final class GradaUITests: XCTestCase {
             return
         }
         if alertButton.exists { alertButton.tap() } else if ok.exists { ok.tap() }
+    }
+
+    /// Overall Status shows all four circles in dark mode with the color-blind palette, in a longer language and at
+    /// accessibility text sizes; the screenshots show how they fit (#300).
+    @MainActor
+    func testOverallStatusVariants() throws {
+        let app = XCUIApplication()
+        let english = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchArguments = ["-SampleData"] + english
+        app.launch()
+        completeOnboarding(app)
+        let variants = [
+            ("dark, color-blind", english + ["-appearance", "dark", "-colorBlindPalette", "YES"]),
+            ("Russian", ["-AppleLanguages", "(ru)", "-AppleLocale", "ru_RU"]),
+            ("accessibility size", english + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]),
+        ]
+        for (name, arguments) in variants {
+            app.terminate()
+            app.launchArguments = ["-SampleData", "-topCard", "overallStatus"] + arguments
+            app.launch()
+            for circle in ["Strain", "Resources", "Sleep", "Vitals"] {
+                XCTAssertTrue(app.buttons["overallStatus.\(circle)"].waitForExistence(timeout: 10), "\(name): \(circle)")
+            }
+            _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)
+            attachScreenshot("Overall Status \(name)")
+        }
     }
 
     /// At accessibility text sizes Home's cards keep their whole title and comparison line (#266).
