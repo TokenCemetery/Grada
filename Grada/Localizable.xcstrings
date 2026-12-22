@@ -684,54 +684,106 @@
         }
       }
     },
-    "Load, Resources, sleep and vitals at a glance" : {
+    "Load, Resources and sleep as rings" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Belastung, Ressourcen, Schlaf und Vitalwerte auf einen Blick"
+            "value" : "Belastung, Ressourcen und Schlaf als Ringe"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carga, Recursos, sueño y constantes de un vistazo"
+            "value" : "Carga, Recursos y sueño en anillos"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Charge, Ressources, sommeil et constantes en un coup d’œil"
+            "value" : "Charge, Ressources et sommeil en anneaux"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "लोड, संसाधन, नींद और वाइटल्स एक नज़र में"
+            "value" : "लोड, संसाधन और नींद रिंग्स में"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carico, Risorse, sonno e parametri a colpo d’occhio"
+            "value" : "Carico, Risorse e sonno come anelli"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Carga, Recursos, sono e sinais vitais de relance"
+            "value" : "Carga, Recursos e sono em anéis"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Нагрузка, ресурсы, сон и показатели с одного взгляда"
+            "value" : "Нагрузка, ресурсы и сон в виде колец"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "负荷、能量储备、睡眠和体征一目了然"
+            "value" : "以圆环显示负荷、能量储备和睡眠"
+          }
+        }
+      }
+    },
+    "Load, Resources and sleep at a glance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belastung, Ressourcen und Schlaf auf einen Blick"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga, Recursos y sueño de un vistazo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Charge, Ressources et sommeil en un coup d’œil"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "लोड, संसाधन और नींद एक नज़र में"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carico, Risorse e sonno a colpo d’occhio"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carga, Recursos e sono de relance"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нагрузка, ресурсы и сон с одного взгляда"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负荷、能量储备和睡眠一目了然"
           }
         }
       }
@@ -790,7 +842,7 @@
       }
     },
     "Overall Status" : {
-      "comment" : "Home's top card with a circle each for load, Resources, sleep and vitals",
+      "comment" : "Home's top card with a circle each for load, Resources and sleep",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -999,159 +1051,54 @@
         }
       }
     },
-    "The day as rings: load, Resources and sleep, with vitals beside them" : {
+    "Top cards" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Der Tag als Ringe: Belastung, Ressourcen und Schlaf, daneben die Vitalwerte"
+            "value" : "Oberste Karten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El día en anillos: carga, Recursos y sueño, con las constantes al lado"
+            "value" : "Tarjetas superiores"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La journée en anneaux : charge, Ressources et sommeil, avec les constantes à côté"
+            "value" : "Cartes du haut"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दिन रिंग्स में: लोड, संसाधन और नींद, साथ में वाइटल्स"
+            "value" : "सबसे ऊपर के कार्ड"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Il giorno in anelli: carico, Risorse e sonno, con i parametri accanto"
+            "value" : "Schede in alto"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O dia em anéis: carga, Recursos e sono, com os sinais vitais ao lado"
+            "value" : "Cartões do topo"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "День в кольцах: нагрузка, ресурсы и сон, рядом — показатели"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以圆环呈现一天：负荷、能量储备和睡眠，旁边显示体征"
-          }
-        }
-      }
-    },
-    "Top card" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oberste Karte"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tarjeta superior"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carte du haut"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सबसे ऊपर का कार्ड"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Scheda in alto"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cartão do topo"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Верхняя карточка"
+            "value" : "Верхние карточки"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "顶部卡片"
-          }
-        }
-      }
-    },
-    "Vitals" : {
-      "comment" : "Overall Status circle: last night's vitals against their normal range",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitalwerte"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitales"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Constantes"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वाइटल्स"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Parametri"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vitais"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показатели"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "体征"
           }
         }
       }

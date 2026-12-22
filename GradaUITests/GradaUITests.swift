@@ -120,27 +120,53 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Customize"].waitForExistence(timeout: 5))
         attachScreenshot("Customize")
 
-        // Overall Status or Day Progress replaces Health Status on top, and each metric opens its screen (#300, #301).
-        app.navigationBars.buttons["Done"].tap()
-        let metrics = ["Strain": "Load", "Resources": "Resources", "Sleep": "Sleep Score", "Vitals": "Health Status"]
-        for (title, prefix) in [("Overall Status", "overallStatus"), ("My Day", "dayProgress")] {
-            app.navigationBars.buttons["Customize"].tap()
-            app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.tap()
-            app.navigationBars.buttons["Done"].tap()
-            app.swipeDown()
-            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
-            XCTAssertFalse(app.staticTexts["Health Status"].exists)
-            for (metric, screen) in metrics.sorted(by: { $0.key < $1.key }) {
-                app.buttons["\(prefix).\(metric)"].tap()
-                XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), "\(title): \(screen)")
-                app.navigationBars.buttons.firstMatch.tap()
-                XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5))
+        // Overall Status and My Day show beside Health Status, and each metric opens its screen (#300, #301, #302).
+        func toggle(_ titles: String...) {
+            for title in titles {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch.tap()
             }
-            attachScreenshot(title)
+            app.navigationBars.buttons["Done"].tap()
+        }
+        toggle("Overall Status", "My Day")
+        for _ in 0..<2 { app.swipeDown() }
+        for title in ["Health Status", "Overall Status", "My Day"] {
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 5), title)
+        }
+        attachScreenshot("All top cards")
+        for prefix in ["overallStatus", "dayProgress"] {
+            for (metric, screen) in [("Strain", "Load"), ("Resources", "Resources"), ("Sleep", "Sleep Score")] {
+                app.buttons["\(prefix).\(metric)"].tap()
+                XCTAssertTrue(app.navigationBars[screen].waitForExistence(timeout: 5), "\(prefix): \(screen)")
+                app.navigationBars.buttons.firstMatch.tap()
+                XCTAssertTrue(app.staticTexts["My Day"].waitForExistence(timeout: 5))
+            }
+        }
+        // Dragged below the others, Health Status moves on Home too; then back up for the next test (#302).
+        func dragHealthStatus(to title: String, dy: CGFloat) {
+            app.navigationBars.buttons["Customize"].tap()
+            func handle(_ name: String) -> XCUIElement {
+                app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Reorder \(name)")).firstMatch
+            }
+            XCTAssertTrue(handle("Health Status").waitForExistence(timeout: 5))
+            let start = handle("Health Status").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.6, thenDragTo: handle(title).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: dy)))
+            app.navigationBars.buttons["Done"].tap()
+        }
+        func top(_ title: String) -> CGFloat { app.staticTexts[title].frame.minY }
+        dragHealthStatus(to: "My Day", dy: 0.9)
+        XCTAssertGreaterThan(top("Health Status"), top("My Day"))
+        attachScreenshot("Health Status below")
+        dragHealthStatus(to: "Overall Status", dy: 0.1)
+        XCTAssertLessThan(top("Health Status"), top("Overall Status"))
+        // All three can be hidden; Health Status then comes back for the next test.
+        app.navigationBars.buttons["Customize"].tap()
+        toggle("Health Status", "Overall Status", "My Day")
+        for title in ["Health Status", "Overall Status", "My Day"] {
+            XCTAssertTrue(app.staticTexts[title].waitForNonExistence(timeout: 5), title)
         }
         app.navigationBars.buttons["Customize"].tap()
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Health Status")).firstMatch.tap()
-        app.navigationBars.buttons["Done"].tap()
+        toggle("Health Status")
+        XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
 
         app.tabBars.buttons["Journal"].tap()
         XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 5))
@@ -304,8 +330,8 @@ final class GradaUITests: XCTestCase {
         if alertButton.exists { alertButton.tap() } else if ok.exists { ok.tap() }
     }
 
-    /// Overall Status and Day Progress show all four metrics in dark mode with the color-blind palette, in a longer language and at
-    /// accessibility text sizes; the screenshots show how they fit (#300, #301).
+    /// Overall Status and My Day show all their metrics in dark mode with the color-blind palette, in a longer language
+    /// and at accessibility text sizes; the screenshots show how they fit (#300, #301).
     @MainActor
     func testTopCardVariants() throws {
         let app = XCUIApplication()
@@ -321,9 +347,9 @@ final class GradaUITests: XCTestCase {
         for card in ["overallStatus", "dayProgress"] {
             for (name, arguments) in variants {
                 app.terminate()
-                app.launchArguments = ["-SampleData", "-topCard", card] + arguments
+                app.launchArguments = ["-SampleData", "-topCards", card] + arguments
                 app.launch()
-                for metric in ["Strain", "Resources", "Sleep", "Vitals"] {
+                for metric in ["Strain", "Resources", "Sleep"] {
                     XCTAssertTrue(app.buttons["\(card).\(metric)"].waitForExistence(timeout: 10), "\(card) \(name): \(metric)")
                 }
                 _ = app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10)

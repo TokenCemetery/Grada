@@ -11,7 +11,7 @@ struct CustomizeView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \HomeCard.position) private var saved: [HomeCard]
     @Query private var goalChanges: [GoalChange]
-    @AppStorage(SettingsKey.topCard) private var topCard = TopCard.healthStatus
+    @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
 
     /// Saved cards this version knows. Retired kinds, and kinds from a newer version, have no row, so they're left
     /// out of the list and the offsets moving and deleting use (#167).
@@ -21,11 +21,12 @@ struct CustomizeView: View {
         let onHome = Set(cards.compactMap(\.cardID))
         NavigationStack {
             List {
-                Section("Top card") {
-                    ForEach(TopCard.allCases) { choice in
-                        Button { topCard = choice } label: { TopCardRow(card: choice, isSelected: choice == topCard) }
-                            .tint(.primary)
+                Section("Top cards") {
+                    ForEach(topCards.order) { card in
+                        Button { topCards.toggle(card) } label: { TopCardRow(card: card, isShown: topCards.shown.contains(card)) }
+                            .buttonStyle(.plain)
                     }
+                    .onMove { topCards.move(from: $0, to: $1) }
                 }
                 Section("On Home") {
                     ForEach(cards) { card in
@@ -92,7 +93,7 @@ struct CustomizeView: View {
 
 private struct TopCardRow: View {
     let card: TopCard
-    let isSelected: Bool
+    let isShown: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -104,12 +105,14 @@ private struct TopCardRow: View {
                 Text(card.summary).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if isSelected {
-                Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(.tint).accessibilityHidden(true)
-            }
+            // An outline when hidden, so the row reads as one of several to pick, not a single choice.
+            Image(systemName: isShown ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
+                .accessibilityHidden(true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityAddTraits(isShown ? .isSelected : [])
     }
 }
 

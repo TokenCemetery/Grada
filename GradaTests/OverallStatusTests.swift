@@ -96,8 +96,6 @@ struct StatusCircleTests {
         #expect(StatusCircle(kind: .strain, snapshot: .noData(period: "Today")).legend == "No data")
         #expect(StatusCircle(kind: .resources, snapshot: CardSnapshot(period: "Now", value: "36", unit: "%")).legend == "36%")
         #expect(StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "Calibrating")).legend == "Calibrating")
-        #expect(vitals([.inRange, .outOfRange], rating: .fair).legend == "50%")
-        #expect(vitals([.calibrating], rating: nil).legend == "Calibrating")
     }
 
     @Test func missingMaxHeartRateSaysWhatStrainNeeds() async throws {
@@ -118,27 +116,50 @@ struct StatusCircleTests {
         #expect(calibrating.center == .learning(progress: nil))
         #expect(calibrating.fill == nil)
     }
+}
 
-    private func vitals(_ states: [VitalStatus.State], rating: DayRating?) -> StatusCircle {
-        let vitals = states.map { VitalStatus(name: "x", state: $0, card: .healthStatus) }
-        return StatusCircle(kind: .healthStatus, snapshot: CardSnapshot(period: "Last night", value: "1 vital out of range",
-                                                                        rating: rating, detail: .vitals(vitals)))
+struct TopCardsTests {
+    @Test func onlyHealthStatusShowsAtFirst() {
+        #expect(TopCards.initial.shown == [.healthStatus])
     }
 
-    @Test func vitalsShowTheShareInRange() {
-        let noTemperature = vitals([.inRange, .outOfRange, .inRange, .inRange, .noData], rating: .fair)
-        #expect(noTemperature.center == .text("75%"))
-        #expect(noTemperature.fill == 0.75)
-        #expect(noTemperature.rating == .fair)
-        #expect(noTemperature.spoken.contains("1 vital out of range"))
-        #expect(vitals([.inRange, .inRange, .calibrating], rating: .good).center == .text("100%"))
-        #expect(vitals([.outOfRange, .noData], rating: .fair).center == .text("0%"))
+    @Test func cardsShowInAnyCombination() {
+        var cards = TopCards.initial
+        cards.toggle(.dayProgress)
+        cards.toggle(.overallStatus)
+        #expect(cards.shown == [.healthStatus, .overallStatus, .dayProgress])
+        cards.toggle(.healthStatus)
+        #expect(cards.shown == [.overallStatus, .dayProgress])
+        #expect(TopCards(rawValue: cards.rawValue) == cards)
     }
 
-    @Test func vitalsWithoutANormalRangeAreLearning() {
-        let circle = vitals([.calibrating, .noData], rating: nil)
-        #expect(circle.center == .learning(progress: nil))
-        #expect(circle.fill == nil)
+    @Test func healthStatusCanGoBelowTheOthers() {
+        var cards = TopCards.initial
+        cards.toggle(.dayProgress)
+        cards.move(from: [0], to: 3)
+        #expect(cards.shown == [.dayProgress, .healthStatus])
+        #expect(TopCards(rawValue: cards.rawValue) == cards)
+        cards.move(from: [2], to: 0)
+        #expect(cards.shown == [.healthStatus, .dayProgress])
+    }
+
+    @Test func aHiddenCardKeepsItsPlace() {
+        var cards = TopCards(rawValue: "overallStatus,healthStatus,dayProgress")
+        cards.toggle(.healthStatus)
+        cards = TopCards(rawValue: cards.rawValue)
+        cards.toggle(.healthStatus)
+        #expect(cards.shown == [.overallStatus, .healthStatus, .dayProgress])
+    }
+
+    @Test func hidingEveryCardIsKept() {
+        var cards = TopCards.initial
+        cards.toggle(.healthStatus)
+        #expect(cards.shown.isEmpty)
+        #expect(TopCards(rawValue: cards.rawValue).shown.isEmpty)
+    }
+
+    @Test func unknownCardsAreLeftOut() {
+        #expect(TopCards(rawValue: "future,dayProgress").shown == [.dayProgress])
     }
 }
 

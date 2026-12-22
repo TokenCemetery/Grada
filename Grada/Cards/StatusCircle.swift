@@ -1,6 +1,6 @@
 import Foundation
 
-/// One Overall Status circle or Day Progress ring, read from the metric's own card so they never disagree (#300).
+/// One Overall Status circle or My Day ring, read from the metric's own card so they never disagree (#300).
 nonisolated struct StatusCircle: Equatable {
     enum Center: Equatable {
         case text(String)
@@ -13,9 +13,9 @@ nonisolated struct StatusCircle: Equatable {
     var progress: Double?
     /// How much of a single lap is drawn, 0–1; nil leaves the track empty.
     var fill: Double? { progress.map { min(max($0, 0), 1) } }
-    /// Colors My Day's value and Overall Status's Vitals circle. Nil keeps the value neutral.
+    /// Colors My Day's value. Nil keeps it neutral.
     var rating: DayRating?
-    /// The value beside the metric's name in Day Progress, or why there's none.
+    /// The value beside the metric's name in My Day, or why there's none.
     let legend: String
     /// A full sentence for VoiceOver, after the metric's name.
     let spoken: String
@@ -46,19 +46,6 @@ nonisolated struct StatusCircle: Equatable {
                 legend = String(localized: "Set up", comment: "My Day: load needs an age or max heart rate first")
             }
             spoken = snapshot.dayShare?.text ?? explained
-        case .healthStatus:
-            // The share in range of the vitals with a normal range: 3 of 4 is 75%. One without data, such as wrist
-            // temperature on many watches, or still calibrating doesn't count, as on the Health Status card (#281).
-            if let share = Self.shareInRange(snapshot.detail) {
-                center = .text(Self.percent(share))
-                legend = Self.percent(share)
-                progress = share
-                rating = snapshot.rating
-            } else {
-                center = .learning(progress: nil)
-                legend = String(localized: "Calibrating")
-            }
-            spoken = explained
         default:
             // Resources and Sleep Score count from 0 to 100; anything else is "Calibrating".
             if let number = Double(value) {
@@ -73,14 +60,6 @@ nonisolated struct StatusCircle: Equatable {
                 spoken = explained
             }
         }
-    }
-
-    /// Nil when no vital has a normal range yet.
-    private static func shareInRange(_ detail: CardSnapshot.Detail) -> Double? {
-        guard case .vitals(let vitals) = detail else { return nil }
-        let inRange = vitals.count { $0.state == .inRange }
-        let evaluated = inRange + vitals.count { $0.state == .outOfRange }
-        return evaluated > 0 ? Double(inRange) / Double(evaluated) : nil
     }
 
     /// Without the space some languages put before %, like the Resources value beside it.

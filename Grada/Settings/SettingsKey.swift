@@ -6,5 +6,5 @@ nonisolated enum SettingsKey {
     static let colorBlindPalette = "colorBlindPalette"
     static let dismissedJournalSuggestions = "dismissedJournalSuggestions"
     static let didSeedHomeCards = "didSeedHomeCards"
-    static let topCard = "topCard"
+    static let topCards = "topCards"
 }

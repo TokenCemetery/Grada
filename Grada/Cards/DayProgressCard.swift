@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Home's nested rings for load (Strain), Resources and sleep, outermost first, with a legend that adds vitals. The
-/// rings show the day's shape; every legend row opens its metric (#301).
+/// Home's nested rings for load (Strain), Resources and sleep, outermost first, with a legend. The rings show
+/// the day's shape; every legend row opens its metric (#301).
 struct DayProgressCard: View {
     let snapshots: [CardID: CardSnapshot]
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -12,10 +12,10 @@ struct DayProgressCard: View {
         let layout = isStacked ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 20))
         TopCardFrame(card: .dayProgress) {
             layout {
-                DayRings(circles: TopCard.dayProgress.cards.filter { $0.kind.ringColor != nil }.map { card in
+                DayRings(circles: TopCard.dayProgress.cards.map { card in
                     (card.kind, snapshots[card].map { StatusCircle(kind: card.kind, snapshot: $0) })
                 })
-                .frame(width: 144, height: 144)
+                .frame(width: 120, height: 120)
                 VStack(spacing: 0) {
                     ForEach(TopCard.dayProgress.cards) { card in
                         NavigationLink(value: MetricRoute(kind: card.kind, day: nil)) {
@@ -33,17 +33,6 @@ struct DayProgressCard: View {
     }
 }
 
-private extension CardKind {
-    /// The metric's card group color, so a ring matches its card's icon; ratings only color the legend's values.
-    /// Nil has no ring.
-    var ringColor: Color? {
-        switch self {
-        case .strain, .resources, .sleepScore: category.color
-        default: nil
-        }
-    }
-}
-
 private struct LegendRow: View {
     let kind: CardKind
     let snapshot: CardSnapshot?
@@ -52,10 +41,10 @@ private struct LegendRow: View {
     var body: some View {
         let circle = snapshot.map { StatusCircle(kind: kind, snapshot: $0) }
         HStack(spacing: 8) {
-            // The same icon starts the metric's ring, so rings and rows match without color.
+            // The card group's color, as on the metric's card; ratings only color values. The same icon starts the metric's ring, so rings and rows match without color.
             Image(systemName: kind.statusSymbol)
                 .font(.footnote)
-                .foregroundStyle(kind.ringColor ?? .secondary)
+                .foregroundStyle(kind.category.color)
                 .frame(minWidth: 20)
             Text(kind.statusTitle).font(.subheadline)
             Spacer(minLength: 4)
@@ -70,7 +59,7 @@ private struct LegendRow: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.7)
-        .frame(minHeight: 36)
+        .frame(minHeight: 40)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(kind.statusTitle)
@@ -82,14 +71,14 @@ private struct LegendRow: View {
 private struct DayRings: View {
     let circles: [(kind: CardKind, circle: StatusCircle?)]
 
-    private static let lineWidth: CGFloat = 17
-    private static let gap: CGFloat = 3
+    private static let lineWidth: CGFloat = 15
+    private static let gap: CGFloat = 2
 
     var body: some View {
         ZStack {
             ForEach(Array(circles.enumerated()), id: \.offset) { index, entry in
                 DayRing(progress: entry.circle?.progress, symbol: entry.kind.statusSymbol,
-                        color: entry.kind.ringColor ?? .secondary,
+                        color: entry.kind.category.color,
                         // White is hard to read on orange and green.
                         symbolColor: entry.kind == .sleepScore ? .white : .black, lineWidth: Self.lineWidth)
                     .padding(CGFloat(index) * (Self.lineWidth + Self.gap))

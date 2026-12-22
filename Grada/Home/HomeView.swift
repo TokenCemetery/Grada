@@ -11,15 +11,15 @@ struct HomeView: View {
     @Environment(\.healthSource) private var healthSource
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
-    @AppStorage(SettingsKey.topCard) private var topCard = TopCard.healthStatus
+    @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
     @State private var isCustomizing = false
     /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
     @State private var refreshes = 0
     @State private var checkedGoalDay: Date?
 
     private var cardIDs: [CardID] { cards.compactMap(\.cardID) }
-    /// Every card Home shows or draws from: the top card's, then the grid's.
-    private var shownCards: [CardID] { topCard.cards + cardIDs }
+    /// Every card Home shows or draws from: the top cards', then the grid's.
+    private var shownCards: [CardID] { topCards.shown.flatMap(\.cards) + cardIDs }
     private var goals: GoalHistory { GoalHistory(goalChanges) }
 
     var body: some View {
@@ -37,10 +37,12 @@ struct HomeView: View {
                         }
                     }
                     if showsEmptyGuide { EmptyHomeGuide() }
-                    switch topCard {
-                    case .healthStatus: card(CardID(kind: .healthStatus))
-                    case .overallStatus: OverallStatusCard(snapshots: model.snapshots)
-                    case .dayProgress: DayProgressCard(snapshots: model.snapshots)
+                    ForEach(topCards.shown) { topCard in
+                        switch topCard {
+                        case .healthStatus: card(CardID(kind: .healthStatus))
+                        case .overallStatus: OverallStatusCard(snapshots: model.snapshots)
+                        case .dayProgress: DayProgressCard(snapshots: model.snapshots)
+                        }
                     }
                     HomeGrid(items: cardIDs) { card($0) }
                 }
@@ -89,8 +91,8 @@ struct HomeView: View {
             let added = newCards.filter { !oldCards.contains($0) && model.snapshots[$0] == nil }
             if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
         }
-        .onChange(of: topCard) {
-            let added = topCard.cards.filter { model.snapshots[$0] == nil }
+        .onChange(of: topCards) {
+            let added = topCards.shown.flatMap(\.cards).filter { model.snapshots[$0] == nil }
             if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
         }
         .onChange(of: model.importer?.revision) {

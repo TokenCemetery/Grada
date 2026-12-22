@@ -22,12 +22,11 @@ struct TopCardFrame<Content: View>: View {
     }
 }
 
-/// How Overall Status and Day Progress name and mark their four metrics.
+/// How Overall Status and Day Progress name and mark their metrics.
 extension CardKind {
     var statusTitle: String {
         switch self {
         case .sleepScore: String(localized: "Sleep")
-        case .healthStatus: String(localized: "Vitals", comment: "Overall Status circle: last night's vitals against their normal range")
         default: title
         }
     }
@@ -37,7 +36,6 @@ extension CardKind {
         case .strain: "figure.run"
         case .resources: "bolt.fill"
         case .sleepScore: "moon.fill"
-        case .healthStatus: "heart.fill"
         default: symbol
         }
     }
@@ -47,8 +45,7 @@ extension CardKind {
         switch self {
         case .strain: "Strain"
         case .resources: "Resources"
-        case .sleepScore: "Sleep"
-        default: "Vitals"
+        default: "Sleep"
         }
     }
 }
