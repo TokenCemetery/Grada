@@ -95,6 +95,8 @@ UI tests in `GradaUITests` need the app signed with its HealthKit entitlement, s
 xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iOS Simulator,name=iPhone 15" -only-testing:GradaUITests -testLanguage en -testRegion US
 ```
 
+Let a newly created simulator run for about a minute before the UI tests: iOS restarts its home screen soon after the first boot, and taps are lost meanwhile.
+
 ## Contributing
 
 Bugs and feature requests go in [GitHub issues](https://github.com/TokenCemetery/Grada/issues); search open and closed issues first. Each issue carries one type and one priority label from [labels.yml](.github/workflows/labels.yml). Commits follow [Conventional Commits](https://www.conventionalcommits.org/), which [git-cliff](cliff.toml) turns into release notes when a version tag is pushed.
