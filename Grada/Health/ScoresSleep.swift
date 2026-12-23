@@ -122,11 +122,14 @@ nonisolated enum SleepScore {
         let longAwakenings: Int?
     }
 
+    /// What a night is checked for, in the order misses are named.
+    enum Indicator { case duration, timeAwake, awakenings, regularity }
+
     struct Result: Equatable {
         let score: Int
         let rating: DayRating
-        /// The first indicator missed, e.g. "Short sleep", or "All indicators met".
-        let reason: String
+        /// The indicators missed, in the order they're named.
+        let missed: [Indicator]
     }
 
     static let longAwakening: TimeInterval = 5 * 60
@@ -175,22 +178,17 @@ nonisolated enum SleepScore {
     /// awakenings, that check is left out rather than counted as met.
     static func score(quality: Quality?, need: TimeInterval, regularity: Double?, age: Int?) -> Result? {
         guard let quality, let regularity else { return nil }
-        var checks: [(met: Bool, miss: String)] = [
-            (quality.asleep >= need, String(localized: "Short sleep")),
-            (quality.wakeAfterOnset <= maximumWakeAfterOnset(age: age), String(localized: "Long time awake")),
+        var checks: [(met: Bool, indicator: Indicator)] = [
+            (quality.asleep >= need, .duration),
+            (quality.wakeAfterOnset <= maximumWakeAfterOnset(age: age), .timeAwake),
         ]
         if let awakenings = quality.longAwakenings {
-            checks.append((awakenings <= maximumLongAwakenings(age: age), String(localized: "Woke up often")))
+            checks.append((awakenings <= maximumLongAwakenings(age: age), .awakenings))
         }
-        checks.append((SleepConsistency.rating(regularity) != .poor, String(localized: "Irregular schedule")))
-        let missed = checks.filter { !$0.met }
-        let reason = switch missed.count {
-        case 0: String(localized: "All indicators met")
-        case 1: missed[0].miss
-        default: String(localized: "\(missed[0].miss) · \(missed.count - 1) more")
-        }
+        checks.append((SleepConsistency.rating(regularity) != .poor, .regularity))
+        let missed = checks.filter { !$0.met }.map(\.indicator)
         let met = checks.count - missed.count
         return Result(score: Int((100 * Double(met) / Double(checks.count)).rounded()),
-                      rating: DayRatings.healthStatus(outOfRange: missed.count), reason: reason)
+                      rating: DayRatings.healthStatus(outOfRange: missed.count), missed: missed)
     }
 }

@@ -529,7 +529,7 @@ struct HealthImporterTests {
         var builder = SnapshotBuilder(source: stored)
         builder.now = day(-1) + 12 * hour
         let result = try #require(try await builder.sleepScoreDays(1).first?.result)
-        #expect(result.reason == "Woke up often")
+        #expect(result.missed == [.awakenings])
     }
 
     @Test func heartRateComesPerDayFromTheFirstSourceWithIt() async throws {
@@ -1100,17 +1100,17 @@ struct RecoveryTests {
 
     @Test func nothingOffIsGood() async throws {
         let result = try #require(Recovery.status(input(breathing: 14.6)))
-        #expect(result == Recovery.Result(rating: .good, measured: 4, inRange: 4, reason: "Close to your normal"))
+        #expect(result == Recovery.Result(rating: .good, measured: 4, off: []))
     }
 
     /// One night's HRV and resting HR flag a full SD from the baseline, and only in the direction of fatigue.
     @Test func hrvAndRestingHeartRateFlagAtOneSD() async throws {
         #expect(try #require(Recovery.status(input(hrv: 58.1))).rating == .good)
         #expect(try #require(Recovery.status(input(hrv: 59.3))).rating == .good, "Past 0.5 SD but within 1 SD")
-        #expect(try #require(Recovery.status(input(hrv: 57.9))).reason == "HRV below baseline")
+        #expect(try #require(Recovery.status(input(hrv: 57.9))).off == [.hrv])
         #expect(try #require(Recovery.status(input(hrv: 80))).rating == .good, "High HRV isn't a fatigue sign")
         #expect(try #require(Recovery.status(input(rhr: 56.9))).rating == .good)
-        #expect(try #require(Recovery.status(input(rhr: 57.1))).reason == "Resting HR above baseline")
+        #expect(try #require(Recovery.status(input(rhr: 57.1))).off == [.restingHeartRate])
         #expect(try #require(Recovery.status(input(rhr: 48))).rating == .good, "Low resting HR isn't a fatigue sign")
     }
 
@@ -1122,7 +1122,7 @@ struct RecoveryTests {
                                            restingHeartRateHistory: Array(repeating: 54, count: 10), asleep: nil))
         }
         #expect(try #require(status(56)).rating == .good)
-        #expect(try #require(status(58)).reason == "Resting HR above baseline")
+        #expect(try #require(status(58)).off == [.restingHeartRate])
     }
 
     /// AASM/SRS: at least 7 hours.
@@ -1130,24 +1130,24 @@ struct RecoveryTests {
         #expect(try #require(Recovery.status(input(asleep: 7 * 3600))).rating == .good)
         let short = try #require(Recovery.status(input(asleep: 7 * 3600 - 60)))
         #expect(short.rating == .fair)
-        #expect(short.reason == "Short sleep")
+        #expect(short.off == [.sleep])
     }
 
     @Test func onlyRaisedBreathingIsOff() async throws {
         #expect(try #require(Recovery.status(input(breathing: 15.4))).rating == .good)
         #expect(try #require(Recovery.status(input(breathing: 12))).rating == .good)
-        #expect(try #require(Recovery.status(input(breathing: 15.6))).reason == "Breathing rate up")
+        #expect(try #require(Recovery.status(input(breathing: 15.6))).off == [.breathing])
     }
 
     @Test func twoOrMoreOffIsPoorAndCounted() async throws {
         let result = try #require(Recovery.status(input(hrv: 50, rhr: 58, asleep: 5 * 3600, breathing: 17)))
-        #expect(result == Recovery.Result(rating: .poor, measured: 4, inRange: 0, reason: "HRV below baseline · 3 more factors"))
+        #expect(result == Recovery.Result(rating: .poor, measured: 4, off: [.hrv, .restingHeartRate, .sleep, .breathing]))
         #expect(try #require(Recovery.status(input(hrv: 50, asleep: 6 * 3600))).rating == .poor)
     }
 
     @Test func missingHRVUsesRestingHeartRateAlone() async throws {
         let result = try #require(Recovery.status(input(hrv: nil, asleep: nil)))
-        #expect(result == Recovery.Result(rating: .good, measured: 1, inRange: 1, reason: "Close to your normal"))
+        #expect(result == Recovery.Result(rating: .good, measured: 1, off: []))
     }
 }
 
@@ -1609,7 +1609,7 @@ struct HealthAgeTests {
     /// FRIEND registry medians: a 45-year-old woman at 26.7 is average, while a man at 26.7 is 11.1 below his.
     @Test func vo2MaxIsComparedWithTheNormForAgeAndSex() async throws {
         func vo2Years(_ sex: BiologicalSex?) -> Double? {
-            HealthAge.impacts(HealthAge.Input(age: 45, sex: sex, vo2Max: 26.7)).first { $0.name == "VO₂ Max" }?.years
+            HealthAge.impacts(HealthAge.Input(age: 45, sex: sex, vo2Max: 26.7)).first { $0.kind == .vo2Max }?.years
         }
         #expect(vo2Years(.female) == 0)
         #expect(try #require(vo2Years(.male)) > 4)
@@ -2419,7 +2419,7 @@ struct PublishedReferenceTests {
             for age in 18..<90 {
                 func vo2Years(_ age: Int) throws -> Double {
                     let input = HealthAge.Input(age: age, sex: sex, vo2Max: 35)
-                    return try #require(HealthAge.impacts(input).first { $0.name == "VO₂ Max" }?.years)
+                    return try #require(HealthAge.impacts(input).first { $0.kind == .vo2Max }?.years)
                 }
                 let step = try vo2Years(age + 1) - vo2Years(age)
                 #expect(abs(step) < 0.5, "\(sex) from \(age) to \(age + 1)")
@@ -2437,14 +2437,14 @@ struct PublishedReferenceTests {
     /// Kodama et al. 2009: RR 0.87 per MET (3.5 ml/kg·min). Zhang et al. 2016: RR 1.09 per 10 bpm. Both against
     /// the norm for age and sex (FRIEND median VO₂ max, NHANES median resting pulse).
     @Test func healthAgeFitnessFollowsKodamaAndZhang() throws {
-        func years(_ input: HealthAge.Input, _ name: String) -> Double? {
-            HealthAge.impacts(input).first { $0.name == name }?.years
+        func years(_ input: HealthAge.Input, _ kind: HealthAge.Impact.Kind) -> Double? {
+            HealthAge.impacts(input).first { $0.kind == kind }?.years
         }
-        let fitter = try #require(years(HealthAge.Input(age: 35, sex: .male, vo2Max: 42.4 + 3.5), "VO₂ Max"))
+        let fitter = try #require(years(HealthAge.Input(age: 35, sex: .male, vo2Max: 42.4 + 3.5), .vo2Max))
         #expect(abs(fitter - 8 * log2(0.87)) < 1e-9)
         #expect(HealthAge.expectedRestingHeartRate(age: 35, sex: .male) == 69)
         #expect(HealthAge.expectedRestingHeartRate(age: 65, sex: .female) == 70)
-        let faster = try #require(years(HealthAge.Input(age: 35, sex: .male, restingHeartRate: 79), "Resting HR"))
+        let faster = try #require(years(HealthAge.Input(age: 35, sex: .male, restingHeartRate: 79), .restingHeartRate))
         #expect(abs(faster - 8 * log2(1.09)) < 1e-9)
     }
 

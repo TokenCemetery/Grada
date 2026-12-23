@@ -296,14 +296,17 @@ struct RecoveryEdgeTests {
             rhr: off.contains(.restingHeartRate) ? 60 : 50, rhrHistory: steadyRHR,
             asleep: off.contains(.sleep) ? 5 * 3600 : 8 * 3600,
             breathing: off.contains(.breathing) ? 17 : 14, breathingHistory: steadyBreathing)))
-        #expect(result == Recovery.Result(rating: rating, measured: 4, inRange: 4 - off.count, reason: reason))
+        #expect(result == Recovery.Result(rating: rating, measured: 4, off: off))
+        #expect(result.inRange == 4 - off.count)
+        #expect(result.reason == reason)
     }
 
     @Test func measuredCountsOnlyJudgedInputs() throws {
         // HRV still calibrating, breathing without history: resting HR and sleep are measured.
         let result = try #require(Recovery.status(input(hrv: 40, hrvHistory: [60, 60], rhr: 60, rhrHistory: steadyRHR,
                                                         asleep: 8 * 3600, breathing: 30)))
-        #expect(result == Recovery.Result(rating: .fair, measured: 2, inRange: 1, reason: "Resting HR above baseline"))
+        #expect(result == Recovery.Result(rating: .fair, measured: 2, off: [.restingHeartRate]))
+        #expect(result.inRange == 1)
     }
 }
 

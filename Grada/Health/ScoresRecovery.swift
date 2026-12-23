@@ -21,11 +21,13 @@ nonisolated enum Recovery {
     struct Result: Equatable {
         /// Good with no input off, Fair with one, Poor with two or more.
         let rating: DayRating
-        /// Inputs measured with enough history to judge, and how many of them were within their threshold.
+        /// Inputs measured with enough history to judge.
         let measured: Int
-        let inRange: Int
-        /// The first input that's off, e.g. "HRV below baseline", or "Close to your normal".
-        let reason: String
+        /// The inputs past their threshold, in the order they're named.
+        let off: [Check.Kind]
+
+        /// How many of the measured inputs were within their threshold.
+        var inRange: Int { measured - off.count }
     }
 
     /// How far one night must be from the baseline to count as off: a full SD. Le Meur et al. 2013's 0.5 × CV
@@ -50,20 +52,8 @@ nonisolated enum Recovery {
         /// The threshold: the lowest healthy value when `higherIsBetter`, otherwise the highest.
         let limit: Double
         let higherIsBetter: Bool
-        /// How it's described when off, e.g. "HRV below baseline". "Baseline", not "normal": Health Status's normal range
-        /// is wider and two-sided, so a reading can be in range there and still off here (#278).
-        let reason: String
 
         var isOff: Bool { higherIsBetter ? value < limit : value > limit }
-
-        var name: String {
-            switch kind {
-            case .hrv: String(localized: "HRV")
-            case .restingHeartRate: String(localized: "Resting HR")
-            case .sleep: String(localized: "Sleep")
-            case .breathing: String(localized: "Breathing")
-            }
-        }
     }
 
     /// Each measured input against its threshold, in the order they're named. Nil while HRV and resting heart
@@ -76,7 +66,7 @@ nonisolated enum Recovery {
         if let hrv = input.hrv, hrv > 0,
            let spread = Baseline.spread(history: input.hrvHistory.filter { $0 > 0 }.map(log), minimumSD: minimumLogHRVSD) {
             checks.append(Check(kind: .hrv, value: hrv, limit: exp(spread.mean - singleNightThresholdInSD * spread.sd),
-                                higherIsBetter: true, reason: String(localized: "HRV below baseline")))
+                                higherIsBetter: true))
         }
         // The SD floor is 3 bpm, so a night must be at least 3 bpm above the mean to count: the same minimum
         // distance the Resting Heart Rate card's normal range uses.
@@ -84,40 +74,26 @@ nonisolated enum Recovery {
            let spread = Baseline.spread(history: input.restingHeartRateHistory.filter { $0 > 0 },
                                         minimumSD: QuantityMetric.restingHeartRate.minimumHalfWidth) {
             checks.append(Check(kind: .restingHeartRate, value: rhr, limit: spread.mean + singleNightThresholdInSD * spread.sd,
-                                higherIsBetter: false, reason: String(localized: "Resting HR above baseline")))
+                                higherIsBetter: false))
         }
         guard !checks.isEmpty else { return nil }
         if let asleep = input.asleep {
-            checks.append(Check(kind: .sleep, value: asleep, limit: minimumSleep, higherIsBetter: true, reason: String(localized: "Short sleep")))
+            checks.append(Check(kind: .sleep, value: asleep, limit: minimumSleep, higherIsBetter: true))
         }
         // Breathing uses the same ±2 SD normal range as the Respiratory Rate card; only a rise counts.
         if let rate = input.respiratoryRate, rate > 0,
            let normal = Baseline.normalRange(history: input.respiratoryRateHistory.filter { $0 > 0 },
                                              minimumHalfWidth: QuantityMetric.respiratoryRate.minimumHalfWidth) {
-            checks.append(Check(kind: .breathing, value: rate, limit: normal.upperBound, higherIsBetter: false,
-                                reason: String(localized: "Breathing rate up")))
+            checks.append(Check(kind: .breathing, value: rate, limit: normal.upperBound, higherIsBetter: false))
         }
         return checks
-    }
-
-    /// "2 more factors": inputs off besides the one named, with each language's plural (#287). Recovery's detail
-    /// screen lists them all.
-    static func moreFactors(_ count: Int) -> String {
-        String(localized: "\(count) more factors", comment: "Recovery or Training Readiness: inputs off besides the one named, e.g. Short sleep · 2 more factors")
     }
 
     /// Nil while HRV and resting heart rate are both missing or still calibrating.
     static func status(_ input: Input) -> Result? {
         guard let checks = checks(input) else { return nil }
-        let off = checks.filter(\.isOff)
-        let reason = switch off.count {
-        case 0: String(localized: "Close to your normal")
-        case 1: off[0].reason
-        // Says what the count is, so it doesn't read as a change to the score (#287).
-        default: String(localized: "\(off[0].reason) · \(Recovery.moreFactors(off.count - 1))")
-        }
-        return Result(rating: DayRatings.healthStatus(outOfRange: off.count),
-                      measured: checks.count, inRange: checks.count - off.count, reason: reason)
+        let off = checks.filter(\.isOff).map(\.kind)
+        return Result(rating: DayRatings.healthStatus(outOfRange: off.count), measured: checks.count, off: off)
     }
 }
 
@@ -213,16 +189,6 @@ nonisolated enum Resources {
     /// What charged or drained the level during a step.
     enum Cause: CaseIterable {
         case sleep, rest, awake, raisedHeartRate, workout
-
-        var title: String {
-            switch self {
-            case .sleep: String(localized: "Sleep")
-            case .rest: String(localized: "Calm rest")
-            case .awake: String(localized: "Being awake")
-            case .raisedHeartRate: String(localized: "Raised heart rate")
-            case .workout: String(localized: "Workouts")
-            }
-        }
     }
 
     /// One 5-minute step: the level at its start, and what changed it by the next step.
@@ -374,14 +340,6 @@ nonisolated enum Resources {
 nonisolated enum HRVStatus {
     enum State: Equatable {
         case balanced, unbalanced, low
-
-        var word: String {
-            switch self {
-            case .balanced: String(localized: "hrv.balanced", defaultValue: "Balanced", comment: "HRV status: within the usual range")
-            case .unbalanced: String(localized: "Unbalanced")
-            case .low: String(localized: "Low")
-            }
-        }
 
         var rating: DayRating {
             switch self {

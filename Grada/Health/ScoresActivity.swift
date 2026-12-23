@@ -35,15 +35,6 @@ nonisolated enum DayIntensity {
         case moderate
         /// 60% and up: ACSM's vigorous (60–89%) and near-maximal (90%+) together.
         case vigorous
-
-        var title: String {
-            switch self {
-            case .veryLight: String(localized: "Very light")
-            case .light: String(localized: "Light")
-            case .moderate: String(localized: "Moderate")
-            case .vigorous: String(localized: "Vigorous")
-            }
-        }
     }
 
     /// Lower bounds of light, moderate and vigorous as a share of heart rate reserve.
@@ -81,14 +72,6 @@ nonisolated enum DayIntensity {
 nonisolated enum IntensityZones {
     enum Zone: Int, CaseIterable {
         case low, threshold, high
-
-        var title: String {
-            switch self {
-            case .low: String(localized: "Low")
-            case .threshold: String(localized: "Threshold")
-            case .high: String(localized: "High")
-            }
-        }
     }
 
     /// Lower bounds of threshold and high.

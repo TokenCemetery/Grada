@@ -23,6 +23,20 @@ struct CoreTypeTextTests {
         #expect(steadiness.map(\.title) == ["OK", "Low", "Very Low"])
     }
 
+    @Test func scoreLabels() {
+        let kinds: [Recovery.Check.Kind] = [.hrv, .restingHeartRate, .sleep, .breathing]
+        #expect(kinds.map { Recovery.Check(kind: $0, value: 1, limit: 1, higherIsBetter: true).name }
+            == ["HRV", "Resting HR", "Sleep", "Breathing"])
+        let impacts: [HealthAge.Impact.Kind] = [.vo2Max, .restingHeartRate, .steps, .sleep, .exercise]
+        #expect(impacts.map { HealthAge.Impact(kind: $0, years: 0).name } == ["VO₂ Max", "Resting HR", "Steps", "Sleep", "Exercise"])
+        #expect(Resources.Cause.allCases.map(\.title)
+            == ["Sleep", "Calm rest", "Being awake", "Raised heart rate", "Workouts"])
+        let hrvStates: [HRVStatus.State] = [.balanced, .unbalanced, .low]
+        #expect(hrvStates.map(\.word) == ["Balanced", "Unbalanced", "Low"])
+        #expect(DayIntensity.Band.allCases.map(\.title) == ["Very light", "Light", "Moderate", "Vigorous"])
+        #expect(IntensityZones.Zone.allCases.map(\.title) == ["Low", "Threshold", "High"])
+    }
+
     @Test func goals() {
         #expect(GoalMetric.allCases.map(\.title)
             == ["Steps", "Floors", "Active energy", "Sleep", "Intensity minutes", "Workouts"])

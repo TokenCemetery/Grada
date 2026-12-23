@@ -75,7 +75,7 @@ struct HealthAgeEdgeTests {
     /// The VO₂ max and resting heart rate norms are by sex; without it only steps count, one input.
     @Test func fitnessInputsNeedSex() {
         let noSex = input(sex: nil, sleep: nil, exercise: nil)
-        #expect(HealthAge.impacts(noSex).map(\.name) == ["Steps"])
+        #expect(HealthAge.impacts(noSex).map(\.kind) == [.steps])
         #expect(HealthAge.age(noSex) == nil)
     }
 
@@ -95,7 +95,7 @@ struct HealthAgeEdgeTests {
         let vo2 = HealthAge.expectedVO2Max(age: 50, sex: .female) + 3.5
         let rhr = HealthAge.expectedRestingHeartRate(age: 50, sex: .female) + 10
         let impacts = HealthAge.impacts(input(age: 50, sex: .female, restingHeartRate: rhr, vo2Max: vo2))
-        #expect(impacts.map(\.name) == ["VO₂ Max", "Resting HR", "Steps", "Sleep", "Exercise"])
+        #expect(impacts.map(\.kind) == [.vo2Max, .restingHeartRate, .steps, .sleep, .exercise])
         #expect(abs(impacts[0].years - 8 * log2(0.87)) < 1e-9)
         #expect(abs(impacts[1].years - 8 * log2(1.09)) < 1e-9)
     }

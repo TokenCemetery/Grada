@@ -539,22 +539,24 @@ struct SleepScoreEdgeTests {
     }
 
     @Test(arguments: [
-        (8 * 3600.0, 600.0, 0 as Int?, 85.0, "All indicators met"),
-        (6 * 3600, 600, 0, 85, "Short sleep"),
-        (8 * 3600, 3600, 0, 85, "Long time awake"),
-        (8 * 3600, 600, 3, 85, "Woke up often"),
-        (8 * 3600, 600, 0, 70, "Irregular schedule"),
-        (6 * 3600, 3600, 0, 85, "Short sleep · 1 more"),
-        (6 * 3600, 600, 0, 70, "Short sleep · 1 more"),
-        (8 * 3600, 3600, 3, 70, "Long time awake · 2 more"),
-        (8 * 3600, 600, 3, 70, "Woke up often · 1 more"),
-        (6 * 3600, 3600, 3, 70, "Short sleep · 3 more"),
-        (8 * 3600, 3600, nil, 70, "Long time awake · 1 more"),
-        (8 * 3600, 600, nil, 70, "Irregular schedule"),
-    ] as [(Double, Double, Int?, Double, String)])
-    func reasonNamesTheFirstMiss(asleep: Double, wake: Double, awakenings: Int?, regularity: Double, reason: String) throws {
+        (8 * 3600.0, 600.0, 0 as Int?, 85.0, [], "All indicators met"),
+        (6 * 3600, 600, 0, 85, [.duration], "Short sleep"),
+        (8 * 3600, 3600, 0, 85, [.timeAwake], "Long time awake"),
+        (8 * 3600, 600, 3, 85, [.awakenings], "Woke up often"),
+        (8 * 3600, 600, 0, 70, [.regularity], "Irregular schedule"),
+        (6 * 3600, 3600, 0, 85, [.duration, .timeAwake], "Short sleep · 1 more"),
+        (6 * 3600, 600, 0, 70, [.duration, .regularity], "Short sleep · 1 more"),
+        (8 * 3600, 3600, 3, 70, [.timeAwake, .awakenings, .regularity], "Long time awake · 2 more"),
+        (8 * 3600, 600, 3, 70, [.awakenings, .regularity], "Woke up often · 1 more"),
+        (6 * 3600, 3600, 3, 70, [.duration, .timeAwake, .awakenings, .regularity], "Short sleep · 3 more"),
+        (8 * 3600, 3600, nil, 70, [.timeAwake, .regularity], "Long time awake · 1 more"),
+        (8 * 3600, 600, nil, 70, [.regularity], "Irregular schedule"),
+    ] as [(Double, Double, Int?, Double, [SleepScore.Indicator], String)])
+    func reasonNamesTheFirstMiss(asleep: Double, wake: Double, awakenings: Int?, regularity: Double,
+                                  missed: [SleepScore.Indicator], reason: String) throws {
         let result = try #require(SleepScore.score(quality: quality(asleep: asleep, wake: wake, awakenings: awakenings),
                                                    need: 7 * hour, regularity: regularity, age: 30))
+        #expect(result.missed == missed)
         #expect(result.reason == reason)
     }
 
