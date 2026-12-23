@@ -601,18 +601,22 @@ struct CardLink: View {
     let snapshot: CardSnapshot?
     /// The day the card shows; nil for today.
     var day: Date?
+    /// See `CardView`.
+    var loadFailed = false
     @Environment(\.openCalendar) private var openCalendar
 
     var body: some View {
         if kind.opensCalendar {
-            Button { openCalendar(kind.calendarMetric) } label: { CardView(kind: kind, snapshot: snapshot) }
+            Button { openCalendar(kind.calendarMetric) } label: { CardView(kind: kind, snapshot: snapshot, loadFailed: loadFailed) }
                 .buttonStyle(.plain)
         } else if case .workout(let workout) = snapshot?.detail {
             NavigationLink(value: WorkoutRoute(workout: workout)) { CardView(kind: kind, snapshot: snapshot, day: day) }
                 .buttonStyle(.plain)
         } else {
-            NavigationLink(value: MetricRoute(kind: kind, day: day)) { CardView(kind: kind, snapshot: snapshot, day: day) }
-                .buttonStyle(.plain)
+            NavigationLink(value: MetricRoute(kind: kind, day: day)) {
+                CardView(kind: kind, snapshot: snapshot, day: day, loadFailed: loadFailed)
+            }
+            .buttonStyle(.plain)
         }
     }
 }

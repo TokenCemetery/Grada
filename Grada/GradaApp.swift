@@ -18,14 +18,15 @@ struct GradaApp: App {
 
     init() {
         let stores = Self.makeStores()
-        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(stores: stores)
+        let homeStore = stores.homeStore()
+        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(stores: stores, homeStore: homeStore)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
         healthRefresh = refresh
         healthImports = imports
         goalStore = goals
-        homeStore = stores.homeStore()
+        self.homeStore = homeStore
         journalStore = stores.journalStore()
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
@@ -92,14 +93,16 @@ struct GradaApp: App {
         return defaults
     }
 
-    private static func makeModels(stores: DataStores)
+    private static func makeModels(stores: DataStores, homeStore: HomeStore)
         -> (HomeModel, CalendarModel, HealthDataSource, GoalStore, HealthRefresh, any HealthImports) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
             let goals = stores.goalStore(source: source)
             let refresh = HealthRefresh(importer: nil, goals: goals, source: source)
-            return (HomeModel(source: source), CalendarModel(source: source), source, goals, refresh, NoHealthImports())
+            let imports = NoHealthImports()
+            let home = HomeModel(source: source, home: homeStore, goals: goals, imports: imports, healthRefresh: refresh)
+            return (home, CalendarModel(source: source), source, goals, refresh, imports)
         }
 #endif
         let reader = HealthKitReader()
@@ -121,7 +124,8 @@ struct GradaApp: App {
             await notifier.update()
             await widgets.update()
         }
-        return (HomeModel(source: source), CalendarModel(source: source), source, goals, refresh, importer)
+        let home = HomeModel(source: source, home: homeStore, goals: goals, imports: importer, healthRefresh: refresh)
+        return (home, CalendarModel(source: source), source, goals, refresh, importer)
     }
 }
 

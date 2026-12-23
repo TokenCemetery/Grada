@@ -19,6 +19,16 @@ extension EnvironmentValues {
     @Entry var healthImports: any HealthImports = NoHealthImports()
 }
 
+extension HomeModel {
+    /// With empty stores in memory and nothing to import, for previews and tests.
+    convenience init(source: HealthDataSource) {
+        let stores = try! DataStores.inMemory()
+        let goals = stores.goalStore(source: source)
+        self.init(source: source, home: stores.homeStore(), goals: goals, imports: NoHealthImports(),
+                  healthRefresh: HealthRefresh(importer: nil, goals: goals, source: source))
+    }
+}
+
 extension View {
     /// The stores `GradaApp` creates, empty and in memory, for previews.
     func previewStores() -> some View {

@@ -1,87 +1,66 @@
 import GradaData
 import GradaDomain
-import os
 import SwiftUI
 
 /// First-launch setup, shown in place of the tabs so the Apple Health permission sheet can't dismiss it.
 struct OnboardingView: View {
-    @State private var first: OnboardingStep
-    @State private var path: [OnboardingStep] = []
-    @State private var saveFailed = false
-    @State private var authorizationFailures: Set<String>?
-    @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var goalStore
-    @Environment(HomeStore.self) private var home
-    @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
-    @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
+    let welcomes: Bool
+    let choosesGoals: Bool
     let choosesCards: Bool
     let startCalibration: () -> Void
+    @Environment(\.healthSource) private var source
+    @Environment(\.healthImports) private var imports
+    @Environment(GoalStore.self) private var goals
+    @Environment(HomeStore.self) private var home
 
-    init(welcomes: Bool, choosesGoals: Bool, choosesCards: Bool, startCalibration: @escaping () -> Void) {
-        _first = State(initialValue: choosesGoals ? (welcomes ? .welcome : .calibration) : .cards)
+    var body: some View {
+        OnboardingContent(model: OnboardingViewModel(first: choosesGoals ? (welcomes ? .welcome : .calibration) : .cards,
+                                                     source: source, goals: goals, home: home, imports: imports,
+                                                     startCalibration: startCalibration),
+                          choosesCards: choosesCards)
+    }
+}
+
+/// Its own view, since a view can't build its model from its own environment.
+private struct OnboardingContent: View {
+    @State private var model: OnboardingViewModel
+    /// Not the model's: cards that iCloud brings during setup change it.
+    let choosesCards: Bool
+    @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
+    @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
+
+    init(model: OnboardingViewModel, choosesCards: Bool) {
+        _model = State(initialValue: model)
         self.choosesCards = choosesCards
-        self.startCalibration = startCalibration
     }
 
     var body: some View {
-        NavigationStack(path: $path) {
-            step(first)
-                .navigationDestination(for: OnboardingStep.self, destination: step)
+        NavigationStack(path: $model.path) {
+            step(model.first)
+                .navigationDestination(for: OnboardingViewModel.Step.self, destination: step)
         }
-        .alert("Couldn't save your setup", isPresented: $saveFailed) {
+        .alert("Couldn't save your setup", isPresented: $model.saveFailed) {
             Button("OK", role: .cancel) {}
         }
     }
 
     @ViewBuilder
-    private func step(_ step: OnboardingStep) -> some View {
+    private func step(_ step: OnboardingViewModel.Step) -> some View {
         switch step {
         case .welcome:
-            WelcomeStep { push(.healthAccess) }
+            WelcomeStep { model.finishWelcome() }
         case .healthAccess:
-            HealthAccessStep { failures in
-                authorizationFailures = failures
-                startCalibration()
-                push(.calibration)
-            }
+            HealthAccessStep(model: model)
         case .calibration:
-            CalibrationStep(authorizationFailures: authorizationFailures) { goals in
-                do {
-                    try goalStore.finishCalibration(goals)
-                    if choosesCards { push(.cards) }
-                    Task { await imports.startBackgroundUpdates() }
-                } catch {
-                    Logger(subsystem: "Grada", category: "Goals").error("Saving starting goals failed: \(error.localizedDescription)")
-                    saveFailed = true
-                }
-            }
+            CalibrationStep(model: model) { model.acceptGoals(choosesCards: choosesCards) }
         case .cards:
-            CardPersonaStep { persona, startingTopCards in
-                // Cards restored while setup was running count as chosen.
-                guard !didSeedHomeCards else { return }
-                do {
-                    if try !home.hasSavedCards() {
-                        try home.seed(persona)
-                        topCards = startingTopCards
-                    }
-                    didSeedHomeCards = true
-                } catch {
-                    Logger(subsystem: "Grada", category: "Home").error("Saving starting cards failed: \(error.localizedDescription)")
-                    saveFailed = true
-                }
+            CardPersonaStep(model: model) { persona in
+                guard !didSeedHomeCards, let saved = model.saveCards(persona) else { return }
+                if case .seeded(let startingTopCards) = saved { topCards = startingTopCards }
+                didSeedHomeCards = true
             }
         }
     }
-
-    /// A second tap while the first push is still animating doesn't push the step again.
-    private func push(_ step: OnboardingStep) {
-        guard path.last != step else { return }
-        path.append(step)
-    }
-}
-
-private enum OnboardingStep: Hashable {
-    case welcome, healthAccess, calibration, cards
 }
 
 private struct StepButton: View {
@@ -124,16 +103,12 @@ private struct WelcomeStep: View {
 
 /// Says what Grada reads and why, brings up the Apple Health sheet, then checks that something is readable (#295).
 private struct HealthAccessStep: View {
-    /// Takes the names of the sources whose permission request failed.
-    let next: (Set<String>) -> Void
-    @Environment(\.healthImports) private var imports
+    let model: OnboardingViewModel
     @Environment(\.openURL) private var openURL
-    @State private var check: HealthAccessCheck?
-    @State private var isChecking = false
 
     var body: some View {
         List {
-            if let check, !isChecking { status(check) }
+            if let check = model.accessCheck, !model.isCheckingAccess { status(check) }
             Section {
                 row("Activity and workouts", "Sets your activity goals and training load.", icon: "figure.run", color: .green)
                 row("Sleep", "Works out your sleep score and how much sleep you need.", icon: "bed.double.fill", color: .indigo)
@@ -156,10 +131,10 @@ private struct HealthAccessStep: View {
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
-                if isChecking {
+                if model.isCheckingAccess {
                     ProgressView { Text("Checking for health data…") }.padding()
-                } else if let check, !check.canRead {
-                    Button("Continue Without Data") { next(check.failures) }
+                } else if let check = model.accessCheck, !check.canRead {
+                    Button("Continue Without Data") { model.continueWithoutData() }
                         .padding(.top, 8)
                     StepButton(title: "Retry", action: checkAccess)
                 } else {
@@ -172,14 +147,7 @@ private struct HealthAccessStep: View {
     }
 
     private func checkAccess() {
-        guard !isChecking else { return }
-        isChecking = true
-        Task {
-            let result = await imports.checkHealthAccess()
-            check = result
-            isChecking = false
-            if result.canRead { next(result.failures) }
-        }
+        Task { await model.checkAccess() }
     }
 
     @ViewBuilder
@@ -212,63 +180,29 @@ private struct HealthAccessStep: View {
 }
 
 private struct CalibrationStep: View {
-    let authorizationFailures: Set<String>?
-    let finish: ([GoalMetric: GoalCalibration]) -> Void
-    @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var store
-    @State private var goals: [GoalMetric: GoalCalibration] = [:]
-    @State private var result: CalibrationImportResult?
-    @State private var readFailed = false
-    @State private var attempt = 0
+    let model: OnboardingViewModel
+    let finish: () -> Void
 
     var body: some View {
         Group {
-            if let result { goalList(result) } else { progress }
+            if let outcome = model.outcome { goalList(outcome) } else { progress }
         }
-        .animation(.default, value: result == nil)
+        .animation(.default, value: model.outcome == nil)
         .navigationTitle("Calibration")
         .navigationBarTitleDisplayMode(.large)
         .safeAreaInset(edge: .bottom) {
-            if result != nil {
+            if model.outcome != nil {
                 VStack(spacing: 0) {
-                    if readFailed || result?.failedSources.isEmpty == false {
-                        Button("Retry") {
-                            result = nil
-                            readFailed = false
-                            attempt += 1
-                        }
-                        .padding(.top, 8)
+                    if model.canRetryCalibration {
+                        Button("Retry") { model.retryCalibration() }
+                            .padding(.top, 8)
                     }
-                    StepButton(title: "Continue") { finish(goals) }
+                    StepButton(title: "Continue", action: finish)
                 }
                 .background(.bar)
             }
         }
-        .task(id: attempt) {
-            guard result == nil else { return }
-            let imported = await imports.importForCalibration(afterAuthorization: attempt == 0 ? authorizationFailures : nil)
-            guard !Task.isCancelled else { return }
-#if DEBUG
-            // Sample data has nothing to import, so UI tests ask for time to see this state.
-            if ProcessInfo.processInfo.arguments.contains("-SlowCalibration") { try? await Task.sleep(for: .seconds(5)) }
-#endif
-            await readGoals()
-            guard !Task.isCancelled else { return }
-            result = imported
-        }
-    }
-
-    private func readGoals() async {
-        do {
-            let calibrated = try await store.calibration()
-            if !Task.isCancelled { goals = calibrated }
-        } catch {
-            guard !Task.isCancelled else { return }
-            if let error = error as? GoalCalibrationReadError {
-                goals.merge(error.partial) { _, available in available }
-            }
-            readFailed = true
-        }
+        .task(id: model.attempt) { await model.calibrate() }
     }
 
     /// Goals can still change while data arrives, so none show until the import ends (#296).
@@ -295,22 +229,21 @@ private struct CalibrationStep: View {
 
     @ViewBuilder
     private var importProgress: some View {
-        if imports.hasHistoryTotal, let progress = imports.historyProgress, progress < 1,
-           let source = imports.historySource {
+        if let (source, progress) = model.historyImport {
             ProgressView(value: progress) { Text("Importing your \(source) history") }
         } else {
             ProgressView { Text("Checking for health data…") }
         }
     }
 
-    private func goalList(_ result: CalibrationImportResult) -> some View {
+    private func goalList(_ outcome: OnboardingViewModel.Outcome) -> some View {
         List {
             Section {
-                outcome(result)
+                summary(outcome)
             }
             Section {
                 ForEach(GoalMetric.allCases) { metric in
-                    let goal = goals[metric] ?? GoalCalibration.starting(metric)
+                    let goal = model.goals[metric] ?? GoalCalibration.starting(metric)
                     LabeledContent {
                         Text(target(goal)).monospacedDigit()
                     } label: {
@@ -325,7 +258,7 @@ private struct CalibrationStep: View {
                     .accessibilityIdentifier("calibration-\(metric.rawValue)")
                 }
             } footer: {
-                if GoalMetric.allCases.contains(where: { goals[$0]?.isLearning != false }) {
+                if GoalMetric.allCases.contains(where: { model.goals[$0]?.isLearning != false }) {
                     Text("We’ll personalize the remaining goals as more data comes in.")
                 }
             }
@@ -333,15 +266,16 @@ private struct CalibrationStep: View {
     }
 
     @ViewBuilder
-    private func outcome(_ result: CalibrationImportResult) -> some View {
-        if !result.failedSources.isEmpty {
-            let sources = result.failedSources.sorted().formatted(.list(type: .and))
+    private func summary(_ outcome: OnboardingViewModel.Outcome) -> some View {
+        switch outcome {
+        case .importStopped(let failedSources):
+            let sources = failedSources.formatted(.list(type: .and))
             Text("Import stopped for \(sources). You can retry or continue with the data available.")
-        } else if readFailed {
+        case .goalsNotRead:
             Text("Grada couldn’t check your goals. You can retry or continue with the goals shown.")
-        } else if !result.foundData, goals.values.allSatisfy({ $0.observationCount == 0 }) {
+        case .noData:
             Text("No health data was available. You can start with these goals while Grada learns your routine.")
-        } else {
+        case .ready:
             Text("Your starting goals")
                 .font(.headline)
         }
@@ -356,18 +290,16 @@ private struct CalibrationStep: View {
 }
 /// Picks the persona whose cards a fresh install starts with.
 private struct CardPersonaStep: View {
-    let choose: (CardPersona, TopCards) -> Void
-    @Environment(\.healthSource) private var healthSource
-    /// True until checked, as most people reach this step with a watch's data.
-    @State private var hasSummaryData = true
+    let model: OnboardingViewModel
+    let choose: (CardPersona) -> Void
 
     var body: some View {
         List {
             ForEach(CardPersona.allCases) { persona in
-                let topCards = persona.topCards(hasSummaryData: hasSummaryData)
+                let topCards = model.topCards(for: persona)
                 Section {
                     Button {
-                        choose(persona, topCards)
+                        choose(persona)
                     } label: {
                         HStack {
                             VStack(alignment: .leading, spacing: 6) {
@@ -390,7 +322,7 @@ private struct CardPersonaStep: View {
             }
         }
         .listSectionSpacing(.compact)
-        .task { hasSummaryData = await TopCards.hasSummaryData(healthSource) }
+        .task { await model.checkSummaryData() }
         .navigationTitle("Choose your cards")
         .navigationBarTitleDisplayMode(.large)
     }

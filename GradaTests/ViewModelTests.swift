@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SwiftData
 import Testing
 @testable import Grada
 @testable import GradaData
@@ -271,5 +272,281 @@ struct JournalViewModelTests {
         model.day = past
         model.showToday()
         #expect(model.day == model.today)
+    }
+}
+
+/// Imports whose outcome the test sets, counting what setup and Home ask of them.
+private final class FakeImports: HealthImports {
+    var access = HealthAccessCheck(canRead: true)
+    var result = CalibrationImportResult(foundData: true)
+    private(set) var accessChecks = 0
+    /// The failed permission requests each calibration import was told about.
+    private(set) var calibrationImports: [Set<String>?] = []
+    private(set) var backgroundStarts = 0
+    private(set) var cacheClears = 0
+
+    let canImport = true
+    var historyProgress: Double?
+    var historySource: String?
+    var hasHistoryTotal = false
+    let importing: [HealthImporter.SourceName] = []
+    let revision = 0
+
+    func authorize() async -> Set<String> { [] }
+    func checkHealthAccess() async -> HealthAccessCheck {
+        accessChecks += 1
+        await Task.yield()
+        return access
+    }
+    func startBackgroundUpdates() async { backgroundStarts += 1 }
+    func importHistoryIfNeeded() async {}
+    func importRecent(_ reason: RecentImportReason) async {}
+    func importForCalibration(afterAuthorization previousFailures: Set<String>?) async -> CalibrationImportResult {
+        calibrationImports.append(previousFailures)
+        return result
+    }
+    func importFiles(_ urls: [URL]) async throws -> FITImport { FITImport() }
+    func clearReadCache() { cacheClears += 1 }
+    func connectionsInUse() -> [HealthImporter.Connection] { [] }
+    func priorityChanged() {}
+    let canReimportAppleHealth = false
+    func reimportAppleHealth() async -> Bool { false }
+    let garmin: (any GarminConnection)? = nil
+    func syncGarmin() async {}
+    func disconnectGarmin() {}
+#if DEBUG && targetEnvironment(simulator)
+    func reimportHistory() async {}
+#endif
+}
+
+@MainActor
+struct OnboardingViewModelTests {
+    private let source = FailingSource()
+    private let imports = FakeImports()
+    private let stores: DataStores
+    private let goals: GoalStore
+    private let home: HomeStore
+
+    init() throws {
+        stores = try DataStores.inMemory()
+        goals = stores.goalStore(source: source)
+        home = stores.homeStore()
+    }
+
+    private func model(first: OnboardingViewModel.Step = .calibration, startCalibration: @escaping () -> Void = {}) -> OnboardingViewModel {
+        OnboardingViewModel(first: first, source: source, goals: goals, home: home, imports: imports, startCalibration: startCalibration)
+    }
+
+    @Test func setupSavesGoalsAndCards() async throws {
+        var starts = 0
+        let model = model(first: .welcome) { starts += 1 }
+        model.finishWelcome()
+        model.finishWelcome()
+        #expect(model.path == [.healthAccess], "A second tap doesn't push again")
+
+        async let first: Void = model.checkAccess()
+        async let second: Void = model.checkAccess()
+        _ = await (first, second)
+        #expect(imports.accessChecks == 1 && starts == 1)
+        #expect(model.path == [.healthAccess, .calibration])
+        #expect(model.outcome == nil && goals.history.isEmpty)
+
+        await model.calibrate()
+        #expect(imports.calibrationImports == [[]])
+        #expect(model.outcome == .ready && !model.canRetryCalibration)
+        #expect(Set(model.goals.keys) == Set(GoalMetric.allCases))
+
+        model.acceptGoals(choosesCards: true)
+        #expect(model.path.last == .cards && !goals.history.isEmpty && !model.saveFailed)
+        for _ in 0..<100 where imports.backgroundStarts == 0 { await Task.yield() }
+        #expect(imports.backgroundStarts == 1)
+
+        await model.checkSummaryData()
+        #expect(model.saveCards(.recovery) == .seeded(CardPersona.recovery.topCards(hasSummaryData: true)))
+        #expect(home.cards == CardPersona.recovery.cards)
+    }
+
+    /// Without anything readable, setup waits for another try or for going on without data.
+    @Test func unreadableHealthDataWaits() async {
+        imports.access = HealthAccessCheck(canRead: false, failures: ["Apple Health"])
+        imports.result = CalibrationImportResult(foundData: true, failedSources: ["Garmin", "Apple Health"])
+        var starts = 0
+        let model = model(first: .welcome) { starts += 1 }
+        model.finishWelcome()
+        await model.checkAccess()
+        #expect(model.path == [.healthAccess] && model.accessCheck?.canRead == false && starts == 0)
+        model.continueWithoutData()
+        #expect(model.path.last == .calibration && starts == 1)
+
+        await model.calibrate()
+        #expect(model.outcome == .importStopped(["Apple Health", "Garmin"]) && model.canRetryCalibration)
+        // A retry asks for access itself.
+        imports.result = CalibrationImportResult(foundData: true)
+        model.retryCalibration()
+        #expect(model.outcome == nil && model.attempt == 1)
+        await model.calibrate()
+        #expect(imports.calibrationImports == [["Apple Health"], nil])
+        #expect(model.outcome == .ready)
+    }
+
+    /// The goals that could be worked out show, and a retry reads the rest.
+    @Test func failedCalibrationReadCanBeRetried() async {
+        source.fail([.daily(.floors)])
+        let model = model()
+        await model.calibrate()
+        #expect(model.calibration.isFailed && model.outcome == .goalsNotRead && model.canRetryCalibration)
+        #expect(model.goals[.steps] != nil && model.goals[.floors] == nil)
+
+        source.fail([])
+        model.retryCalibration()
+        await model.calibrate()
+        #expect(model.outcome == .ready && model.goals[.floors] != nil)
+        await model.calibrate()
+        #expect(imports.calibrationImports.count == 2, "Coming back to the step doesn't import again")
+    }
+
+    /// Going back to Apple Health access and on again starts calibration over.
+    @Test func reachingCalibrationAgainStartsOver() async {
+        let model = model(first: .healthAccess)
+        await model.checkAccess()
+        await model.calibrate()
+        model.path.removeLast()
+        await model.checkAccess()
+        #expect(model.path == [.calibration] && model.outcome == nil && model.goals.isEmpty)
+        await model.calibrate()
+        #expect(imports.calibrationImports.count == 2)
+    }
+
+    @Test func failedSavesStayOnTheStep() async throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).store")
+        defer { for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) } }
+        // Only a store that exists opens read-only.
+        _ = try ModelContainer(for: ModelStores.schema, configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
+        let container = try ModelContainer(for: ModelStores.schema, configurations: ModelConfiguration(
+            url: url, allowsSave: false, cloudKitDatabase: .none))
+        let readOnly = DataStores(container: container)
+        let model = OnboardingViewModel(first: .calibration, source: source, goals: readOnly.goalStore(source: source),
+                                        home: readOnly.homeStore(), imports: imports, startCalibration: {})
+        await model.calibrate()
+        model.acceptGoals(choosesCards: true)
+        #expect(model.saveFailed && model.path.isEmpty)
+        for _ in 0..<100 { await Task.yield() }
+        #expect(imports.backgroundStarts == 0)
+
+        model.saveFailed = false
+        #expect(model.saveCards(.health) == nil)
+        #expect(model.saveFailed)
+    }
+
+    /// Cards that iCloud brought while setup was running stay.
+    @Test func savedCardsAreKept() throws {
+        try home.seed(.training)
+        let model = model(first: .cards)
+        #expect(model.saveCards(.health) == .kept)
+        #expect(home.cards == CardPersona.training.cards && !model.saveFailed)
+    }
+
+    @Test func goalsAloneFinishWithoutCards() async {
+        let model = model()
+        await model.calibrate()
+        model.acceptGoals(choosesCards: false)
+        #expect(model.path.isEmpty && !goals.history.isEmpty)
+    }
+
+    @Test func historyImportShowsOnceMeasurable() {
+        let model = model()
+        #expect(model.historyImport == nil)
+        (imports.historyProgress, imports.historySource) = (0.4, "Garmin")
+        #expect(model.historyImport == nil, "No total yet")
+        imports.hasHistoryTotal = true
+        #expect(model.historyImport?.progress == 0.4 && model.historyImport?.source == "Garmin")
+        imports.historyProgress = 1
+        #expect(model.historyImport == nil)
+    }
+}
+
+@MainActor
+struct HomeModelEventTests {
+    private let source = FailingSource()
+    private let imports = FakeImports()
+    private let home: HomeStore
+    private let model: HomeModel
+    private let steps = CardID(kind: .steps)
+    private let floors = CardID(kind: .floors)
+    private let healthStatus = CardID(kind: .healthStatus)
+
+    init() throws {
+        let stores = try DataStores.inMemory()
+        home = stores.homeStore()
+        home.add(steps)
+        let goals = stores.goalStore(source: source)
+        model = HomeModel(source: source, home: home, goals: goals, imports: imports,
+                          healthRefresh: HealthRefresh(importer: nil, goals: goals, source: source))
+    }
+
+    /// The cards `event` reloaded.
+    private func reloaded(by event: () async -> Void) async -> Set<CardID> {
+        let before = model.latestReload
+        await event()
+        await model.eventWork?.value
+        return Set(model.latestReload.filter { before[$0.key] != $0.value }.keys)
+    }
+
+    @Test func eachEventReloadsWhatItAffects() async {
+        let model = model
+        let shown: Set = [healthStatus, steps]
+        #expect(await reloaded { await model.appeared(topCards: .initial) } == shown)
+        #expect(await reloaded { await model.appeared(topCards: .initial) }.isEmpty, "Once per launch")
+        #expect(await reloaded { model.importsChanged() } == shown)
+        #expect(await reloaded { model.goalsChanged() } == shown)
+        #expect(await reloaded { model.enteredProfileChanged() } == shown)
+        #expect(await reloaded { model.timeChanged() } == shown)
+        #expect(await reloaded { model.returnedToApp() }.isEmpty, "Reloads only through a new revision or goals")
+        #expect(imports.cacheClears == 0)
+        #expect(await reloaded { await model.pulledToRefresh() } == shown)
+        #expect(imports.cacheClears == 1 && !model.isRefreshing)
+    }
+
+    @Test func changedCardsLoadOnlyWhatIsMissing() async {
+        let model = model
+        await model.appeared(topCards: .initial)
+        home.add(floors)
+        #expect(await reloaded { model.cardsChanged(from: [steps], to: [steps, floors]) } == [floors])
+        #expect(await reloaded { model.cardsChanged(from: [steps, floors], to: [floors, steps]) }.isEmpty, "Reordered")
+        #expect(await reloaded { model.cardsChanged(from: [steps], to: [steps, floors]) }.isEmpty, "Loaded already")
+
+        let all = TopCards(rawValue: "healthStatus,overallStatus")
+        #expect(await reloaded { model.topCardsChanged(all) } == Set(TopCard.overallStatus.cards))
+        #expect(await reloaded { model.topCardsChanged(.initial) }.isEmpty, "Hidden")
+        #expect(await reloaded { model.importsChanged() } == [healthStatus, steps, floors], "Not the hidden card's")
+    }
+
+    @Test func failedCardSaysSoUntilItLoads() async {
+        source.fail([.daily(.steps)])
+        await model.appeared(topCards: .initial)
+        #expect(model.states[steps]?.isFailed == true && model.snapshots[steps] == nil)
+        #expect(model.states[healthStatus]?.value != nil, "The other cards load")
+
+        source.fail([])
+        model.importsChanged()
+        #expect(model.states[steps]?.isFailed == true, "Stays until the reload ends")
+        await model.eventWork?.value
+        #expect(model.states[steps]?.value != nil)
+    }
+
+    @Test func failedReloadKeepsTheValue() async {
+        await model.appeared(topCards: .initial)
+        let value = model.snapshots[steps]?.value
+        source.fail([.daily(.steps)])
+        model.importsChanged()
+        await model.eventWork?.value
+        #expect(value != nil && model.snapshots[steps]?.value == value)
+    }
+
+    /// A cancelled read says nothing about the data.
+    @Test func cancelledFirstReadStaysLoading() async {
+        source.fail([.daily(.steps)], with: CancellationError())
+        await model.appeared(topCards: .initial)
+        #expect(model.states[steps] == nil)
     }
 }

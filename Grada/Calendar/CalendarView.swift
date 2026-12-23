@@ -664,9 +664,10 @@ private struct DaySheet: View {
         }
     }
 
-    /// Shows the loading state until this day's values arrive, never the previous day's.
+    /// Shows the loading state until this day's values arrive, never the previous day's. A card still without one then
+    /// couldn't load.
     private func card(_ kind: CardKind) -> some View {
-        CardLink(kind: kind, snapshot: isLoaded ? snapshots[kind] : nil, day: pastDay)
+        CardLink(kind: kind, snapshot: isLoaded ? snapshots[kind] : nil, day: pastDay, loadFailed: isLoaded && snapshots[kind] == nil)
     }
 }
 

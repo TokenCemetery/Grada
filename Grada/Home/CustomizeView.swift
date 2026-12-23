@@ -40,7 +40,7 @@ struct CustomizeView: View {
                                             .foregroundStyle(.green)
                                             .font(.title3)
                                         CardRow(card: card)
-                                        if model.snapshots[card].map({ $0.value == nil }) == true {
+                                        if model.states[card]?.value.map({ $0.value == nil }) == true {
                                             Text("No data yet").font(.caption).foregroundStyle(.secondary)
                                         }
                                     }
@@ -60,7 +60,7 @@ struct CustomizeView: View {
             .task {
                 // Find out which gallery cards have data, for the "No data yet" labels. From data already imported:
                 // Home imports on its own refreshes.
-                let missing = CardID.gallery.filter { model.snapshots[$0] == nil }
+                let missing = CardID.gallery.filter { model.states[$0]?.value == nil }
                 if !missing.isEmpty { await model.reload(missing, goals: goals.history) }
             }
         }

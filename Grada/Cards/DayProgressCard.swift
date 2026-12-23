@@ -5,23 +5,23 @@ import SwiftUI
 /// Home's nested rings for load (Strain), Resources and sleep, outermost first, with a legend. The rings show
 /// the day's shape; every legend row opens its metric (#301).
 struct DayProgressCard: View {
-    let snapshots: [CardID: CardSnapshot]
+    let states: [CardID: LoadState<CardSnapshot>]
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         // At accessibility text sizes the legend needs the full width, so it moves below the rings.
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 20))
-        TopCardFrame(card: .dayProgress) {
+        TopCardFrame(card: .dayProgress, loadFailed: TopCard.dayProgress.cards.contains { states[$0]?.isFailed == true }) {
             layout {
                 DayRings(circles: TopCard.dayProgress.cards.map { card in
-                    (card.kind, snapshots[card].map { StatusCircle(kind: card.kind, snapshot: $0) })
+                    (card.kind, states[card]?.value.map { StatusCircle(kind: card.kind, snapshot: $0) })
                 })
                 .frame(width: 120, height: 120)
                 VStack(spacing: 0) {
                     ForEach(TopCard.dayProgress.cards) { card in
                         NavigationLink(value: MetricRoute(kind: card.kind, day: nil)) {
-                            LegendRow(kind: card.kind, snapshot: snapshots[card])
+                            LegendRow(kind: card.kind, state: states[card] ?? .loading)
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("dayProgress.\(card.kind.statusIdentifier)")
@@ -37,11 +37,12 @@ struct DayProgressCard: View {
 
 private struct LegendRow: View {
     let kind: CardKind
-    let snapshot: CardSnapshot?
+    let state: LoadState<CardSnapshot>
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
+        let snapshot = state.value
         let circle = snapshot.map { StatusCircle(kind: kind, snapshot: $0) }
         HStack(spacing: 8) {
             // The card group's color, as on the metric's card; ratings only color values. The same icon starts the
@@ -57,6 +58,8 @@ private struct LegendRow: View {
                     .font(circle.fill == nil ? .subheadline : .headline)
                     .foregroundStyle(circle.fill == nil ? .secondary : circle.rating?.text(colorBlind: colorBlind) ?? .primary)
                     .monospacedDigit()
+            } else if state.isFailed {
+                LoadFailedSymbol()
             } else {
                 ProgressView()
             }
@@ -68,7 +71,7 @@ private struct LegendRow: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(kind.statusTitle)
-        .accessibilityValue([circle?.spoken, snapshot?.period].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue(state.isFailed ? .loadFailed : Text([circle?.spoken, snapshot?.period].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
@@ -139,7 +142,7 @@ private struct DayRing: View {
 #Preview {
     @Previewable @State var model = HomeModel(source: SampleDataSource())
     NavigationStack {
-        DayProgressCard(snapshots: model.snapshots).padding()
+        DayProgressCard(states: model.states).padding()
     }
     .task { await model.reload(TopCard.dayProgress.cards, goals: GoalHistory()) }
 }

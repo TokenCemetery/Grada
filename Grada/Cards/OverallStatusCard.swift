@@ -4,7 +4,7 @@ import SwiftUI
 
 /// Home's circles for load (Strain), Resources and sleep, every one opening its own detail screen (#300).
 struct OverallStatusCard: View {
-    let snapshots: [CardID: CardSnapshot]
+    let states: [CardID: LoadState<CardSnapshot>]
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
@@ -12,11 +12,11 @@ struct OverallStatusCard: View {
         let isStacked = dynamicTypeSize.isAccessibilitySize
         let layout = isStacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
             : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
-        TopCardFrame(card: .overallStatus) {
+        TopCardFrame(card: .overallStatus, loadFailed: TopCard.overallStatus.cards.contains { states[$0]?.isFailed == true }) {
             layout {
                 ForEach(TopCard.overallStatus.cards) { card in
                     NavigationLink(value: MetricRoute(kind: card.kind, day: nil)) {
-                        StatusCircleView(kind: card.kind, snapshot: snapshots[card], isStacked: isStacked)
+                        StatusCircleView(kind: card.kind, state: states[card] ?? .loading, isStacked: isStacked)
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("overallStatus.\(card.kind.statusIdentifier)")
@@ -28,11 +28,12 @@ struct OverallStatusCard: View {
 
 private struct StatusCircleView: View {
     let kind: CardKind
-    let snapshot: CardSnapshot?
+    let state: LoadState<CardSnapshot>
     let isStacked: Bool
 
     private static let lineWidth: CGFloat = 7
 
+    private var snapshot: CardSnapshot? { state.value }
     private var circle: StatusCircle? { snapshot.map { StatusCircle(kind: kind, snapshot: $0) } }
 
     /// Of the ring and the number in it: the metric's card group color, as in My Day, in the shades that are readable
@@ -57,7 +58,7 @@ private struct StatusCircleView: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(kind.statusTitle)
-        .accessibilityValue([circle?.spoken, snapshot?.period].compactMap { $0 }.joined(separator: ", "))
+        .accessibilityValue(state.isFailed ? .loadFailed : Text([circle?.spoken, snapshot?.period].compactMap { $0 }.joined(separator: ", ")))
     }
 
     private var gaugeSymbol: String? { kind == .strain ? nil : kind.statusSymbol }
@@ -96,7 +97,7 @@ private struct StatusCircleView: View {
             }
             .minimumScaleFactor(0.5)
         case nil:
-            ProgressView()
+            if state.isFailed { LoadFailedSymbol() } else { ProgressView() }
         }
     }
 }
@@ -104,7 +105,7 @@ private struct StatusCircleView: View {
 #Preview {
     @Previewable @State var model = HomeModel(source: SampleDataSource())
     NavigationStack {
-        OverallStatusCard(snapshots: model.snapshots).padding()
+        OverallStatusCard(states: model.states).padding()
     }
     .task { await model.reload(TopCard.overallStatus.cards, goals: GoalHistory()) }
 }

@@ -6,20 +6,12 @@ struct HomeView: View {
     @Environment(HomeModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(HomeStore.self) private var home
-    @Environment(GoalStore.self) private var goalStore
-    @Environment(\.healthRefresh) private var healthRefresh
+    @Environment(GoalStore.self) private var goals
     @Environment(\.healthImports) private var imports
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
     @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
     @State private var isCustomizing = false
-    /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
-    @State private var refreshes = 0
-
-    private var cardIDs: [CardID] { home.cards }
-    /// Every card Home shows or draws from: the top cards', then the grid's.
-    private var shownCards: [CardID] { topCards.shown.flatMap(\.cards) + cardIDs }
-    private var goals: GoalHistory { goalStore.history }
 
     var body: some View {
         NavigationStack {
@@ -30,20 +22,20 @@ struct HomeView: View {
                             ImportProgressView(progress: progress, source: imports.historySource ?? "Apple Health")
                         } else if let source = imports.importing.first {
                             ImportActivityView(title: "Importing from \(source.text)…")
-                        } else if refreshes > 0 {
+                        } else if model.isRefreshing {
                             // The rest of a refresh: goals, the morning report, widgets and cards (#260).
                             ImportActivityView(title: "Updating your cards…")
                         }
                     }
-                    if showsEmptyGuide { EmptyHomeGuide() }
+                    if model.showsEmptyGuide { EmptyHomeGuide() }
                     ForEach(topCards.shown) { topCard in
                         switch topCard {
                         case .healthStatus: card(CardID(kind: .healthStatus))
-                        case .overallStatus: OverallStatusCard(snapshots: model.snapshots)
-                        case .dayProgress: DayProgressCard(snapshots: model.snapshots)
+                        case .overallStatus: OverallStatusCard(states: model.states)
+                        case .dayProgress: DayProgressCard(states: model.states)
                         }
                     }
-                    HomeGrid(items: cardIDs) { card($0) }
+                    HomeGrid(items: home.cards) { card($0) }
                 }
                 .padding(.horizontal)
                 .padding(.top, 8)
@@ -59,74 +51,28 @@ struct HomeView: View {
                 Button("Customize", systemImage: CustomizeView.symbol) { isCustomizing = true }
                     .accessibilityHint(Text("Choose and order the cards on Home"))
             }
-            .refreshable { await refresh(.userRefresh) }
+            .refreshable { await model.pulledToRefresh() }
             .sheet(isPresented: $isCustomizing) {
                 CustomizeView()
             }
         }
-        .task {
-            // Once per launch: the task runs again each time the Home tab appears, with nothing new to show (#268).
-            guard !model.didFirstLoad else { return }
-            // Data already imported first: the import can take minutes on launch while the history imports or the
-            // permission sheet waits, and Health Status has no other way in (#178).
-            await model.reload(shownCards, goals: goals)
-            // Leaving the tab cancels the task; the next visit then loads again.
-            if !Task.isCancelled { model.didFirstLoad = true }
-            await refresh(.newData)
-        }
-        // A backstop for changes the sources didn't report; cards reload only if it finds any (#268).
+        // The model reloads what each change affects.
+        .task { await model.appeared(topCards: topCards) }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await refresh(.appReturned) } }
+            if phase == .active { model.returnedToApp() }
         }
-        // Midnight, also when it passed while the app was suspended: "Today" and "last n days" mean other days now.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
-            Task {
-                await healthRefresh?.reviewGoals()
-                await model.reload(shownCards, goals: goals)
-            }
+            model.timeChanged()
         }
-        .onChange(of: cardIDs) { oldCards, newCards in
-            home.removeDuplicates()
-            let added = newCards.filter { !oldCards.contains($0) && model.snapshots[$0] == nil }
-            if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
-        }
-        .onChange(of: topCards) {
-            let added = topCards.shown.flatMap(\.cards).filter { model.snapshots[$0] == nil }
-            if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
-        }
-        .onChange(of: imports.revision) {
-            Task { await model.reload(shownCards, goals: goals) }
-        }
-        .onChange(of: goals) {
-            Task { await model.reload(shownCards, goals: goals) }
-        }
-        // Age and sex entered in Settings › Profile change many cards' zones and ratings.
-        .onChange(of: "\(enteredBirthDate) \(enteredSex)") {
-            Task { await model.reload(shownCards, goals: goals) }
-        }
-    }
-
-    /// Nothing imported yet and nothing importing: an empty read can't tell denied access from missing records, so
-    /// Home points to both instead of waiting for data that may never come (#280). `hasNoData` is only set once a
-    /// reload has finished, and cards whose reads fail with access denied never load, so it doesn't wait for them.
-    private var showsEmptyGuide: Bool {
-        model.hasNoData && refreshes == 0 && imports.historyProgress == nil && imports.importing.isEmpty
+        .onChange(of: home.cards) { model.cardsChanged(from: $0, to: $1) }
+        .onChange(of: topCards) { model.topCardsChanged(topCards) }
+        .onChange(of: imports.revision) { model.importsChanged() }
+        .onChange(of: goals.history) { model.goalsChanged() }
+        .onChange(of: "\(enteredBirthDate) \(enteredSex)") { model.enteredProfileChanged() }
     }
 
     private func card(_ card: CardID) -> some View {
-        CardLink(kind: card.kind, snapshot: model.snapshots[card])
-    }
-
-    private func refresh(_ reason: RecentImportReason) async {
-        refreshes += 1
-        defer { refreshes -= 1 }
-        // The import, then the goal reviews it may complete (#311).
-        await healthRefresh?.refresh(reason)
-        // Other refreshes reload through revision and goal changes. Pull-to-refresh always reads afresh (#268).
-        if reason == .userRefresh {
-            imports.clearReadCache()
-            await model.reload(shownCards, goals: goals)
-        }
+        CardLink(kind: card.kind, snapshot: model.states[card]?.value, loadFailed: model.states[card]?.isFailed == true)
     }
 }
 
