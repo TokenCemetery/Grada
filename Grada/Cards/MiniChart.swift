@@ -38,6 +38,8 @@ struct MiniChart: View {
                     Text("Last \(values.count) days").font(.caption2).foregroundStyle(.secondary)
                 }
             }
+        case .cumulative(let values, let previous):
+            CumulativeLines(values: values, previous: previous, color: color)
         case .progress(let value, let goal, let isAverage):
             GoalBar(share: goal > 0 ? value / goal : 0, isAverage: isAverage, color: color)
         case .range(let value, let normalRange, let below, let above, let decimals):
@@ -476,6 +478,72 @@ private struct AreaLine: View {
         guard let low = all.min(), let high = all.max() else { return 0...1 }
         let padding = max((high - low) * 0.25, 0.5)
         return (low - padding)...(high + padding)
+    }
+}
+
+/// Running totals from zero, with the period before as a dashed line. The lines are straight: smoothing would
+/// slope the flat stretches of rest days.
+private struct CumulativeLines: View {
+    let values: [Double]
+    let previous: [Double]?
+    let color: Color
+    @Environment(\.chartLastDay) private var lastDay
+
+    var body: some View {
+        let highest = max(values.last ?? 0, previous?.last ?? 0, .leastNonzeroMagnitude)
+        let fill = LinearGradient(colors: [color.opacity(0.3), color.opacity(0.02)], startPoint: .top, endPoint: .bottom)
+        VStack(spacing: 2) {
+            Chart {
+                ForEach(Self.points(values), id: \.day) { point in
+                    AreaMark(x: .value("Day", point.day), y: .value("Value", point.total))
+                        .foregroundStyle(fill)
+                        .interpolationMethod(.linear)
+                }
+                ForEach(Self.points(previous ?? []), id: \.day) { point in
+                    LineMark(x: .value("Day", point.day), y: .value("Value", point.total), series: .value("Series", "Previous"))
+                        .foregroundStyle(Color.secondary)
+                        .lineStyle(StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+                        .interpolationMethod(.linear)
+                }
+                ForEach(Self.points(values), id: \.day) { point in
+                    LineMark(x: .value("Day", point.day), y: .value("Value", point.total), series: .value("Series", "Current"))
+                        .foregroundStyle(color)
+                        .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+                        .interpolationMethod(.linear)
+                }
+                if let total = values.last {
+                    PointMark(x: .value("Day", values.count), y: .value("Value", total))
+                        .foregroundStyle(color)
+                        .symbolSize(30)
+                }
+            }
+            // Room for the dot at the right edge and for the line's width at the top and bottom.
+            .chartXScale(domain: 0...Double(values.count) + 0.5)
+            .chartYScale(domain: -highest * 0.05...highest * 1.1)
+            .chartXAxis(.hidden)
+            .chartYAxis(.hidden)
+            .chartLegend(.hidden)
+            .frame(height: MiniChart.plotHeight)
+            HStack {
+                let last = lastDay ?? .now
+                Text(Self.label(Calendar.current.dayStart(byAdding: -(values.count - 1), to: last)))
+                Spacer()
+                Text(Self.label(last))
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+        // The card's value and comparison already say the totals.
+        .accessibilityHidden(true)
+    }
+
+    /// Starts at zero, so the first day's workout shows as a rise.
+    private static func points(_ totals: [Double]) -> [(day: Int, total: Double)] {
+        totals.isEmpty ? [] : ([0] + totals).enumerated().map { (day: $0.offset, total: $0.element) }
+    }
+
+    private static func label(_ day: Date) -> String {
+        Calendar.current.isDateInToday(day) ? String(localized: "Today") : day.formatted(.dateTime.month(.abbreviated).day())
     }
 }
 

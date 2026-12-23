@@ -297,7 +297,7 @@ nonisolated extension SnapshotBuilder {
 
     /// The last 4 weeks of workout time by intensity zone, against the 80% low-intensity target.
     func loadFocus() async throws -> CardSnapshot {
-        let period = String(localized: "Last 4 weeks")
+        let period = String(localized: "Last \(LoadFocus.days) days")
         guard let days = try await loadFocusDays(1) else {
             return CardSnapshot(period: period, value: String(localized: "Calibrating"), comparison: String(localized: "Needs your age or max heart rate"))
         }

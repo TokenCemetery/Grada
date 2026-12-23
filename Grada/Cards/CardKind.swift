@@ -59,11 +59,14 @@ nonisolated enum CardVariant: String, CaseIterable {
     case current
     /// The last 7 days, today last.
     case week
+    /// The last 28 days, today last, against the 28 days before.
+    case fourWeeks
 
     var title: String {
         switch self {
         case .current: String(localized: "Current", comment: "Card chart variant: today against the goal or normal range")
         case .week: String(localized: "7 days", comment: "Card chart variant: the last 7 days")
+        case .fourWeeks: String(localized: "28 days", comment: "Card chart variant: the last 28 days")
         }
     }
 }
@@ -121,6 +124,8 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
             [.current, .week]
         case .sleepDuration, .recovery, .dayIntensity:
             [.week]
+        case .weeklyTraining:
+            [.week, .fourWeeks]
         default:
             [.current]
         }
@@ -129,7 +134,8 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
     /// The variant matching what the card showed before variants existed, so cards saved then keep their look.
     var defaultVariant: CardVariant {
         switch self {
-        case .exerciseMinutes, .distance, .standHours, .sleepDuration, .wristTemperature, .recovery, .hrvStatus, .dayIntensity:
+        case .exerciseMinutes, .distance, .standHours, .sleepDuration, .wristTemperature, .recovery, .hrvStatus, .dayIntensity,
+             .weeklyTraining:
             .week
         default:
             .current

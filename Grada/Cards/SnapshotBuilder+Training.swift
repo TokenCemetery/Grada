@@ -176,6 +176,40 @@ nonisolated extension SnapshotBuilder {
         )
     }
 
+    /// Workout time over the last 28 days against the 28 before them: whole weeks, so both hold the same weekdays.
+    func fourWeekTraining() async throws -> CardSnapshot {
+        let days = 28
+        let period = String(localized: "Last \(days) days")
+        let workouts = try await source.workouts(days: days * 2)
+        guard !workouts.isEmpty else { return .noData(period: period) }
+        let minutes = workoutMinutesPerDay(workouts, days: days * 2)
+        let current = Self.runningTotal(minutes.suffix(days)), previous = Self.runningTotal(minutes.prefix(days))
+        let total = current.last ?? 0, before = previous.last ?? 0
+        return CardSnapshot(
+            period: period,
+            value: DurationText.hoursMinutes(total * 60),
+            comparison: before > 0 ? Self.fourWeekComparison(total, before: before) : nil,
+            chart: .cumulative(current, previous: before > 0 ? previous : nil)
+        )
+    }
+
+    /// Compares whole minutes, as shown, so a difference never reads as "0m less".
+    private static func fourWeekComparison(_ minutes: Double, before: Double) -> String {
+        let change = minutes.rounded() - before.rounded()
+        let amount = DurationText.hoursMinutes(abs(change) * 60)
+        if change == 0 { return String(localized: "Same as the 28 days before", comment: "Training Volume card: no change in workout time") }
+        return change < 0
+            ? String(localized: "\(amount) less than the 28 days before",
+                     comment: "Training Volume card: the change in workout time, e.g. 1h 42m less than the 28 days before")
+            : String(localized: "\(amount) more than the 28 days before",
+                     comment: "Training Volume card: the change in workout time, e.g. 1h 42m more than the 28 days before")
+    }
+
+    private static func runningTotal(_ values: some Sequence<Double>) -> [Double] {
+        var total = 0.0
+        return values.map { total += $0; return total }
+    }
+
     func last30Days() async throws -> CardSnapshot {
         let workouts = try await source.workouts(days: 30)
         // The count sits in the period line, so the calendar gets the card's height; the value isn't drawn.

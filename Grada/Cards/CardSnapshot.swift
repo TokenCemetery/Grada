@@ -15,6 +15,9 @@ nonisolated struct CardSnapshot {
         /// Seven days, oldest first, each bar split into light, moderate and vigorous time; nil without heart rate.
         case intensity([[DayIntensity.Band: TimeInterval]?])
         case line([Double?], normalRange: ClosedRange<Double>?)
+        /// Running totals, one value per day, today last. `previous` is the same number of days before them, nil
+        /// when they're empty.
+        case cumulative([Double], previous: [Double]?)
         /// A horizontal 0–100% goal bar, like Suunto's Steps card. Cards without a goal measure against
         /// their 7-day average instead.
         case progress(value: Double, goal: Double, isAverage: Bool = false)
@@ -38,7 +41,7 @@ nonisolated struct CardSnapshot {
         var isBars: Bool {
             switch self {
             case .bars, .sleep, .intensity: true
-            case .none, .line, .intraday, .progress, .range, .zones: false
+            case .none, .line, .cumulative, .intraday, .progress, .range, .zones: false
             }
         }
     }

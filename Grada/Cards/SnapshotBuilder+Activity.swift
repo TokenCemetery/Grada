@@ -130,7 +130,8 @@ nonisolated extension SnapshotBuilder {
             } else if let average {
                 snapshot.chart = .progress(value: today, goal: average, isAverage: true)
             }
-        case .week:
+        // Daily totals don't offer 28 days.
+        case .week, .fourWeeks:
             snapshot.chart = .bars(series.suffix(7).map(\.value), target: isLearning ? nil : goal)
         }
         return snapshot

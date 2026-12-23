@@ -211,7 +211,7 @@ struct TrendBuilder {
         case .loadFocus:
             guard let days = try await cardBuilder.loadFocusDays(days) else { return nil }
             var trend = make(days.map { DayValue(day: $0.day, value: LoadFocus.shares($0.seconds).map { $0[0] * 100 }) },
-                             period, style: .line, unit: "%", format: .number(decimals: 0), title: String(localized: "Low intensity, 4 weeks"))
+                             period, style: .line, unit: "%", format: .number(decimals: 0), title: String(localized: "Low intensity, 28 days"))
             trend.zones = Self.zones([LoadFocus.lowTarget * 100, 100], [.fair, .good, .good], trend)
             return trend
         }

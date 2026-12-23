@@ -9652,6 +9652,218 @@
         }
       }
     },
+    "28 days" : {
+      "comment" : "Card chart variant: the last 28 days",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 Tage"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 días"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 jours"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 दिन"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 giorni"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 dias"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 дней"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "28 天"
+          }
+        }
+      }
+    },
+    "%@ less than the 28 days before" : {
+      "comment" : "Training Volume card: the change in workout time, e.g. 1h 42m less than the 28 days before",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ weniger als in den 28 Tagen davor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ menos que en los 28 días anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de moins que les 28 jours précédents"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले के 28 दिनों से %@ कम"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in meno rispetto ai 28 giorni precedenti"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a menos que nos 28 dias anteriores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@ меньше, чем за предыдущие 28 дней"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比之前 28 天少 %@"
+          }
+        }
+      }
+    },
+    "%@ more than the 28 days before" : {
+      "comment" : "Training Volume card: the change in workout time, e.g. 1h 42m more than the 28 days before",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mehr als in den 28 Tagen davor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ más que en los 28 días anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ de plus que les 28 jours précédents"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले के 28 दिनों से %@ ज़्यादा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ in più rispetto ai 28 giorni precedenti"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ a mais que nos 28 dias anteriores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На %@ больше, чем за предыдущие 28 дней"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "比之前 28 天多 %@"
+          }
+        }
+      }
+    },
+    "Same as the 28 days before" : {
+      "comment" : "Training Volume card: no change in workout time",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genauso viel wie in den 28 Tagen davor"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual que en los 28 días anteriores"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autant que les 28 jours précédents"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पहले के 28 दिनों जितना ही"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come nei 28 giorni precedenti"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Igual aos 28 dias anteriores"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Столько же, сколько за предыдущие 28 дней"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "与之前 28 天相同"
+          }
+        }
+      }
+    },
     "7-day average" : {
       "localizations" : {
         "de" : {
@@ -24617,54 +24829,54 @@
         }
       }
     },
-    "How your workout time over the last 4 weeks splits by intensity, from heart rate as a share of your max: low below 82%, threshold from 82% and high from 88%, the boundaries between the first and second ventilatory thresholds in Seiler's zones. Studies of successful endurance athletes found about 80% of their training at low intensity and most of the rest at high intensity, so green means at least 80% low. Counted by heart rate time rather than sessions, the low share is higher still: elite skiers spent 96% of their training time at low intensity, though 87% of their sessions were low. Too little low-intensity work, often from making every session moderately hard, shows yellow." : {
+    "How your workout time over the last 28 days splits by intensity, from heart rate as a share of your max: low below 82%, threshold from 82% and high from 88%, the boundaries between the first and second ventilatory thresholds in Seiler's zones. Studies of successful endurance athletes found about 80% of their training at low intensity and most of the rest at high intensity, so green means at least 80% low. Counted by heart rate time rather than sessions, the low share is higher still: elite skiers spent 96% of their training time at low intensity, though 87% of their sessions were low. Too little low-intensity work, often from making every session moderately hard, shows yellow." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie sich deine Workout-Zeit der letzten 4 Wochen nach Intensität verteilt, anhand der Herzfrequenz als Anteil deines Maximums: niedrig unter 82 %, Schwelle ab 82 % und hoch ab 88 %, die Grenzen zwischen der ersten und zweiten ventilatorischen Schwelle in Seilers Zonen. Studien an erfolgreichen Ausdauersportlern fanden etwa 80 % ihres Trainings bei niedriger Intensität und den Großteil des Rests bei hoher Intensität, daher ist Grün mindestens 80 % niedrig. Nach Herzfrequenzzeit statt nach Einheiten gezählt, ist der niedrige Anteil noch höher: Elite-Skiläufer verbrachten 96 % ihrer Trainingszeit bei niedriger Intensität, obwohl 87 % ihrer Einheiten niedrig waren. Zu wenig niedrig intensives Training, oft weil jede Einheit mäßig hart gemacht wird, zeigt Gelb."
+            "value" : "Wie sich deine Workout-Zeit der letzten 28 Tage nach Intensität verteilt, anhand der Herzfrequenz als Anteil deines Maximums: niedrig unter 82 %, Schwelle ab 82 % und hoch ab 88 %, die Grenzen zwischen der ersten und zweiten ventilatorischen Schwelle in Seilers Zonen. Studien an erfolgreichen Ausdauersportlern fanden etwa 80 % ihres Trainings bei niedriger Intensität und den Großteil des Rests bei hoher Intensität, daher ist Grün mindestens 80 % niedrig. Nach Herzfrequenzzeit statt nach Einheiten gezählt, ist der niedrige Anteil noch höher: Elite-Skiläufer verbrachten 96 % ihrer Trainingszeit bei niedriger Intensität, obwohl 87 % ihrer Einheiten niedrig waren. Zu wenig niedrig intensives Training, oft weil jede Einheit mäßig hart gemacht wird, zeigt Gelb."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cómo se reparte tu tiempo de entrenamiento de las últimas 4 semanas por intensidad, a partir de la frecuencia cardíaca como porcentaje de tu máxima: baja por debajo del 82%, umbral desde el 82% y alta desde el 88%, los límites entre el primer y el segundo umbral ventilatorio en las zonas de Seiler. Los estudios de atletas de resistencia con éxito hallaron que cerca del 80% de su entrenamiento era de baja intensidad y la mayor parte del resto de alta intensidad, así que el verde significa al menos un 80% de baja intensidad. Contado por tiempo con frecuencia cardíaca en lugar de por sesiones, la proporción de baja intensidad es aún mayor: los esquiadores de élite pasaron el 96% de su tiempo de entrenamiento a baja intensidad, aunque el 87% de sus sesiones fueron de baja intensidad. Muy poco trabajo de baja intensidad, a menudo por hacer que cada sesión sea moderadamente dura, aparece en amarillo."
+            "value" : "Cómo se reparte tu tiempo de entrenamiento de los últimos 28 días por intensidad, a partir de la frecuencia cardíaca como porcentaje de tu máxima: baja por debajo del 82%, umbral desde el 82% y alta desde el 88%, los límites entre el primer y el segundo umbral ventilatorio en las zonas de Seiler. Los estudios de atletas de resistencia con éxito hallaron que cerca del 80% de su entrenamiento era de baja intensidad y la mayor parte del resto de alta intensidad, así que el verde significa al menos un 80% de baja intensidad. Contado por tiempo con frecuencia cardíaca en lugar de por sesiones, la proporción de baja intensidad es aún mayor: los esquiadores de élite pasaron el 96% de su tiempo de entrenamiento a baja intensidad, aunque el 87% de sus sesiones fueron de baja intensidad. Muy poco trabajo de baja intensidad, a menudo por hacer que cada sesión sea moderadamente dura, aparece en amarillo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Comment votre temps d’entraînement des 4 dernières semaines se répartit par intensité, d’après la fréquence cardiaque en part de votre max : faible sous 82 %, seuil à partir de 82 % et élevée à partir de 88 %, les limites entre les premier et second seuils ventilatoires dans les zones de Seiler. Des études sur des athlètes d’endurance performants ont trouvé environ 80 % de leur entraînement à faible intensité et l’essentiel du reste à haute intensité : le vert signifie donc au moins 80 % de faible intensité. Compté en temps de fréquence cardiaque plutôt qu’en séances, la part faible est encore plus élevée : les skieurs d’élite passaient 96 % de leur temps d’entraînement à faible intensité, alors que 87 % de leurs séances étaient faibles. Trop peu de travail à faible intensité, souvent parce que chaque séance est modérément dure, donne du jaune."
+            "value" : "Comment votre temps d’entraînement des 28 derniers jours se répartit par intensité, d’après la fréquence cardiaque en part de votre max : faible sous 82 %, seuil à partir de 82 % et élevée à partir de 88 %, les limites entre les premier et second seuils ventilatoires dans les zones de Seiler. Des études sur des athlètes d’endurance performants ont trouvé environ 80 % de leur entraînement à faible intensité et l’essentiel du reste à haute intensité : le vert signifie donc au moins 80 % de faible intensité. Compté en temps de fréquence cardiaque plutôt qu’en séances, la part faible est encore plus élevée : les skieurs d’élite passaient 96 % de leur temps d’entraînement à faible intensité, alors que 87 % de leurs séances étaient faibles. Trop peu de travail à faible intensité, souvent parce que chaque séance est modérément dure, donne du jaune."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पिछले 4 हफ़्तों का आपका वर्कआउट समय इंटेंसिटी के अनुसार कैसे बँटा है, अधिकतम हृदय गति के हिस्से के रूप में हृदय गति से: कम 82% से नीचे, थ्रेशोल्ड 82% से और उच्च 88% से, जो Seiler के ज़ोन में पहली और दूसरी वेंटिलेटरी सीमा के बीच की सीमाएँ हैं। सफल एंड्यूरेंस एथलीटों के अध्ययनों में उनकी लगभग 80% ट्रेनिंग कम इंटेंसिटी पर और बाकी ज़्यादातर उच्च इंटेंसिटी पर मिली, इसलिए हरे का मतलब कम इंटेंसिटी कम से कम 80%। सत्रों की बजाय हृदय गति के समय से गिनने पर कम इंटेंसिटी का हिस्सा और भी ज़्यादा होता है: शीर्ष स्कीयर ने अपनी ट्रेनिंग का 96% समय कम इंटेंसिटी पर बिताया, जबकि उनके 87% सत्र कम इंटेंसिटी के थे। कम इंटेंसिटी का काम बहुत कम होना, जो अक्सर हर सत्र को मध्यम कठिन बनाने से होता है, पीला दिखता है।"
+            "value" : "पिछले 28 दिनों का आपका वर्कआउट समय इंटेंसिटी के अनुसार कैसे बँटा है, अधिकतम हृदय गति के हिस्से के रूप में हृदय गति से: कम 82% से नीचे, थ्रेशोल्ड 82% से और उच्च 88% से, जो Seiler के ज़ोन में पहली और दूसरी वेंटिलेटरी सीमा के बीच की सीमाएँ हैं। सफल एंड्यूरेंस एथलीटों के अध्ययनों में उनकी लगभग 80% ट्रेनिंग कम इंटेंसिटी पर और बाकी ज़्यादातर उच्च इंटेंसिटी पर मिली, इसलिए हरे का मतलब कम इंटेंसिटी कम से कम 80%। सत्रों की बजाय हृदय गति के समय से गिनने पर कम इंटेंसिटी का हिस्सा और भी ज़्यादा होता है: शीर्ष स्कीयर ने अपनी ट्रेनिंग का 96% समय कम इंटेंसिटी पर बिताया, जबकि उनके 87% सत्र कम इंटेंसिटी के थे। कम इंटेंसिटी का काम बहुत कम होना, जो अक्सर हर सत्र को मध्यम कठिन बनाने से होता है, पीला दिखता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Come si distribuisce il tempo di allenamento delle ultime 4 settimane per intensità, in base alla frequenza cardiaca come quota del massimo: bassa sotto l’82%, a soglia dall’82% e alta dall’88%, i confini tra la prima e la seconda soglia ventilatoria nelle zone di Seiler. Gli studi sugli atleti di resistenza di successo hanno rilevato circa l’80% dell’allenamento a bassa intensità e quasi tutto il resto ad alta intensità, quindi il verde indica almeno l’80% a bassa intensità. Contando il tempo in frequenza cardiaca anziché le sessioni, la quota a bassa intensità è ancora più alta: gli sciatori d’élite passavano il 96% del tempo di allenamento a bassa intensità, anche se l’87% delle loro sessioni era a bassa intensità. Troppo poco lavoro a bassa intensità, spesso perché ogni sessione è moderatamente dura, appare in giallo."
+            "value" : "Come si distribuisce il tempo di allenamento degli ultimi 28 giorni per intensità, in base alla frequenza cardiaca come quota del massimo: bassa sotto l’82%, a soglia dall’82% e alta dall’88%, i confini tra la prima e la seconda soglia ventilatoria nelle zone di Seiler. Gli studi sugli atleti di resistenza di successo hanno rilevato circa l’80% dell’allenamento a bassa intensità e quasi tutto il resto ad alta intensità, quindi il verde indica almeno l’80% a bassa intensità. Contando il tempo in frequenza cardiaca anziché le sessioni, la quota a bassa intensità è ancora più alta: gli sciatori d’élite passavano il 96% del tempo di allenamento a bassa intensità, anche se l’87% delle loro sessioni era a bassa intensità. Troppo poco lavoro a bassa intensità, spesso perché ogni sessione è moderatamente dura, appare in giallo."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Como o seu tempo de treino nas últimas 4 semanas se divide por intensidade, a partir da frequência cardíaca como parte da máxima: baixa abaixo de 82%, limiar a partir de 82% e alta a partir de 88%, os limites entre o primeiro e o segundo limiares ventilatórios nas zonas de Seiler. Estudos com atletas de resistência bem-sucedidos constataram cerca de 80% do treino em baixa intensidade e a maior parte do restante em alta intensidade; por isso, verde significa pelo menos 80% em baixa. Contado pelo tempo de frequência cardíaca em vez de por sessões, a parcela baixa é ainda maior: esquiadores de elite passaram 96% do tempo de treino em baixa intensidade, embora 87% das sessões fossem de baixa intensidade. Pouco trabalho de baixa intensidade, muitas vezes por deixar todas as sessões moderadamente difíceis, aparece em amarelo."
+            "value" : "Como o seu tempo de treino nos últimos 28 dias se divide por intensidade, a partir da frequência cardíaca como parte da máxima: baixa abaixo de 82%, limiar a partir de 82% e alta a partir de 88%, os limites entre o primeiro e o segundo limiares ventilatórios nas zonas de Seiler. Estudos com atletas de resistência bem-sucedidos constataram cerca de 80% do treino em baixa intensidade e a maior parte do restante em alta intensidade; por isso, verde significa pelo menos 80% em baixa. Contado pelo tempo de frequência cardíaca em vez de por sessões, a parcela baixa é ainda maior: esquiadores de elite passaram 96% do tempo de treino em baixa intensidade, embora 87% das sessões fossem de baixa intensidade. Pouco trabalho de baixa intensidade, muitas vezes por deixar todas as sessões moderadamente difíceis, aparece em amarelo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Как время ваших тренировок за последние 4 недели распределяется по интенсивности, по пульсу как доле от максимума: низкая — ниже 82%, пороговая — от 82% и высокая — от 88%; это границы между первым и вторым вентиляционными порогами в зонах Зайлера. Исследования успешных атлетов на выносливость показали, что около 80% их тренировок проходило с низкой интенсивностью, а большая часть остального — с высокой, поэтому зелёный означает не менее 80% низкой. Если считать по времени с определённым пульсом, а не по занятиям, доля низкой ещё выше: элитные лыжники проводили 96% тренировочного времени с низкой интенсивностью, хотя низкими были 87% их занятий. Слишком мало низкоинтенсивной работы, часто из-за того, что каждое занятие умеренно тяжёлое, отображается жёлтым."
+            "value" : "Как время ваших тренировок за последние 28 дней распределяется по интенсивности, по пульсу как доле от максимума: низкая — ниже 82%, пороговая — от 82% и высокая — от 88%; это границы между первым и вторым вентиляционными порогами в зонах Зайлера. Исследования успешных атлетов на выносливость показали, что около 80% их тренировок проходило с низкой интенсивностью, а большая часть остального — с высокой, поэтому зелёный означает не менее 80% низкой. Если считать по времени с определённым пульсом, а не по занятиям, доля низкой ещё выше: элитные лыжники проводили 96% тренировочного времени с низкой интенсивностью, хотя низкими были 87% их занятий. Слишком мало низкоинтенсивной работы, часто из-за того, что каждое занятие умеренно тяжёлое, отображается жёлтым."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你最近 4 周的训练时间按强度的分布，依据心率占最大心率的比例：低强度低于 82%，阈值强度从 82% 起，高强度从 88% 起，即 Seiler 区间中第一与第二通气阈值之间的界限。对成功耐力运动员的研究发现，其约 80% 的训练为低强度，其余大部分为高强度，因此绿色表示低强度至少占 80%。若按心率时间而非训练次数计算，低强度占比还会更高：精英滑雪运动员 96% 的训练时间处于低强度，尽管其 87% 的训练课为低强度。低强度训练过少（常因每次训练都是中等强度）会显示为黄色。"
+            "value" : "你最近 28 天的训练时间按强度的分布，依据心率占最大心率的比例：低强度低于 82%，阈值强度从 82% 起，高强度从 88% 起，即 Seiler 区间中第一与第二通气阈值之间的界限。对成功耐力运动员的研究发现，其约 80% 的训练为低强度，其余大部分为高强度，因此绿色表示低强度至少占 80%。若按心率时间而非训练次数计算，低强度占比还会更高：精英滑雪运动员 96% 的训练时间处于低强度，尽管其 87% 的训练课为低强度。低强度训练过少（常因每次训练都是中等强度）会显示为黄色。"
           }
         }
       }
@@ -27068,58 +27280,6 @@
         }
       }
     },
-    "Last 4 weeks" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letzte 4 Wochen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Últimas 4 semanas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4 dernières semaines"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "पिछले 4 सप्ताह"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ultime 4 settimane"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Últimas 4 semanas"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Последние 4 недели"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最近 4 周"
-          }
-        }
-      }
-    },
     "Last 7 days" : {
       "localizations" : {
         "de" : {
@@ -28997,54 +29157,54 @@
         }
       }
     },
-    "Low intensity, 4 weeks" : {
+    "Low intensity, 28 days" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Niedrige Intensität, 4 Wochen"
+            "value" : "Niedrige Intensität, 28 Tage"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baja intensidad, 4 semanas"
+            "value" : "Baja intensidad, 28 días"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Faible intensité, 4 semaines"
+            "value" : "Faible intensité, 28 jours"
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "कम इंटेंसिटी, 4 सप्ताह"
+            "value" : "कम इंटेंसिटी, 28 दिन"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bassa intensità, 4 settimane"
+            "value" : "Bassa intensità, 28 giorni"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baixa intensidade, 4 semanas"
+            "value" : "Baixa intensidade, 28 dias"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Низкая интенсивность, 4 недели"
+            "value" : "Низкая интенсивность, 28 дней"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "低强度，4 周"
+            "value" : "低强度，28 天"
           }
         }
       }
