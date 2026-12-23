@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftUI
 
 /// Home's nested rings for load (Strain), Resources and sleep, outermost first, with a legend. The rings show

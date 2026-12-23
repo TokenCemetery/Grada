@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// One Overall Status circle or My Day ring, read from the metric's own card so they never disagree (#300).
 nonisolated struct StatusCircle: Equatable {

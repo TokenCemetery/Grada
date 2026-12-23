@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// The Sports card: workout time per sport (#309).
 @MainActor

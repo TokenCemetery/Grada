@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftUI
 
 /// Home's circles for load (Strain), Resources and sleep, every one opening its own detail screen (#300).

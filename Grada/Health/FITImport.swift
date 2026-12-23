@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// What FIT files the user picked add to Grada: workouts from activity files, and sleep stages, overnight
 /// HRV and resting heart rate from a watch's daily files. Read on the device; nothing is uploaded.

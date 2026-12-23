@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import Observation
 import os
 import SwiftData

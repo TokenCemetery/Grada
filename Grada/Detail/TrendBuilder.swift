@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 enum TrendPeriod: String, CaseIterable, Identifiable {
     case week, month, threeMonths, sixMonths, year

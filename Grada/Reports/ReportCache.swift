@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import os
 
 /// Journal's reports by day, so stepping back to a day already seen is instant (#257). A past day's reports change

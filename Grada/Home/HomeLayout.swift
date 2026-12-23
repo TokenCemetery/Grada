@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Anything HomeLayout can pack into rows.
 protocol HomeLayoutItem: Hashable {

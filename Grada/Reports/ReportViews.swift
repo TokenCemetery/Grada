@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftUI
 
 /// Journal's reports: side by side where there's room (iPad), stacked otherwise. A `List` can't place

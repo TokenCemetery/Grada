@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftUI
 
 /// Switches to the Calendar tab, optionally with a metric selected. Inside the calendar's day sheet it

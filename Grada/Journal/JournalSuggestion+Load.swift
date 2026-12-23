@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension JournalSuggestion {
     /// The suggestions for `day`. `alcoholDayBefore` is whether Alcohol is logged on the day before, whose night

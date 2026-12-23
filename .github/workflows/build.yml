@@ -25,6 +25,10 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
+      # The calculation core's own tests need no simulator
+      - name: Test GradaKit
+        run: swift test --package-path Packages/GradaKit
+
       # Pick whichever iPhone simulator the runner image provides
       - name: Select simulator
         id: simulator

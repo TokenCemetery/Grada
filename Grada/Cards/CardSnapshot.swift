@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Everything a card needs to render, already formatted.
 nonisolated struct CardSnapshot {

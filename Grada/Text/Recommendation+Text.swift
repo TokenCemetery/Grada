@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension Recommendation {
     var text: String {

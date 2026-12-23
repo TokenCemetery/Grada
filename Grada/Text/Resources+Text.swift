@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension Resources.Cause {
     var title: String {

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension TagEffect {
     /// One line for under the tag: the changes beyond the usual variation, or what's still missing.

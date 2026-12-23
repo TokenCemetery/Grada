@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftUI
 
 nonisolated extension CardCategory {

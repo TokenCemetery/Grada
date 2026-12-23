@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension JournalTag {
     var title: String {

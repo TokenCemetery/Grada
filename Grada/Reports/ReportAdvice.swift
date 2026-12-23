@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Journal's Recommendations card: the half of the day that's current, then the advice that holds all day. Until
 /// the evening report's time it's the morning's follow-ups, focus and training; from then on the evening's

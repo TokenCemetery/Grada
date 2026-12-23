@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import SwiftData
 
 /// A card the user placed on the home screen.

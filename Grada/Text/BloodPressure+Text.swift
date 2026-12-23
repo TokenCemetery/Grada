@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension BloodPressure {
     static let unit = "mmHg"

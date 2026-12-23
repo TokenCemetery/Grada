@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension Recovery {
     /// "2 more factors": inputs off besides the one named, with each language's plural (#287). Recovery's detail

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension GoalMetric {
     var title: String {

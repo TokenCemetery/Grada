@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import SwiftData
 
 /// One day of data imported from one source. Defaults on every property and no unique constraints

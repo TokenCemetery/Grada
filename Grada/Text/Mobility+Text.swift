@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension Mobility {
     static func speedUnit(usesMetric: Bool) -> String {

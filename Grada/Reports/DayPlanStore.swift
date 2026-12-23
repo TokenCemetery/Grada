@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Each day's plan, keyed by day. The morning part is saved the first time the day's morning report has data, so a
 /// report reloaded after a workout doesn't change the plan the workout followed. Only a body warning that arrives

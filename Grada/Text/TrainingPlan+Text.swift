@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension TrainingPlan.Level {
     var text: String {

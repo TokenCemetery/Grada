@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct TagEffectTests {
     private let calendar = Calendar.current

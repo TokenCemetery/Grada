@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension JournalSuggestion {
     /// Why, e.g. "Resting HR high, breathing fast".

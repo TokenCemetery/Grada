@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension FlowDay.Flow {
     var title: String {

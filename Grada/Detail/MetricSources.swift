@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// A study a calculated metric rests on, listed under "Sources" on its detail screen. DOIs were matched to
 /// titles through Crossref; whether each paper says what Grada takes from it is checked in #81.

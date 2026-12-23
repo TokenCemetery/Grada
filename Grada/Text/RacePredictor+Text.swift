@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension RacePredictor.Distance {
     var name: String {

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// A data source as it looked at the end of a past day, so `SnapshotBuilder` can build that day's cards.
 /// Requests for "the last n days ending today" get the n days ending on that day instead.

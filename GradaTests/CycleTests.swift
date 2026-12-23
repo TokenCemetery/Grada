@@ -3,6 +3,7 @@ import HealthKit
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct CycleTests {
     private let calendar = Calendar.current

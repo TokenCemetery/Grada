@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import SwiftData
 
 /// One tag logged for one day. A day's tags belong to the day the behavior happened; later analysis

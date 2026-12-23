@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// A vital of 0 is a source's "no reading" (#246, #249). Read from the store, it must stay out of Health Status, the
 /// calendar's colours and every baseline, as it does in Recovery (#262).

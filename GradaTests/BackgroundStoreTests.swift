@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Records whether each read reached it on the main thread, then forwards to `base` (#117).
 private final class ThreadProbe: @unchecked Sendable {

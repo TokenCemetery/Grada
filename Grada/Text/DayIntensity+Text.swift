@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension DayIntensity.Band {
     var title: String {

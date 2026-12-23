@@ -3,6 +3,7 @@ import HealthKit
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Sample data as a Garmin user's looks: nightly HRV only, since Garmin writes no HRV to Apple Health.
 private struct OvernightHRVOnlySource: HealthDataSource {

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Workouts at noon, each given as days before today and minutes.
 private struct FixedWorkoutsSource: HealthDataSource {

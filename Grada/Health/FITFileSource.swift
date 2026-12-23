@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import os
 
 /// FIT files the user picks in Settings › Import › FIT Files. Their daily values and workouts are stored with every

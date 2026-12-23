@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension SleepScore.Result {
     /// The first indicator missed, e.g. "Short sleep", or "All indicators met".

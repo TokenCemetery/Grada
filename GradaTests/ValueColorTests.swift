@@ -2,6 +2,7 @@ import SwiftUI
 import Testing
 import UIKit
 @testable import Grada
+@testable import GradaDomain
 
 /// Card values and status words are text in the rating's color, so they must stay readable on the card (#265).
 struct ValueColorTests {

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension BodyMass {
     /// Kilograms, or pounds in the US.

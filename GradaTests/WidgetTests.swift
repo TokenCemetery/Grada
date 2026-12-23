@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct WidgetTests {
     private let card = WidgetCard(id: "steps", title: "Steps", symbol: "figure.walk", tint: .green, period: "Today",

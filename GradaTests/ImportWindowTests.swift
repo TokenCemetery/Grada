@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 @MainActor
 struct ImportWindowTests {

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct MonthSummaryTests {
     /// Fourteen days alternating around `mean` by `swing`, so the SD is a little over `swing`.

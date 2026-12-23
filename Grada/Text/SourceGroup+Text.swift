@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension SourceGroup {
     var title: String {

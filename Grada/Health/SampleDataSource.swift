@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Made-up but realistic data for SwiftUI previews and the simulator, which has no Health data.
 /// Enable in the app with the `-SampleData` launch argument.

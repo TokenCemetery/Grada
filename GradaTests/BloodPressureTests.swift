@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct BloodPressureTests {
     /// 2017 ACC/AHA: normal below 120/80, elevated 120–129 over below 80, stage 1 130–139 or 80–89, stage 2 from

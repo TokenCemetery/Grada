@@ -18,6 +18,12 @@
       "zh-Hans",
     ],
   },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Packages/GradaKit",
+    },
+  ],
   "files": [
     { "kind": "folder", "path": "Grada", "target-membership": [ "Grada" ] },
     { "kind": "folder", "path": "GradaTests", "target-membership": [ "GradaTests" ] },
@@ -52,8 +58,7 @@
           "kind": "copy",
           "name": "Embed Foundation Extensions",
           "bundle-base-path": "plugins-directory",
-        },
-        {
+        }, {
           "kind": "script",
           "name": "Stamp Git Commit",
           "output-paths": [
@@ -66,6 +71,13 @@
             "commit=$(GIT_OPTIONAL_LOCKS=0 git -C \"$SRCROOT\" describe --always --dirty --exclude '*' 2>/dev/null)",
             "printf '%s' \"$commit\" > \"$SCRIPT_OUTPUT_FILE_0\"",
           ],
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "GradaKit",
+          "product-name": "GradaDomain",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -200,6 +212,13 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "GradaKit",
+          "product-name": "GradaDomain",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "CODE_SIGN_ENTITLEMENTS": "GradaWidgets/GradaWidgets.entitlements",

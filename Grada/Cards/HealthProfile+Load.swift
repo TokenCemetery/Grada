@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension HealthProfile {
     static func load(from source: HealthDataSource) async throws -> HealthProfile {

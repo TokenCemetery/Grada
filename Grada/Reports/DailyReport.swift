@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// A day's morning or evening report. Morning plans the day: how yesterday's advice went, today's focus and
 /// training. Evening wraps it up and looks ahead: how the focus went, what drained and restored Resources,

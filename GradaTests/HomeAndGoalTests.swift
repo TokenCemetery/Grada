@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Sample data awake all day at a heart rate the test sets, counting heart rate reads.
 private final class LiveHeartRateSource: HealthDataSource, @unchecked Sendable {

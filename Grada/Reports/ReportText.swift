@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// The reports' sentences, written like a friend's: praise when advice was followed, a calm next step when it
 /// wasn't, never a verdict. Each situation has a few versions, so the wording changes from day to day but

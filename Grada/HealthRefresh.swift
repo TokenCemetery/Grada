@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import os
 
 /// What follows new health data, in order: learning goals calibrate, due weekly reviews are saved, then the morning

@@ -1,6 +1,7 @@
 import HealthKit
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct WorkoutActivityTypeTests {
     /// Raw values are stored as HealthKit's, so a workout must read back as the same type (#314).

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct SleepScoreTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)

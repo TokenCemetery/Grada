@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import SwiftData
 
 /// Writes imported health data on its own background context, so a year-long history import's day-by-day merging

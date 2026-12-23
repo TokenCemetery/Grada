@@ -1,6 +1,7 @@
 #if DEBUG && targetEnvironment(simulator)
 import CoreLocation
 import Foundation
+import GradaDomain
 import HealthKit
 
 /// Writes realistic sample data into the simulator's Apple Health, so the real import path can be tested.

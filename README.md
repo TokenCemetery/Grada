@@ -81,15 +81,23 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 **Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
 
+The scores, goals and other calculations are in `GradaDomain`, a target of the local Swift package `Packages/GradaKit` that imports only Foundation. The app and the widgets link it.
+
 ### Run the tests
 
-The unit tests check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:
+The calculations' own tests run on the Mac, without a simulator:
+
+```bash
+swift test --package-path Packages/GradaKit
+```
+
+The rest are in `GradaTests` and run inside the app. They check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:
 
 ```bash
 xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iOS Simulator,name=iPhone 15" -only-testing:GradaTests -testLanguage en -testRegion US CODE_SIGNING_ALLOWED=NO
 ```
 
-Replace `iPhone 15` with any simulator from `xcrun simctl list devices available`. The command ends with `** TEST SUCCEEDED **`. CI ([build.yml](.github/workflows/build.yml)) runs it on every push to `main` and every pull request; UI tests in `GradaUITests` run only locally.
+Replace `iPhone 15` with any simulator from `xcrun simctl list devices available`. The command ends with `** TEST SUCCEEDED **`. CI ([build.yml](.github/workflows/build.yml)) runs both commands on every push to `main` and every pull request; UI tests in `GradaUITests` run only locally.
 
 UI tests in `GradaUITests` need the app signed with its HealthKit entitlement, so leave code signing on: without it, Apple Health authorization fails and the first-launch tests see "Import stopped for Apple Health".
 

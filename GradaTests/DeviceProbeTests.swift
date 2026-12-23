@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Reproduces overnight heart rate depending on the import window (one app's HRV restricts every night's heart rate).
 /// Read-only checks against the real Apple Health data of the device the tests run on. Never writes to Apple Health;

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// Reads shared by every screen, so one asked again with the same arguments is answered once (#258). A morning
 /// report alone asked for the same sleep, workouts and heart rate over a hundred times.

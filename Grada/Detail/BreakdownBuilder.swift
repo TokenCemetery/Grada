@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 enum Breakdown {
     case hourly([TimedValue], unit: String, decimals: Int)

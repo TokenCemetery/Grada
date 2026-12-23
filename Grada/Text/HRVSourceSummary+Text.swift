@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension HRVSourceSummary {
     /// "Apple Watch · Apple Health": the origins as stored, then the connection's name, from `names` by ID.

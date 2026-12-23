@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 nonisolated extension VO2MaxZones.Zone {
     var word: String {

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// One card as the widgets show it, already formatted and colored by the app, so a widget only draws it.
 nonisolated struct WidgetCard: Codable, Hashable, Identifiable {

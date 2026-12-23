@@ -1,3 +1,4 @@
+import GradaDomain
 import SwiftData
 import SwiftUI
 

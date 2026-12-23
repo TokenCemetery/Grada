@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 struct WorkoutEffortTests {
     /// Foster et al. 2001: session RPE is the rating times the session's minutes.

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaDomain
 
 /// Builds FIT files for tests: little-endian, unsigned integer fields sized 1, 2 or 4 bytes.
 struct FITWriter {
