@@ -82,6 +82,18 @@ final class HomeModel {
         }
     }
 
+    /// Reloads Home's cards when the detail screen of `kind` worked out something else for `day` than Home shows.
+    /// Live data such as heart rate can arrive without an import that reloads Home (#268), and the other cards read
+    /// it too, so all of them reload. Does nothing while they agree, or for a past day.
+    func reloadIfOutdated(_ kind: CardKind, shown snapshot: CardSnapshot, on day: Date, goals: GoalHistory) async {
+        guard Calendar.current.isDateInToday(day) else { return }
+        // Detail screens show the current variant; a 7-day card differs from it without being old. Day Intensity's
+        // only card is saved as 7-day but shows the same as its detail screen.
+        let card = CardID(kind: kind, variant: kind == .dayIntensity ? .week : .current)
+        guard let onHome = snapshots[card], !onHome.showsSame(as: snapshot) else { return }
+        await reload(Array(snapshots.keys), goals: goals)
+    }
+
     /// Off the main thread, like the cards' reads. Empty until a usable reading is stored, a workout is, or the
     /// sources have heart rate or sleep from the last day, which is read live and not stored (#280). A live read
     /// that fails, with Health access denied or a source offline, has nothing to show, so it doesn't hide the guide.

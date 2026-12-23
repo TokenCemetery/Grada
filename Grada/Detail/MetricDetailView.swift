@@ -137,6 +137,11 @@ struct MetricDetailView: View {
             var builder = SnapshotBuilder.forDay(day, source: baseSource, calendar: calendar)
             builder.goals = GoalHistory(goalChanges)
             snapshot = try? await builder.snapshot(for: kind)
+            if let snapshot {
+                // Its own task, so going back doesn't cancel Home's reload.
+                let (kind, day, goals) = (kind, day, builder.goals)
+                Task { await homeModel.reloadIfOutdated(kind, shown: snapshot, on: day, goals: goals) }
+            }
             let all = (try? await baseSource.origins()) ?? [:]
             origins = kind.dataKinds.compactMap { kind in all[kind].map { (kind, $0) } }
             if Self.showsHRVSources.contains(kind) {

@@ -81,6 +81,13 @@ nonisolated struct CardSnapshot {
         CardSnapshot(period: period, value: nil)
     }
 
+    /// Whether the text and ratings match. Charts aren't compared: a new reading alone would tell them apart.
+    func showsSame(as other: CardSnapshot) -> Bool {
+        value == other.value && comparison == other.comparison && period == other.period
+            && rating == other.rating && comparisonRating == other.comparisonRating
+            && dayShare?.text == other.dayShare?.text
+    }
+
     /// A rating colors the value red, yellow or green; otherwise only scored cards color it by tone.
     func valueStyle(for kind: CardKind) -> CardValueStyle {
         if let rating { return .rated(rating) }
