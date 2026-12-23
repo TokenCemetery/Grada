@@ -215,6 +215,8 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// The default order of preference. Stored data from sources not listed here comes after them.
     var sources: [any LiveHealthSource] = []
     var calendar: Calendar = .autoupdatingCurrent
+    /// Read on each call, not once: the app keeps one value past midnight.
+    var now: @Sendable () -> Date = { .now }
     /// Where `EnteredProfile` and `SourcePriority` are kept.
     var defaults: UserDefaults = .standard
     /// Rows from `loadedSince` on, set by `withDaysLoaded(_:)`; nil to fetch on each read. Fetching costs
@@ -313,7 +315,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     /// From the first source that has it, else as entered in Settings › Profile (#99).
     func age() async throws -> Int? {
-        await sourceAge() ?? EnteredProfile.age(defaults: defaults, calendar: calendar)
+        await sourceAge() ?? EnteredProfile.age(defaults: defaults, calendar: calendar, now: now())
     }
 
     func biologicalSex() async throws -> BiologicalSex? {
@@ -556,6 +558,6 @@ nonisolated struct StoredHealthData: HealthDataSource {
     }
 
     private func lastDays(_ count: Int) -> [Date] {
-        calendar.dayStarts(count, endingOn: .now)
+        calendar.dayStarts(count, endingOn: now())
     }
 }

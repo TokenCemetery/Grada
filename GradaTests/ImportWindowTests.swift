@@ -102,7 +102,7 @@ struct ImportWindowTests {
 
     /// Setup's access step: an empty read isn't an error, and a retry finds data allowed since.
     @Test func healthAccessCheckFindsDataOnceReadable() async {
-        let health = ImportSource(id: HealthKitReader.sourceID)
+        let health = ImportSource(id: HealthSourceID.appleHealth)
         // Another source's data says nothing about Apple Health.
         source.earliest = day(-10)
         let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(), container: container, defaults: defaults)
@@ -118,7 +118,7 @@ struct ImportWindowTests {
     }
 
     @Test func healthAccessCheckAsksAgainAfterAFailedRequest() async {
-        let health = ImportSource(id: HealthKitReader.sourceID)
+        let health = ImportSource(id: HealthSourceID.appleHealth)
         health.earliest = day(-10)
         health.failsAuthorization = true
         let importer = HealthImporter(sources: [health], fitFiles: FITFileSource(), container: container, defaults: defaults)

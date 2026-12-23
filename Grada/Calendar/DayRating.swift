@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 nonisolated extension DayRating {
     var title: String {
@@ -6,26 +6,6 @@ nonisolated extension DayRating {
         case .good: String(localized: "Good")
         case .fair: String(localized: "Fair")
         case .poor: String(localized: "Poor")
-        }
-    }
-
-    func fill(colorBlind: Bool) -> Color {
-        switch (self, colorBlind) {
-        case (.good, false): .green
-        case (.fair, false): .yellow
-        case (.poor, false): .red
-        case (.good, true): .blue
-        case (.fair, true): .orange
-        case (.poor, true): .primary
-        }
-    }
-
-    /// Text drawn on top of `fill`.
-    func foreground(colorBlind: Bool) -> Color {
-        switch (self, colorBlind) {
-        case (.good, false), (.fair, false), (.fair, true): .black
-        case (.poor, false), (.good, true): .white
-        case (.poor, true): Color(.systemBackground)
         }
     }
 }

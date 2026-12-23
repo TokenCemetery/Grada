@@ -84,7 +84,7 @@ struct BodyMassTests {
         let today = calendar.startOfDay(for: .now)
         for (offset, height) in [(-2000, 176.0), (-400, 178.0)] {
             let day = calendar.date(byAdding: .day, value: offset, to: today)!
-            let row = DaySummary(day: day, dayKey: DayKey.make(day, calendar: calendar), source: HealthKitReader.sourceID)
+            let row = DaySummary(day: day, dayKey: DayKey.make(day, calendar: calendar), source: HealthSourceID.appleHealth)
             row.height = height
             context.insert(row)
         }
@@ -102,13 +102,13 @@ struct BodyMassTests {
         let day = calendar.date(byAdding: .day, value: -10, to: calendar.startOfDay(for: .now))!
         let key = DayKey.make(day, calendar: calendar)
         // The other source's row is stored a few hours later, as from a time zone further west (#118).
-        for (source, offset, height) in [("garmin", 5.0 * 3600, 190.0), (HealthKitReader.sourceID, 0, 178.0)] {
+        for (source, offset, height) in [("garmin", 5.0 * 3600, 190.0), (HealthSourceID.appleHealth, 0, 178.0)] {
             let row = DaySummary(day: day.addingTimeInterval(offset), dayKey: key, source: source)
             row.height = height
             context.insert(row)
         }
         try context.save()
-        let health = RankOnlySource(id: HealthKitReader.sourceID)
+        let health = RankOnlySource(id: HealthSourceID.appleHealth)
         #expect(try await StoredHealthData(container: container, sources: [health, RankOnlySource(id: "garmin")]).latest(.height) == 178)
         #expect(try await StoredHealthData(container: container, sources: [RankOnlySource(id: "garmin"), health]).latest(.height) == 190)
     }

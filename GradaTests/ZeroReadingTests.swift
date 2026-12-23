@@ -32,7 +32,7 @@ struct ZeroReadingTests {
         var values: [Double?] = (0..<20).map { 58 + Double($0 % 5) }
         values[18] = 0
         values[19] = 75
-        try await save(HealthKitReader.sourceID, daily: [.restingHeartRate: values])
+        try await save(HealthSourceID.appleHealth, daily: [.restingHeartRate: values])
 
         let series = try await SnapshotBuilder.vitalSeries(.restingHeartRate, days: 20, source: stored)
         let ratings = DayRatings.rateHealthStatus([.restingHeartRate: series], baselineDays: 14)
@@ -42,13 +42,13 @@ struct ZeroReadingTests {
     }
 
     @Test func aZeroLetsTheNextSourceFillTheDay() async throws {
-        try await save(HealthKitReader.sourceID, daily: [.restingHeartRate: Array(repeating: 0, count: 20)])
+        try await save(HealthSourceID.appleHealth, daily: [.restingHeartRate: Array(repeating: 0, count: 20)])
         try await save(FITImport.sourceID, daily: [.restingHeartRate: Array(repeating: 57, count: 20)])
         #expect(try await stored.daily(.restingHeartRate, days: 20).allSatisfy { $0.value == 57 })
     }
 
     @Test func overnightZerosAreNoReading() async throws {
-        try await save(HealthKitReader.sourceID, overnight: [OvernightVitals(wakeDay: days[19], hrv: 0, heartRate: 0)])
+        try await save(HealthSourceID.appleHealth, overnight: [OvernightVitals(wakeDay: days[19], hrv: 0, heartRate: 0)])
         let night = try await stored.overnight(days: 1).last
         #expect(night?.hrv == nil)
         #expect(night?.heartRate == nil)
@@ -56,7 +56,7 @@ struct ZeroReadingTests {
 
     /// Wrist temperature is a deviation and walking asymmetry a share, so 0 is a real reading for both.
     @Test func zeroStaysAReadingWhereItCanBeOne() async throws {
-        try await save(HealthKitReader.sourceID, daily: [.wristTemperature: Array(repeating: 0, count: 20),
+        try await save(HealthSourceID.appleHealth, daily: [.wristTemperature: Array(repeating: 0, count: 20),
                                                          .walkingAsymmetry: Array(repeating: 0, count: 20),
                                                          .steps: Array(repeating: 0, count: 20)])
         for metric in [QuantityMetric.wristTemperature, .walkingAsymmetry, .steps] {

@@ -85,9 +85,9 @@ nonisolated enum Cycle {
     }
 
     /// The cycle day of `day` from the logged periods, for Journal; nil unless cycle features show.
-    static func day(on day: Date, source: HealthDataSource, calendar: Calendar) async -> Int? {
+    static func day(on day: Date, source: HealthDataSource, calendar: Calendar, now: Date) async -> Int? {
         guard await isShown(source: source) else { return nil }
-        let today = calendar.startOfDay(for: .now)
+        let today = calendar.startOfDay(for: now)
         let back = calendar.days(from: day, to: today) + lookbackDays
         guard let flow = try? await source.menstrualFlow(days: back + 1) else { return nil }
         return Cycle.day(day, starts: starts(flow.filter { $0.day <= day }, calendar: calendar), calendar: calendar)

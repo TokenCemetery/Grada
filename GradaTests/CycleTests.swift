@@ -37,10 +37,10 @@ struct CycleTests {
 
     @Test func journalShowsTheCycleDayOnlyForFemale() async {
         let female = CycleSource(sex: .female, flow: [flow(-5), flow(-4)])
-        #expect(await Cycle.day(on: day(0), source: female, calendar: calendar) == 6)
-        #expect(await Cycle.day(on: day(-5), source: female, calendar: calendar) == 1)
+        #expect(await Cycle.day(on: day(0), source: female, calendar: calendar, now: .now) == 6)
+        #expect(await Cycle.day(on: day(-5), source: female, calendar: calendar, now: .now) == 1)
         let male = CycleSource(sex: .male, flow: [flow(-5)])
-        #expect(await Cycle.day(on: day(0), source: male, calendar: calendar) == nil)
+        #expect(await Cycle.day(on: day(0), source: male, calendar: calendar, now: .now) == nil)
     }
 
     @Test func pastDayLeavesOutLaterPeriods() async throws {

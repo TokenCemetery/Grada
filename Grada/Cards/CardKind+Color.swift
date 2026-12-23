@@ -1,0 +1,5 @@
+import SwiftUI
+
+nonisolated extension CardCategory {
+    var color: Color { tint.color }
+}

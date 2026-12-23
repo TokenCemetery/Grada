@@ -391,7 +391,7 @@ struct HealthImporterTests {
                        symbol: "figure.run", energyKcal: 300, averageHeartRate: averageHeartRate)
     }
 
-    private let health = HealthKitReader.sourceID
+    private let health = HealthSourceID.appleHealth
 
     @Test func savesOnlyDaysWithDataAndUpdatesInPlace() async throws {
         try await importer.save(batch(steps: [nil, 4000, 5000]), from: health)
@@ -473,7 +473,7 @@ struct HealthImporterTests {
              SleepPeriod(start: self.day(wake) + 3 * hour, end: self.day(wake) + 7 * hour, stage: stage == nil ? nil : .rem)]
         }
         let nap = SleepPeriod(start: day(0) + 13 * hour, end: day(0) + 14 * hour, stage: .core)
-        let health = FakeSource(id: HealthKitReader.sourceID)
+        let health = FakeSource(id: HealthSourceID.appleHealth)
         health.sleep = night(-1, .core) + [nap]
         let garmin = FakeSource(id: GarminSource.sourceID)
         garmin.sleep = [SleepPeriod(start: day(-1) - 2 * hour, end: day(-1) + 6 * hour, stage: nil),
@@ -534,7 +534,7 @@ struct HealthImporterTests {
 
     @Test func heartRateComesPerDayFromTheFirstSourceWithIt() async throws {
         let hour = { (day: Int, bpm: Double) in TimedValue(date: self.day(day).addingTimeInterval(3600), value: bpm) }
-        let health = FakeSource(id: HealthKitReader.sourceID)
+        let health = FakeSource(id: HealthSourceID.appleHealth)
         health.heartRate = [hour(-1, 60)]
         let garmin = FakeSource(id: "garminConnect")
         garmin.heartRate = [hour(-2, 70), hour(-1, 71), hour(0, 72)]
@@ -550,7 +550,7 @@ struct HealthImporterTests {
     }
 
     @Test func importedWorkoutGetsHeartRateOverItsTime() async throws {
-        let health = FakeSource(id: HealthKitReader.sourceID)
+        let health = FakeSource(id: HealthSourceID.appleHealth)
         let garmin = FakeSource(id: "garminConnect")
         let start = day(-1).addingTimeInterval(8 * 3600)
         garmin.heartRate = [TimedValue(date: start.addingTimeInterval(-600), value: 70),
@@ -569,7 +569,7 @@ struct HealthImporterTests {
 
     @Test func enteredProfileStandsInForAppleHealth() async throws {
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
-        var stored = StoredHealthData(container: container, sources: [FakeSource(id: HealthKitReader.sourceID)])
+        var stored = StoredHealthData(container: container, sources: [FakeSource(id: HealthSourceID.appleHealth)])
         stored.defaults = defaults
         #expect(try await stored.age() == nil)
         #expect(try await stored.biologicalSex() == nil)
@@ -581,6 +581,20 @@ struct HealthImporterTests {
         // Entered values aren't a source's (#121).
         #expect(stored.providesProfile() == (age: false, sex: false))
         #expect(try await HealthProfile.load(from: stored).maxHeartRate == Resources.maxHeartRate(age: 40, highestRecorded: nil))
+    }
+
+    @Test func enteredAgeAndDaysFollowTheClock() async throws {
+        let defaults = UserDefaults(suiteName: UUID().uuidString)!
+        let birthday = calendar.date(from: DateComponents(year: 2020, month: 6, day: 15))!
+        let birth = calendar.date(byAdding: .year, value: -40, to: birthday)!
+        defaults.set(birth.timeIntervalSince1970, forKey: EnteredProfile.birthDateKey)
+        var stored = StoredHealthData(container: container)
+        stored.defaults = defaults
+        stored.now = { birthday.addingTimeInterval(-1) }
+        #expect(try await stored.age() == 39)
+        stored.now = { birthday }
+        #expect(try await stored.age() == 40)
+        #expect(try await stored.daily(.steps, days: 2).map(\.day) == [calendar.date(byAdding: .day, value: -1, to: birthday)!, birthday])
     }
 
     @Test func sameNightFromTwoSourcesCountsOnce() async throws {
@@ -1708,7 +1722,7 @@ struct DayRatingTests {
 @MainActor
 /// Records the intervals its highest heart rate is asked for.
 private final class HighestHeartRateSource: LiveHealthSource {
-    let id = HealthKitReader.sourceID
+    let id = HealthSourceID.appleHealth
     private(set) var asked: [DateInterval] = []
     func highestHeartRate(in interval: DateInterval) async throws -> Double? {
         asked.append(interval)
@@ -2811,7 +2825,7 @@ struct EmptyHomeTests {
         func save(steps: Double?) async throws {
             var batch = HealthBatch(days: DateInterval(start: today, end: calendar.dayStart(byAdding: 1, to: today)))
             batch.daily = [.steps: [DayValue(day: today, value: steps)]]
-            try await writer.save(batch, from: HealthKitReader.sourceID, merging: false, calendar: calendar)
+            try await writer.save(batch, from: HealthSourceID.appleHealth, merging: false, calendar: calendar)
         }
         let model = HomeModel(source: StoredHealthData(container: container, calendar: calendar))
 

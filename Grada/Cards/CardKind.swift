@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 nonisolated enum CardSize {
     /// One column.
@@ -36,8 +36,6 @@ nonisolated enum CardCategory: CaseIterable {
         case .history: String(localized: "Add history")
         }
     }
-
-    var color: Color { tint.color }
 
     /// Also colors the icon on the widgets.
     var tint: CardTint {

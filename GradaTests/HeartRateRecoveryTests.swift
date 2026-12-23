@@ -121,7 +121,7 @@ struct HeartRateRecoveryTests {
         context.insert(WorkoutRecord(garmin))
         context.insert(WorkoutRecord(apple))
         try context.save()
-        let health = RecoverySource(id: HealthKitReader.sourceID, values: ["apple-run": 24, "garmin-run": 99])
+        let health = RecoverySource(id: HealthSourceID.appleHealth, values: ["apple-run": 24, "garmin-run": 99])
         let series = try await StoredHealthData(container: container, sources: [health]).heartRateRecovery(days: 2)
         #expect(series.map(\.value) == [24, nil], "Only Apple Health's own workout; Garmin isn't a live source here")
         #expect(health.asked == [["apple-run"]])

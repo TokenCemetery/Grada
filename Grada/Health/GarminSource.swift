@@ -1,5 +1,4 @@
 import Foundation
-import HealthKit
 import Observation
 import os
 
@@ -488,11 +487,11 @@ nonisolated enum GarminData {
         let info = WorkoutNames.info(for: type)
         return WorkoutSummary(id: "garmin-\(id)", start: start, duration: duration, name: info.name,
                               symbol: info.symbol, energyKcal: activity.calories, averageHeartRate: activity.averageHR,
-                              source: GarminSource.sourceID, origin: GarminSource.originName, activityType: Int(type.rawValue))
+                              source: GarminSource.sourceID, origin: GarminSource.originName, activityType: type.rawValue)
     }
 
     /// Garmin's activity type keys Grada names; others become a generic workout.
-    static func activityType(_ key: String?) -> HKWorkoutActivityType {
+    static func activityType(_ key: String?) -> WorkoutActivityType {
         guard let key else { return .other }
         if key.contains("running") { return .running }
         if key.contains("cycling") || key.contains("biking") || key.contains("ride") { return .cycling }

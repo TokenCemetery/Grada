@@ -123,6 +123,11 @@ nonisolated struct SleepNight: Equatable {
     }
 }
 
+/// IDs stored with every value a source saved, so they must never change.
+nonisolated enum HealthSourceID {
+    static let appleHealth = "appleHealth"
+}
+
 nonisolated struct WorkoutSummary: Hashable {
     /// The workout's ID in its source, e.g. the Apple Health sample UUID; stable across devices.
     let id: String
@@ -133,10 +138,10 @@ nonisolated struct WorkoutSummary: Hashable {
     let energyKcal: Double?
     let averageHeartRate: Double?
     /// The `HealthSource.id` the workout came from.
-    var source: String = HealthKitReader.sourceID
+    var source: String = HealthSourceID.appleHealth
     /// The app or device inside the source that recorded it, e.g. "Garmin Connect · Forerunner 265".
     var origin: String?
-    /// Apple's `HKWorkoutActivityType` raw value, which names it; nil when unknown (#196).
+    /// Apple's `HKWorkoutActivityType` raw value, which names it (see `WorkoutActivityType`); nil when unknown (#196).
     var activityType: Int?
 }
 
@@ -366,10 +371,10 @@ nonisolated enum EnteredProfile {
         return name.isEmpty ? nil : name
     }
 
-    static func age(defaults: UserDefaults = .standard, calendar: Calendar = .current) -> Int? {
+    static func age(defaults: UserDefaults = .standard, calendar: Calendar = .current, now: Date) -> Int? {
         let seconds = defaults.double(forKey: birthDateKey)
         guard seconds != 0 else { return nil }
-        return calendar.dateComponents([.year], from: Date(timeIntervalSince1970: seconds), to: .now).year
+        return calendar.dateComponents([.year], from: Date(timeIntervalSince1970: seconds), to: now).year
     }
 
     static func sex(defaults: UserDefaults = .standard) -> BiologicalSex? {

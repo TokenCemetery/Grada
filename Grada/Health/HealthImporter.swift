@@ -155,7 +155,7 @@ final class HealthImporter: HealthImports {
     /// Asks for access if it's still due, then looks for any Apple Health data Grada can read.
     func checkHealthAccess() async -> HealthAccessCheck {
         let failures = await authorize()
-        guard let source = availableSources.first(where: { $0.id == HealthKitReader.sourceID }),
+        guard let source = availableSources.first(where: { $0.id == HealthSourceID.appleHealth }),
               !failures.contains(source.name) else { return HealthAccessCheck(canRead: false, failures: failures) }
         do {
             return HealthAccessCheck(canRead: try await source.earliestSampleDate() != nil, failures: failures)
@@ -465,7 +465,7 @@ final class HealthImporter: HealthImports {
         return defaults.bool(forKey: Self.historyDoneKey(source))
     }
 
-    private var appleHealth: (any HealthSource)? { availableSources.first { $0.id == HealthKitReader.sourceID } }
+    private var appleHealth: (any HealthSource)? { availableSources.first { $0.id == HealthSourceID.appleHealth } }
 
     var canReimportAppleHealth: Bool { appleHealth != nil }
 

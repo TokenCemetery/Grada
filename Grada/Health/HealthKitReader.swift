@@ -12,8 +12,7 @@ final class HealthKitReader: HealthSource {
     private let calendar = Calendar.autoupdatingCurrent
     private let logger = Logger(subsystem: "Grada", category: "HealthKitReader")
 
-    nonisolated static let sourceID = "appleHealth"
-    var id: String { Self.sourceID }
+    var id: String { HealthSourceID.appleHealth }
     var name: String { "Apple Health" }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
@@ -541,7 +540,8 @@ final class HealthKitReader: HealthSource {
             sortDescriptors: [SortDescriptor(\.startDate, order: .reverse)]
         )
         let workouts = try await descriptor.result(for: store).map { workout in
-            let info = WorkoutNames.info(for: workout.workoutActivityType)
+            let type = Int(workout.workoutActivityType.rawValue)
+            let info = WorkoutNames.info(rawType: type)
             return WorkoutSummary(
                 id: workout.uuid.uuidString,
                 start: workout.startDate,
@@ -553,7 +553,7 @@ final class HealthKitReader: HealthSource {
                 averageHeartRate: workout.statistics(for: HKQuantityType(.heartRate))?
                     .averageQuantity()?.doubleValue(for: .count().unitDivided(by: .minute())),
                 origin: Self.originName(workout.sourceRevision.source, device: workout.device),
-                activityType: Int(workout.workoutActivityType.rawValue)
+                activityType: type
             )
         }
         return SourceMerge.uniqueWorkouts(workouts)
@@ -781,42 +781,6 @@ extension QuantityMetric {
         case .walkingSpeed: quantity.doubleValue(for: .meter().unitDivided(by: .second()))
         case .walkingStepLength: quantity.doubleValue(for: .meterUnit(with: .centi))
         case .walkingAsymmetry, .walkingSteadiness: quantity.doubleValue(for: .percent()) * 100
-        }
-    }
-}
-
-nonisolated enum WorkoutNames {
-    /// A stored workout's name in the current language and its symbol, from its `HKWorkoutActivityType` raw value.
-    /// Stored names stay in the language they were imported in, so they aren't shown when the type is known (#196).
-    static func info(rawType: Int) -> (name: String, symbol: String) {
-        info(for: UInt(exactly: rawType).flatMap(HKWorkoutActivityType.init) ?? .other)
-    }
-
-    /// A type for each symbol `info` gives.
-    private static let named: [HKWorkoutActivityType] = [.running, .walking, .hiking, .cycling, .swimming,
-                                                         .traditionalStrengthTraining, .highIntensityIntervalTraining,
-                                                         .yoga, .rowing, .elliptical, .downhillSkiing, .other]
-
-    /// The type for a symbol saved before workouts stored their type; nil for a symbol `info` doesn't give.
-    /// Only for those older workouts: symbols are a display choice and may change.
-    static func rawType(symbol: String) -> Int? {
-        named.first { info(for: $0).symbol == symbol }.map { Int($0.rawValue) }
-    }
-
-    static func info(for type: HKWorkoutActivityType) -> (name: String, symbol: String) {
-        switch type {
-        case .running: (String(localized: "Run", comment: "Workout type name"), "figure.run")
-        case .walking: (String(localized: "Walk", comment: "Workout type name"), "figure.walk")
-        case .hiking: (String(localized: "Hike", comment: "Workout type name"), "figure.hiking")
-        case .cycling: (String(localized: "Ride", comment: "Workout type name"), "figure.outdoor.cycle")
-        case .swimming: (String(localized: "Swim", comment: "Workout type name"), "figure.pool.swim")
-        case .traditionalStrengthTraining, .functionalStrengthTraining: (String(localized: "Strength", comment: "Workout type name"), "figure.strengthtraining.traditional")
-        case .highIntensityIntervalTraining: (String(localized: "HIIT", comment: "Workout type name"), "figure.highintensity.intervaltraining")
-        case .yoga: (String(localized: "Yoga", comment: "Workout type name"), "figure.yoga")
-        case .rowing: (String(localized: "Row", comment: "Workout type name"), "figure.rower")
-        case .elliptical: (String(localized: "Elliptical", comment: "Workout type name"), "figure.elliptical")
-        case .crossCountrySkiing, .downhillSkiing: (String(localized: "Ski", comment: "Workout type name"), "figure.skiing.downhill")
-        default: (String(localized: "Workout", comment: "Workout type name"), "figure.mixed.cardio")
         }
     }
 }

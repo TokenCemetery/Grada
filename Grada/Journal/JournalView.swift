@@ -126,7 +126,7 @@ struct JournalView: View {
                     nights = try? await TagEffect.nights(source: healthSource)
                 }
                 .task(id: ReportKey(day: day, revision: imports.revision)) {
-                    let number = await Cycle.day(on: day, source: healthSource, calendar: calendar)
+                    let number = await Cycle.day(on: day, source: healthSource, calendar: calendar, now: .now)
                     guard !Task.isCancelled else { return }
                     cycleDay = (day, number)
                 }

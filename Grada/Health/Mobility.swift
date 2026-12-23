@@ -1,5 +1,4 @@
 import Foundation
-import HealthKit
 
 /// Walking speed and Walking Steadiness from iPhone (#136). Studenski et al. 2011 (JAMA 305:50) pooled 9 cohorts of
 /// adults 65 and older: survival rose with every 0.1 m/s of gait speed, 1.0 m/s or faster meant longer survival than
@@ -35,15 +34,14 @@ nonisolated enum Mobility {
     enum Steadiness {
         case ok, low, veryLow
 
-        /// Apple's classification of a Walking Steadiness percentage; nil if Apple can't class it.
+        /// Apple's classification of a Walking Steadiness percentage; nil if Apple can't class it. The ranges are
+        /// `HKAppleWalkingSteadinessClassification`'s `minimum` and `maximum`, as fractions like HealthKit's (#314).
         init?(percent: Double) {
-            guard let apple = try? HKAppleWalkingSteadinessClassification(for: HKQuantity(unit: .percent(), doubleValue: percent / 100))
-            else { return nil }
-            switch apple {
-            case .ok: self = .ok
-            case .low: self = .low
-            case .veryLow: self = .veryLow
-            @unknown default: return nil
+            switch percent / 100 {
+            case 0..<0.25: self = .veryLow
+            case 0.25..<0.5: self = .low
+            case 0.5...1: self = .ok
+            default: return nil
             }
         }
 

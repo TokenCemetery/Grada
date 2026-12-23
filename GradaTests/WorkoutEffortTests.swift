@@ -154,7 +154,7 @@ private struct EffortStubSource: HealthDataSource {
 }
 
 private final class EffortSource: LiveHealthSource {
-    let id = HealthKitReader.sourceID
+    let id = HealthSourceID.appleHealth
     let efforts: [String: WorkoutEffort]
     private(set) var asked: [[String]] = []
     init(efforts: [String: WorkoutEffort]) { self.efforts = efforts }

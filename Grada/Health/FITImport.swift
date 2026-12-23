@@ -1,5 +1,4 @@
 import Foundation
-import HealthKit
 
 /// What FIT files the user picked add to Grada: workouts from activity files, and sleep stages, overnight
 /// HRV and resting heart rate from a watch's daily files. Read on the device; nothing is uploaded.
@@ -189,12 +188,12 @@ nonisolated struct FITImport {
             averageHeartRate: session.fields[16].map(Double.init),
             source: sourceID,
             origin: device,
-            activityType: Int(type.rawValue)
+            activityType: type.rawValue
         )
     }
 
     /// FIT `sport` and `sub_sport` values Grada names; others become a generic workout.
-    private static func activityType(sport: Int64?, subSport: Int64?) -> HKWorkoutActivityType {
+    private static func activityType(sport: Int64?, subSport: Int64?) -> WorkoutActivityType {
         switch (sport, subSport) {
         case (1, _): .running
         case (2, _), (21, _): .cycling

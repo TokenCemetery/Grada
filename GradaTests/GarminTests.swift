@@ -259,7 +259,7 @@ struct GarminTests {
         var restOnly = HealthBatch(days: DateInterval(start: day(-31), end: day(-30)))
         restOnly.daily[.restingHeartRate] = [DayValue(day: day(-31), value: 70)]
         try await importer.save(restOnly, from: GarminSource.sourceID)
-        try await importer.save(restOnly, from: HealthKitReader.sourceID)
+        try await importer.save(restOnly, from: HealthSourceID.appleHealth)
 
         let stored = StoredHealthData(container: container)
         let overnight = try await stored.overnight(days: 32)
