@@ -387,15 +387,15 @@ struct StrainEdgeTests {
         #expect(above.isMonotonous)
     }
 
-    // MARK: word, rating
+    // MARK: level, rating
 
     /// Gabbett 2016: sweet spot 0.8–1.3, danger from 1.5.
     @Test(arguments: [
-        (0.79, "Low", DayRating.fair), (0.8, "Optimal", .good), (1.3, "Optimal", .good),
-        (1.31, "High", .fair), (1.49, "High", .fair), (1.5, "Very high", .poor), (Double.infinity, "Very high", .poor),
+        (0.79, Strain.Level.low, DayRating.fair), (0.8, .optimal, .good), (1.3, .optimal, .good),
+        (1.31, .high, .fair), (1.49, .high, .fair), (1.5, .veryHigh, .poor), (Double.infinity, .veryHigh, .poor),
     ])
-    func wordAndRatingThresholds(ratio: Double, word: String, rating: DayRating) {
-        #expect(Strain.word(ratio) == word)
+    func levelAndRatingThresholds(ratio: Double, level: Strain.Level, rating: DayRating) {
+        #expect(Strain.level(ratio) == level)
         #expect(Strain.rating(ratio) == rating)
     }
 
@@ -405,7 +405,7 @@ struct StrainEdgeTests {
         let bounds = [0.8, 1.3, 1.5].flatMap { [$0.nextDown, $0, $0.nextUp] }
         for ratio in (0...300).map({ Double($0) / 100 }) + bounds + [0, .greatestFiniteMagnitude] {
             let expected: [String: DayRating] = ["Low": .fair, "Optimal": .good, "High": .fair, "Very high": .poor]
-            let word = Strain.word(ratio)
+            let word = Strain.level(ratio).word
             #expect(expected[word] == Strain.rating(ratio), "\(ratio): \(word)")
         }
     }
@@ -630,35 +630,36 @@ struct TrainingReadinessEdgeTests {
     /// 1.3 (Gabbett's sweet spot is inclusive), sleep exactly equal to the need.
     @Test func inputAtItsHealthyLimitIsNotOff() throws {
         let result = try #require(TrainingReadiness.status(atLimits))
-        #expect(result == TrainingReadiness.Result(rating: .good, measured: 5, inRange: 5, reason: "Ready for hard training"))
+        #expect(result == TrainingReadiness.Result(rating: .good, measured: 5, off: []))
         #expect(try #require(TrainingReadiness.status(Input(sleepScore: .good, recovering: false, loadRatio: 0.5))).rating == .good,
                 "A low load leaves you fresh for hard training")
     }
 
     /// One step past each limit is off.
     @Test func justPastEachLimitIsOff() throws {
-        var inputs: [(Input, String)] = []
+        var inputs: [(Input, TrainingReadiness.Factor)] = []
         var input = atLimits
         input.sleepScore = .poor
-        inputs.append((input, "Poor sleep"))
+        inputs.append((input, .sleepScore))
         input = atLimits
         input.recovering = true
-        inputs.append((input, "Still recovering"))
+        inputs.append((input, .recovery))
         input = atLimits
         input.hrvStatus = .unbalanced
-        inputs.append((input, "HRV unbalanced"))
+        inputs.append((input, .hrv(.unbalanced)))
         input = atLimits
         input.hrvStatus = .low
-        inputs.append((input, "HRV low"))
+        inputs.append((input, .hrv(.low)))
         input = atLimits
         input.loadRatio = Strain.sweetSpot.upperBound.nextUp
-        inputs.append((input, "Load rising fast"))
+        inputs.append((input, .load))
         input = atLimits
         input.recentSleep = 8 * 3600 - 1
-        inputs.append((input, "Short sleep 3 nights"))
-        for (input, reason) in inputs {
+        inputs.append((input, .recentSleep))
+        for (input, factor) in inputs {
             let result = try #require(TrainingReadiness.status(input))
-            #expect(result == TrainingReadiness.Result(rating: .fair, measured: 5, inRange: 4, reason: reason))
+            #expect(result == TrainingReadiness.Result(rating: .fair, measured: 5, off: [factor]))
+            #expect(result.inRange == 4)
             #expect(result.word == "Moderate")
         }
     }
@@ -835,9 +836,10 @@ struct FitnessEdgeTests {
     }
 
     /// Watches estimate VO₂ max to about ±0.5. Within a factor of 2, these subtractions are exact (Sterbenz).
-    @Test(arguments: [(50.0, 50.5, "Improving"), (50.5, 50, "Declining"), (50, 50.49, "Steady"), (50.49, 50, "Steady"), (50, 50, "Steady")])
-    func trend(earlier: Double, latest: Double, word: String) {
-        #expect(RacePredictor.trend(from: earlier, to: latest) == word)
+    @Test(arguments: [(50.0, 50.5, RacePredictor.Trend.improving), (50.5, 50, .declining), (50, 50.49, .steady), (50.49, 50, .steady),
+                      (50, 50, .steady)])
+    func trend(earlier: Double, latest: Double, trend: RacePredictor.Trend) {
+        #expect(RacePredictor.trend(from: earlier, to: latest) == trend)
     }
 
     // MARK: VO2MaxZones

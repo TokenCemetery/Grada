@@ -24,21 +24,12 @@ nonisolated enum TrainingPlan {
             case .hard: "flame"
             }
         }
-
-        var text: String {
-            switch self {
-            case .rest: String(localized: "Rest day")
-            case .easy: String(localized: "Easy session, 30–40 minutes")
-            case .moderate: String(localized: "Moderate session, 40–60 minutes")
-            case .hard: String(localized: "Hard session, 45–60 minutes")
-            }
-        }
     }
 
     struct Input {
         var readiness: TrainingReadiness.Result?
-        /// The reason of a resting heart rate or HRV warning this morning.
-        var bodyWarning: String?
+        /// A resting heart rate or HRV warning this morning.
+        var bodyWarning: Recommendation?
         var loadRatio: Double?
         /// When recovery from recent workouts ends; nil once recovered.
         var recoveredAt: Date?
@@ -52,9 +43,25 @@ nonisolated enum TrainingPlan {
         }
     }
 
+    /// What decided the session, with the numbers its sentence needs.
+    enum Basis: Equatable {
+        case bodyWarning(Recommendation)
+        /// The acute:chronic load ratio, in the danger zone.
+        case loadVeryHigh(ratio: Double)
+        case lowReadiness(TrainingReadiness.Result)
+        case recovering(until: Date)
+        /// The ratio, above the sweet spot but short of the danger zone.
+        case loadHigh(ratio: Double)
+        case goalsMet
+        /// Nothing holds training back, and too little is known to call the week's goals met.
+        case keepMoving
+        case workoutsBehind(done: Int, goal: Double)
+        case intensityBehind(minutes: Double, goal: Double)
+    }
+
     struct Suggestion: Equatable {
         let level: Level
-        let reason: String
+        let basis: Basis
         /// A body warning or a weekly goal behind: training is then the day's focus.
         let isPriority: Bool
         /// The established goal driving a moderate or hard session.
@@ -67,53 +74,38 @@ nonisolated enum TrainingPlan {
         if let minutes = input.intensityMinutes, let goal = input.intensityGoal { intensityBehind = minutes < goal }
         let behind = workoutsBehind || intensityBehind
         let ratio = input.loadRatio ?? 0
-        let ratioText = ratio.formatted(.number.precision(.fractionLength(1)))
 
         if let warning = input.bodyWarning {
             let rest = input.readiness?.rating == .poor || ratio >= Strain.dangerRatio
-            return Suggestion(level: rest ? .rest : .easy, reason: warning, isPriority: true)
+            return Suggestion(level: rest ? .rest : .easy, basis: .bodyWarning(warning), isPriority: true)
         }
         if ratio >= Strain.dangerRatio {
-            return Suggestion(level: .rest, reason: String(localized: "This week's load is \(ratioText)× your 4-week average, so give it a few calmer days."),
-                              isPriority: behind)
+            return Suggestion(level: .rest, basis: .loadVeryHigh(ratio: ratio), isPriority: behind)
         }
         if let readiness = input.readiness, readiness.rating == .poor {
-            return Suggestion(level: .easy, reason: String(localized: "Training readiness is low (\(readiness.reason))."), isPriority: behind)
+            return Suggestion(level: .easy, basis: .lowReadiness(readiness), isPriority: behind)
         }
         if let recovered = input.recoveredAt {
-            return Suggestion(level: .easy, reason: String(localized: "Still recovering from your last workout until \(recovered.formatted(date: .omitted, time: .shortened))."),
-                              isPriority: behind)
+            return Suggestion(level: .easy, basis: .recovering(until: recovered), isPriority: behind)
         }
         if ratio > Strain.sweetSpot.upperBound {
-            return Suggestion(level: .easy, reason: String(localized: "This week's load is \(ratioText)× your 4-week average, so hold it steady."),
-                              isPriority: behind)
+            return Suggestion(level: .easy, basis: .loadHigh(ratio: ratio), isPriority: behind)
         }
         guard behind else {
             // Met only when there's data to say so; without a workouts goal or intensity minutes, nothing is known.
             let met = input.workoutsGoal != nil || (input.intensityMinutes != nil && input.intensityGoal != nil)
             return Suggestion(level: input.readiness?.rating == .good ? .moderate : .easy,
-                              reason: met ? String(localized: "Your week's training goals are met, so today's session is a bonus.")
-                                  : String(localized: "A comfortable session keeps you moving."),
-                              isPriority: false)
+                              basis: met ? .goalsMet : .keepMoving, isPriority: false)
         }
-        let week = workoutsBehind
-            ? weekWorkouts(input.workouts, goal: input.workoutsGoal ?? 0)
-            : String(localized: "\(whole(input.intensityMinutes ?? 0)) of \(whole(input.intensityGoal ?? 0)) intensity minutes in the last 7 days.")
+        let basis: Basis = workoutsBehind
+            ? .workoutsBehind(done: input.workouts, goal: input.workoutsGoal ?? 0)
+            : .intensityBehind(minutes: input.intensityMinutes ?? 0, goal: input.intensityGoal ?? 0)
         return Suggestion(level: input.readiness?.rating == .good ? .hard : .moderate,
-                          reason: input.readiness?.rating == .good ? String(localized: "Training readiness is high. \(week)") : week,
-                          isPriority: true, weeklyGoal: workoutsBehind ? .workouts : .intensityMinutes)
+                          basis: basis, isPriority: true, weeklyGoal: workoutsBehind ? .workouts : .intensityMinutes)
     }
 
+    /// `reason` is already text: the day's plan keeps it as the morning report said it.
     static func recommendation(_ level: Level, reason: String) -> Recommendation {
-        Recommendation(symbol: level.symbol, text: level.text, reason: reason)
-    }
-
-    static func weekWorkouts(_ done: Int, goal: Double) -> String {
-        done == 1 ? String(localized: "1 of \(whole(goal)) workouts in the last 7 days.")
-            : String(localized: "\(done) of \(whole(goal)) workouts in the last 7 days.")
-    }
-
-    private static func whole(_ value: Double) -> String {
-        value.formatted(.number.precision(.fractionLength(0)))
+        .training(level, reason: reason)
     }
 }

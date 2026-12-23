@@ -37,6 +37,77 @@ struct CoreTypeTextTests {
         #expect(IntensityZones.Zone.allCases.map(\.title) == ["Low", "Threshold", "High"])
     }
 
+    @Test func trainingLabels() {
+        #expect(VO2MaxZones.Zone.allCases.map(\.word) == ["Poor", "Fair", "Good", "Excellent", "Superior"])
+        #expect(RacePredictor.distances.map(\.name) == ["5K", "10K", "Half", "Marathon"])
+        #expect(RacePredictor.distances.map(\.meters) == [5_000, 10_000, 21_097.5, 42_195])
+        let trends: [RacePredictor.Trend] = [.improving, .steady, .declining]
+        #expect(trends.map(\.word) == ["Improving", "Steady", "Declining"])
+        let levels: [Strain.Level] = [.low, .optimal, .high, .veryHigh]
+        #expect(levels.map(\.word) == ["Low", "Optimal", "High", "Very high"])
+        let factors: [TrainingReadiness.Factor] = [.sleepScore, .recovery, .hrv(.balanced), .hrv(.unbalanced), .hrv(.low), .load, .recentSleep]
+        #expect(factors.map(\.reason) == ["Poor sleep", "Still recovering", "HRV balanced", "HRV unbalanced", "HRV low",
+                                          "Load rising fast", "Short sleep 3 nights"])
+        #expect(TrainingPlan.Level.allCases.map(\.text) == ["Rest day", "Easy session, 30–40 minutes",
+                                                            "Moderate session, 40–60 minutes", "Hard session, 45–60 minutes"])
+    }
+
+    @Test func trainingReasons() {
+        let recovered = Date(timeIntervalSince1970: 1_794_787_200)
+        let time = recovered.formatted(date: .omitted, time: .shortened)
+        let readiness = TrainingReadiness.Result(rating: .poor, measured: 4, off: [.sleepScore, .load])
+        let reasons: [(TrainingPlan.Basis, String)] = [
+            (.bodyWarning(.hrvLow), Recommendation.hrvLow.reason),
+            (.loadVeryHigh(ratio: 1.62), "This week's load is 1.6× your 4-week average, so give it a few calmer days."),
+            (.lowReadiness(readiness), "Training readiness is low (Poor sleep · 1 more factor)."),
+            (.recovering(until: recovered), "Still recovering from your last workout until \(time)."),
+            (.loadHigh(ratio: 1.4), "This week's load is 1.4× your 4-week average, so hold it steady."),
+            (.goalsMet, "Your week's training goals are met, so today's session is a bonus."),
+            (.keepMoving, "A comfortable session keeps you moving."),
+            (.workoutsBehind(done: 1, goal: 3), "1 of 3 workouts in the last 7 days."),
+            (.workoutsBehind(done: 2, goal: 3), "2 of 3 workouts in the last 7 days."),
+            (.intensityBehind(minutes: 99.6, goal: 150), "100 of 150 intensity minutes in the last 7 days."),
+        ]
+        for (basis, reason) in reasons {
+            #expect(TrainingPlan.Suggestion(level: .easy, basis: basis, isPriority: false).reason == reason)
+        }
+        #expect(TrainingPlan.Suggestion(level: .hard, basis: .workoutsBehind(done: 0, goal: 3), isPriority: true).reason
+            == "Training readiness is high. 0 of 3 workouts in the last 7 days.")
+    }
+
+    /// Each recommendation's text and reason; `RecommendationTests` has the bedtime's reasons.
+    @Test func recommendations() {
+        let pace = "A brisk walk is about 100 steps a minute."
+        let sweetSpot = "Athletes had the fewest injuries when it stayed at 0.8–1.3×."
+        let expected: [(Recommendation, text: String, reason: String)] = [
+            (.stepsGoalReached(today: 12_000, goal: 10_000, over: 2_000), "Steps goal reached",
+             "12,000 steps today, 2,000 over your goal of 10,000."),
+            (.stepsGoalReached(today: 10_000, goal: 10_000, over: nil), "Steps goal reached", "10,000 steps today, right on your goal."),
+            (.stepsLeft(1_580, goal: 10_000, minutes: 16), "Walk about 16 more minutes", "1,580 steps to today's goal of 10,000. \(pace)"),
+            (.stepsLeft(50, goal: 10_000, minutes: 1), "Walk about 1 more minute", "50 steps to today's goal of 10,000. \(pace)"),
+            (.stepsGoal(8_000), "Reach 8,000 steps", "Your daily goal. \(pace)"),
+            (.intensityGoalReached(total: 150, target: 150), "Weekly goal reached", "150 of 150 intensity minutes in the last 7 days."),
+            (.intensityMinutesLeft(58, total: 92, target: 150), "Get about 58 more intensity minutes",
+             "92 of 150 intensity minutes in the last 7 days. Each brisk minute counts once, and each vigorous minute, like running, counts twice."),
+            (.irregularSleep(index: 65), "Keep a regular sleep schedule",
+             "Your sleep consistency of 65 is lower than in most adults. Go to bed and get up at the same times every day, weekends included."),
+            (.restingHeartRateHigh(62, normal: 52...58), "Take it easy today",
+             "Resting heart rate 62 bpm is above your normal 52–58. It rises with illness, stress, alcohol and too little recovery."),
+            (.hrvLow, "Keep training easy",
+             "Your 7-night HRV is well below your baseline. HRV-guided training switches to easy days when it drops this far."),
+            (.loadHigh(ratio: 1.6), "Ease off for a few days", "This week's load is 1.6× your 4-week average. \(sweetSpot)"),
+            (.loadHigh(ratio: 1.4), "Hold your load steady", "This week's load is 1.4× your 4-week average. \(sweetSpot)"),
+            (.loadLow(ratio: 0.6), "Build back up gradually", "This week's load is 0.6× your 4-week average. \(sweetSpot)"),
+            (.monotonousLoad(2.13), "Mix hard and easy days",
+             "Your load has barely changed over the last 7 days (monotony 2.1, above 2). Athletes fell ill most often after hard weeks with too few easy days, so make some days easier and others harder."),
+            (.training(.rest, reason: "Saved this morning."), "Rest day", "Saved this morning."),
+        ]
+        for (recommendation, text, reason) in expected {
+            #expect(recommendation.text == text)
+            #expect(recommendation.reason == reason)
+        }
+    }
+
     @Test func goals() {
         #expect(GoalMetric.allCases.map(\.title)
             == ["Steps", "Floors", "Active energy", "Sleep", "Intensity minutes", "Workouts"])

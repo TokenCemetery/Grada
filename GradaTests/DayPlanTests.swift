@@ -20,7 +20,7 @@ struct DayPlanTests {
     }
 
     private func readiness(_ rating: DayRating) -> TrainingReadiness.Result {
-        TrainingReadiness.Result(rating: rating, measured: 4, inRange: 2, reason: "Poor sleep")
+        TrainingReadiness.Result(rating: rating, measured: 4, off: [.sleepScore, .recentSleep])
     }
 
     private func workout(minutes: Double, heartRate: Double?) -> WorkoutSummary {
@@ -33,11 +33,13 @@ struct DayPlanTests {
     @Test func bodyWarningsComeFirst() {
         var input = TrainingPlan.Input()
         input.readiness = readiness(.good)
-        input.bodyWarning = "Resting heart rate is up."
+        let warning = Recommendation.restingHeartRateHigh(62, normal: 52...58)
+        input.bodyWarning = warning
         input.workouts = 0
         input.workoutsGoal = 3
-        #expect(TrainingPlan.suggest(input) == TrainingPlan.Suggestion(level: .easy, reason: "Resting heart rate is up.", isPriority: true),
+        #expect(TrainingPlan.suggest(input) == TrainingPlan.Suggestion(level: .easy, basis: .bodyWarning(warning), isPriority: true),
                 "Easy even with readiness high and workouts behind")
+        #expect(TrainingPlan.suggest(input).reason == warning.reason, "The warning's own words")
         input.readiness = readiness(.poor)
         #expect(TrainingPlan.suggest(input).level == .rest, "A warning with low readiness is a rest day")
     }
@@ -47,14 +49,18 @@ struct DayPlanTests {
         input.readiness = readiness(.good)
         input.loadRatio = Strain.dangerRatio
         #expect(TrainingPlan.suggest(input).level == .rest)
+        #expect(TrainingPlan.suggest(input).basis == .loadVeryHigh(ratio: Strain.dangerRatio))
         input.loadRatio = 1.4
         #expect(TrainingPlan.suggest(input).level == .easy, "Above the sweet spot")
+        #expect(TrainingPlan.suggest(input).basis == .loadHigh(ratio: 1.4))
         input.loadRatio = 1
         input.recoveredAt = today.addingTimeInterval(18 * 3600)
         #expect(TrainingPlan.suggest(input).level == .easy, "Still recovering")
+        #expect(TrainingPlan.suggest(input).basis == .recovering(until: today.addingTimeInterval(18 * 3600)))
         input.recoveredAt = nil
         input.readiness = readiness(.poor)
         #expect(TrainingPlan.suggest(input).level == .easy)
+        #expect(TrainingPlan.suggest(input).basis == .lowReadiness(readiness(.poor)))
     }
 
     @Test func weeklyGoalBehindMakesTrainingTheFocus() {
@@ -82,6 +88,7 @@ struct DayPlanTests {
         input.workouts = 3
         input.workoutsGoal = 3
         let met = TrainingPlan.suggest(input)
+        #expect(met.basis == .goalsMet)
         #expect(met.level == .moderate && !met.isPriority, "No hard session the week doesn't need")
         input.readiness = nil
         #expect(TrainingPlan.suggest(input).level == .easy)
@@ -92,12 +99,12 @@ struct DayPlanTests {
         input.readiness = readiness(.good)
         input.intensityGoal = 150
         let unknown = TrainingPlan.suggest(input)
-        #expect(unknown.reason == "A comfortable session keeps you moving.", "No workouts goal and no intensity minutes")
+        #expect(unknown.basis == .keepMoving, "No workouts goal and no intensity minutes")
         #expect(!unknown.isPriority)
         #expect(ReportText.tomorrow(workouts: 0, workoutsGoal: nil, intensityMinutes: nil, intensityGoal: 150) == nil)
         input.intensityMinutes = 60
         input.intensityGoal = nil
-        #expect(TrainingPlan.suggest(input).reason == "A comfortable session keeps you moving.")
+        #expect(TrainingPlan.suggest(input).basis == .keepMoving)
         #expect(ReportText.tomorrow(workouts: 0, workoutsGoal: nil, intensityMinutes: 60, intensityGoal: nil) == nil)
     }
 

@@ -16,7 +16,7 @@ nonisolated extension SnapshotBuilder {
         let earlier = readings.last(where: { $0.day <= monthBefore }) ?? (readings.count > 1 ? readings.first : nil)
         return CardSnapshot(
             period: dayLabel(latest.day),
-            value: earlier?.value.map { RacePredictor.trend(from: $0, to: vo2Max) } ?? String(localized: "First estimate"),
+            value: earlier?.value.map { RacePredictor.trend(from: $0, to: vo2Max).word } ?? String(localized: "First estimate"),
             comparison: String(localized: "From VO₂ max \(format(vo2Max, 1))"),
             detail: .stats(times)
         )
@@ -35,7 +35,7 @@ nonisolated extension SnapshotBuilder {
                                     chart: .bars(days.map { $0.load ?? 0 }))
         snapshot.dayShare = today.share
         if let ratio = today.ratio {
-            let word = Strain.word(ratio.value), value = format(ratio.value, 2)
+            let word = Strain.level(ratio.value).word, value = format(ratio.value, 2)
             snapshot.comparison = isToday
                 ? String(localized: "7 vs 28 days to yesterday: \(word) · \(value)",
                          comment: "Load card: the acute:chronic load ratio of the 7 and 28 days ending yesterday, e.g. High · 1.42")
@@ -251,8 +251,8 @@ nonisolated extension SnapshotBuilder {
 }
 
 nonisolated extension SnapshotBuilder {
-    /// Today's session from what the cards show. `warning` is the reason of a resting heart rate or HRV warning.
-    func trainingSuggestion(warning: String?) async throws -> TrainingPlan.Suggestion {
+    /// Today's session from what the cards show. `warning` is a resting heart rate or HRV warning.
+    func trainingSuggestion(warning: Recommendation?) async throws -> TrainingPlan.Suggestion {
         let week = try await weekTraining()
         var input = TrainingPlan.Input()
         input.readiness = try await readinessDays(7).last?.result
@@ -264,9 +264,9 @@ nonisolated extension SnapshotBuilder {
         return TrainingPlan.suggest(input)
     }
 
-    private func bodyWarning() async throws -> String? {
-        var warning = try await vital(.restingHeartRate, .current).recommendation?.reason
-        if warning == nil { warning = try await hrvStatus(.current).recommendation?.reason }
+    private func bodyWarning() async throws -> Recommendation? {
+        var warning = try await vital(.restingHeartRate, .current).recommendation
+        if warning == nil { warning = try await hrvStatus(.current).recommendation }
         return warning
     }
 

@@ -16,7 +16,7 @@ enum ReportAdvice {
     /// Nil reports are still loading.
     static func rows(morning: DailyReport?, evening: DailyReport?) -> [Row] {
         var rows: [Row] = []
-        var advice = Recommendations.dailyFirst((morning?.recommendations ?? []) + (evening?.recommendations ?? []))
+        var advice = Recommendations.dailyFirst((morning?.recommendations ?? []) + (evening?.recommendations ?? [])) { $0.readsSame(as: $1) }
         if let evening, evening.isEvening {
             rows += evening.followUps.map { .followUp($0, .evening) }
             if let focus = evening.focus { rows.append(.recommendation(focus, caption: String(localized: "Tonight"))) }

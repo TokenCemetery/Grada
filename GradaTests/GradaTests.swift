@@ -308,9 +308,9 @@ struct RatingTests {
     }
 
     @Test func raceTrendIgnoresSmallChanges() {
-        #expect(RacePredictor.trend(from: 48, to: 48.4) == "Steady")
-        #expect(RacePredictor.trend(from: 48, to: 48.6) == "Improving")
-        #expect(RacePredictor.trend(from: 48, to: 47.4) == "Declining")
+        #expect(RacePredictor.trend(from: 48, to: 48.4) == .steady)
+        #expect(RacePredictor.trend(from: 48, to: 48.6) == .improving)
+        #expect(RacePredictor.trend(from: 48, to: 47.4) == .declining)
     }
 }
 

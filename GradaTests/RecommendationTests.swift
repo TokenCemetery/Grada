@@ -6,15 +6,15 @@ struct RecommendationTests {
     @Test func recoverySignalsHoldGoalIncreases() {
         var input = TrainingPlan.Input()
         #expect(!input.shouldHoldGoalIncreases)
-        input.readiness = .init(rating: .good, measured: 4, inRange: 4, reason: "Ready")
+        input.readiness = .init(rating: .good, measured: 4, off: [])
         #expect(!input.shouldHoldGoalIncreases)
-        input.bodyWarning = "HRV below baseline"
+        input.bodyWarning = .hrvLow
         #expect(input.shouldHoldGoalIncreases)
         input.bodyWarning = nil
         input.loadRatio = Strain.dangerRatio
         #expect(input.shouldHoldGoalIncreases)
         input.loadRatio = nil
-        input.readiness = .init(rating: .poor, measured: 4, inRange: 1, reason: "Poor sleep")
+        input.readiness = .init(rating: .poor, measured: 4, off: [.sleepScore, .recovery, .recentSleep])
         #expect(input.shouldHoldGoalIncreases)
     }
 
@@ -39,6 +39,16 @@ struct RecommendationTests {
                                                        usualBedtime: wake.addingTimeInterval(-8 * 3600), weekend: nil))
         // Morning's warnings, then the evening's bedtime, steps and Strain again, as the Journal combines them.
         #expect(Recommendations.dailyFirst([rest, load, bed, steps, load]) == [steps, bed, rest, load])
+    }
+
+    /// The morning and evening reports are built at different times, so the same advice can carry a ratio that moved
+    /// in a digit nobody sees. The Journal still lists it once (#315).
+    @Test func adviceThatReadsTheSameIsListedOnce() throws {
+        let morning = try #require(Recommendations.load(ratio: 1.41)), evening = try #require(Recommendations.load(ratio: 1.42))
+        #expect(morning != evening)
+        #expect(morning.readsSame(as: evening))
+        #expect(Recommendations.dailyFirst([morning, evening]) { $0.readsSame(as: $1) } == [morning])
+        #expect(!morning.readsSame(as: try #require(Recommendations.load(ratio: 1.6))))
     }
 
     @Test func restingHeartRateAboveNormalRangeSuggestsRest() throws {
@@ -67,15 +77,15 @@ struct RecommendationTests {
     }
 
     @Test func onlyLowHRVSuggestsEasyTraining() {
-        #expect(Recommendations.hrv(.low)?.text == "Keep training easy")
+        #expect(Recommendations.hrv(.low) == .hrvLow)
         #expect(Recommendations.hrv(.unbalanced) == nil)
         #expect(Recommendations.hrv(.balanced) == nil)
     }
 
     @Test func loadOutsideSweetSpot() {
-        #expect(Recommendations.load(ratio: 1.6)?.text == "Ease off for a few days")
-        #expect(Recommendations.load(ratio: 1.4)?.text == "Hold your load steady")
-        #expect(Recommendations.load(ratio: 0.6)?.text == "Build back up gradually")
+        #expect(Recommendations.load(ratio: 1.6) == .loadHigh(ratio: 1.6))
+        #expect(Recommendations.load(ratio: 1.4) == .loadHigh(ratio: 1.4))
+        #expect(Recommendations.load(ratio: 0.6) == .loadLow(ratio: 0.6))
         #expect(Recommendations.load(ratio: 1.0) == nil)
         #expect(Recommendations.load(ratio: 1.3) == nil)
     }
@@ -171,6 +181,8 @@ struct BedtimeTests {
         let weekday = Recommendations.bedtime(plan(-1, false), calendar: calendar).reason
         #expect(weekday.hasPrefix("That leaves 9h 00m of sleep before your usual weekday wake-up at "))
         #expect(!weekday.contains("heart disease"), "Before midnight")
+        let time = monday.addingTimeInterval(-3600).formatted(date: .omitted, time: .shortened)
+        #expect(Recommendations.bedtime(plan(-1, false), calendar: calendar).text == "Go to bed by \(time)")
         let weekend = Recommendations.bedtime(plan(1, true), calendar: calendar).reason
         #expect(weekend.hasPrefix("That leaves 7h 00m of sleep before "))
         #expect(weekend.contains("on the weekend, at most an hour after your usual weekday wake-up."))

@@ -7,16 +7,6 @@ nonisolated enum VO2MaxZones {
     enum Zone: Int, CaseIterable {
         case poor, fair, good, excellent, superior
 
-        var word: String {
-            switch self {
-            case .poor: String(localized: "Poor")
-            case .fair: String(localized: "Fair")
-            case .good: String(localized: "Good")
-            case .excellent: String(localized: "Excellent")
-            case .superior: String(localized: "Superior")
-            }
-        }
-
         var rating: DayRating {
             switch self {
             case .poor: .poor
@@ -50,18 +40,30 @@ nonisolated enum VO2MaxZones {
 /// Race times from VO₂ max with Jack Daniels' running formula, as Garmin's race predictor does
 /// from its own VO₂ max. Assumes training for the distance; real results vary with it.
 nonisolated enum RacePredictor {
-    static let distances: [(name: String, meters: Double)] = [
-        (String(localized: "5K", comment: "Race distance name"), 5_000), (String(localized: "10K", comment: "Race distance name"), 10_000),
-        (String(localized: "Half", comment: "Race distance name, short for half marathon"), 21_097.5), (String(localized: "Marathon", comment: "Race distance name"), 42_195),
-    ]
+    enum Distance: CaseIterable {
+        case fiveK, tenK, half, marathon
+
+        var meters: Double {
+            switch self {
+            case .fiveK: 5_000
+            case .tenK: 10_000
+            case .half: 21_097.5
+            case .marathon: 42_195
+            }
+        }
+    }
+
+    enum Trend { case improving, steady, declining }
+
+    static let distances = Distance.allCases
 
     /// Direction of the race times from a VO₂ max change. Watches estimate VO₂ max to about ±0.5, so
     /// smaller changes count as steady.
-    static func trend(from earlier: Double, to latest: Double) -> String {
+    static func trend(from earlier: Double, to latest: Double) -> Trend {
         let change = latest - earlier
-        if change >= 0.5 { return String(localized: "Improving") }
-        if change <= -0.5 { return String(localized: "Declining") }
-        return String(localized: "Steady")
+        if change >= 0.5 { return .improving }
+        if change <= -0.5 { return .declining }
+        return .steady
     }
 
     /// Seconds to run `meters` at the given VO₂ max. Nil for a VO₂ max of 0 or below, a source's "no data", or a
@@ -234,10 +236,13 @@ nonisolated enum Strain {
         return Week(load: days.reduce(0, +), monotony: mean / deviation)
     }
 
-    static func word(_ ratio: Double) -> String {
-        if ratio >= dangerRatio { return String(localized: "Very high") }
-        if ratio > sweetSpot.upperBound { return String(localized: "High") }
-        return ratio < sweetSpot.lowerBound ? String(localized: "Low") : String(localized: "Optimal")
+    /// Where a ratio falls against the sweet spot and the danger zone.
+    enum Level { case low, optimal, high, veryHigh }
+
+    static func level(_ ratio: Double) -> Level {
+        if ratio >= dangerRatio { return .veryHigh }
+        if ratio > sweetSpot.upperBound { return .high }
+        return ratio < sweetSpot.lowerBound ? .low : .optimal
     }
 
     /// Green in the sweet spot, red from the danger zone, yellow between them or below the sweet spot,
@@ -361,48 +366,33 @@ nonisolated enum TrainingReadiness {
     struct Result: Equatable {
         let rating: DayRating
         let measured: Int
-        let inRange: Int
-        let reason: String
+        /// The inputs past their threshold, in the order they're named.
+        let off: [Factor]
 
-        var word: String {
-            switch rating {
-            case .good: String(localized: "High")
-            case .fair: String(localized: "Moderate")
-            case .poor: String(localized: "Low")
-            }
-        }
+        /// How many of the measured inputs were within their threshold.
+        var inRange: Int { measured - off.count }
+    }
+
+    /// An input that can be off. HRV keeps its status, as unbalanced and low read differently.
+    enum Factor: Equatable {
+        case sleepScore, recovery, hrv(HRVStatus.State), load, recentSleep
     }
 
     static let historyDays = 3
     /// Fewer inputs than this and the rating would rest on too little; Grada's own rule.
     static let minimumInputs = 3
 
-    private static func hrvReason(_ state: HRVStatus.State) -> String {
-        switch state {
-        case .balanced: String(localized: "HRV balanced")
-        case .unbalanced: String(localized: "HRV unbalanced")
-        case .low: String(localized: "HRV low")
-        }
-    }
-
     static func status(_ input: Input) -> Result? {
-        var checks: [(isOff: Bool, reason: String)] = []
-        if let rating = input.sleepScore { checks.append((rating == .poor, String(localized: "Poor sleep"))) }
-        if let recovering = input.recovering { checks.append((recovering, String(localized: "Still recovering"))) }
-        if let state = input.hrvStatus { checks.append((state != .balanced, hrvReason(state))) }
-        if let ratio = input.loadRatio { checks.append((ratio > Strain.sweetSpot.upperBound, String(localized: "Load rising fast"))) }
-        if let sleep = input.recentSleep { checks.append((sleep < input.recentNeed, String(localized: "Short sleep \(historyDays) nights"))) }
+        var checks: [(isOff: Bool, factor: Factor)] = []
+        if let rating = input.sleepScore { checks.append((rating == .poor, .sleepScore)) }
+        if let recovering = input.recovering { checks.append((recovering, .recovery)) }
+        if let state = input.hrvStatus { checks.append((state != .balanced, .hrv(state))) }
+        if let ratio = input.loadRatio { checks.append((ratio > Strain.sweetSpot.upperBound, .load)) }
+        if let sleep = input.recentSleep { checks.append((sleep < input.recentNeed, .recentSleep)) }
         guard checks.count >= minimumInputs else { return nil }
 
-        let off = checks.filter(\.isOff)
-        let reason = switch off.count {
-        case 0: String(localized: "Ready for hard training")
-        case 1: off[0].reason
-        // Says what the count is, so it doesn't read as a change to the score (#287).
-        default: String(localized: "\(off[0].reason) · \(Recovery.moreFactors(off.count - 1))")
-        }
-        return Result(rating: DayRatings.healthStatus(outOfRange: off.count), measured: checks.count,
-                      inRange: checks.count - off.count, reason: reason)
+        let off = checks.filter(\.isOff).map(\.factor)
+        return Result(rating: DayRatings.healthStatus(outOfRange: off.count), measured: checks.count, off: off)
     }
 }
 

@@ -77,7 +77,7 @@ struct DailyReport {
             guard nights.contains(where: { $0.wakeDay == day && $0.asleep > 0 }) else { return DailyReport(kind: kind) }
         }
         var report = DailyReport(kind: kind, hasData: true, day: day, calendar: builder.calendar)
-        var warning: String?
+        var warning: Recommendation?
         let cards = kind.adviceKinds + kind.kinds
         // Built in parallel, then read in order, so the warning and recommendations don't depend on which finishes first.
         let built = try await withThrowingTaskGroup(of: (CardKind, CardSnapshot).self) { group in
@@ -87,10 +87,10 @@ struct DailyReport {
         for card in cards {
             let snapshot = built[card]!
             if kind.kinds.contains(card) { report.snapshots[card] = snapshot }
-            if card == .restingHeartRate || card == .hrvStatus, warning == nil { warning = snapshot.recommendation?.reason }
+            if card == .restingHeartRate || card == .hrvStatus, warning == nil { warning = snapshot.recommendation }
             // Both reports take Strain's, so a card's advice is listed once.
             if let recommendation = snapshot.recommendation, !Self.ownAdvice.contains(card),
-               !report.recommendations.contains(recommendation) {
+               !report.recommendations.contains(where: { $0.readsSame(as: recommendation) }) {
                 report.recommendations.append(recommendation)
             }
         }
@@ -103,7 +103,7 @@ struct DailyReport {
         return report
     }
 
-    private mutating func planDay(_ builder: SnapshotBuilder, warning: String?, defaults: UserDefaults) async throws {
+    private mutating func planDay(_ builder: SnapshotBuilder, warning: Recommendation?, defaults: UserDefaults) async throws {
         let suggestion = try await builder.trainingSuggestion(warning: warning)
         let stepsGoal = builder.goals.isLearning(.steps, on: day) ? nil : builder.goals.value(.steps, on: day)
         let plan = DayPlanStore.saveMorning(

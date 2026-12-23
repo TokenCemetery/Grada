@@ -88,7 +88,9 @@ struct ReportTests {
         morning.recommendations = [strain]
         var evening = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
         evening.followUps = ["Steps goal reached today. 👏"]
-        evening.focus = Recommendation(symbol: "bed.double", text: "Go to bed by 22:45", reason: "", dailyOrder: 1)
+        let bedtime = today.addingTimeInterval(22.75 * 3600), wake = today.addingTimeInterval(31 * 3600)
+        evening.focus = Recommendations.bedtime(Bedtime.Plan(bedtime: bedtime, plannedWake: wake, wake: wake, usualBedtime: bedtime,
+                                                             weekend: nil), calendar: calendar)
         evening.resourcesRecap = "What drained you today: stress."
         evening.tomorrow = "Tomorrow: 70 intensity minutes to go."
         evening.recommendations = [Recommendations.steps(today: 3000, goal: 8000), strain]

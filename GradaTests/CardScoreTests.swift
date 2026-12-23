@@ -147,7 +147,7 @@ struct StrainTests {
 
     @Test func monotonyRecommendationAboveTwo() {
         #expect(Recommendations.monotony(2.0) == nil)
-        #expect(Recommendations.monotony(2.1)?.text == "Mix hard and easy days")
+        #expect(Recommendations.monotony(2.1) == .monotonousLoad(2.1))
     }
 
     /// Today's week ends yesterday, a past day's week on that day.
@@ -209,8 +209,8 @@ struct StrainTests {
         #expect(Strain.rating(0.7) == .fair)
         #expect(Strain.rating(1.4) == .fair)
         #expect(Strain.rating(1.5) == .poor)
-        #expect(Strain.word(1.5) == "Very high")
-        #expect(Strain.word(0.7) == "Low")
+        #expect(Strain.level(1.5) == .veryHigh)
+        #expect(Strain.level(0.7) == .low)
     }
 
     @MainActor
@@ -350,25 +350,27 @@ struct TrainingReadinessTests {
 
     @Test func nothingOffIsHigh() throws {
         let result = try #require(TrainingReadiness.status(input()))
-        #expect(result == TrainingReadiness.Result(rating: .good, measured: 5, inRange: 5, reason: "Ready for hard training"))
-        #expect(result.word == "High")
+        #expect(result == TrainingReadiness.Result(rating: .good, measured: 5, off: []))
+        #expect(result.inRange == 5)
+        #expect(result.word == "High" && result.reason == "Ready for hard training")
     }
 
     /// Each input uses its own card's threshold: red sleep, still recovering, HRV not balanced, ratio above 1.3,
     /// and 3 nights under the need.
     @Test func eachInputFlagsAtItsCardsThreshold() throws {
         #expect(try #require(TrainingReadiness.status(input(sleep: .fair))).rating == .good)
-        #expect(try #require(TrainingReadiness.status(input(sleep: .poor))).reason == "Poor sleep")
-        #expect(try #require(TrainingReadiness.status(input(recovering: true))).reason == "Still recovering")
-        #expect(try #require(TrainingReadiness.status(input(hrv: .low))).reason == "HRV low")
+        #expect(try #require(TrainingReadiness.status(input(sleep: .poor))).off == [.sleepScore])
+        #expect(try #require(TrainingReadiness.status(input(recovering: true))).off == [.recovery])
+        #expect(try #require(TrainingReadiness.status(input(hrv: .low))).off == [.hrv(.low)])
         #expect(try #require(TrainingReadiness.status(input(ratio: 1.3))).rating == .good)
-        #expect(try #require(TrainingReadiness.status(input(ratio: 1.31))).reason == "Load rising fast")
-        #expect(try #require(TrainingReadiness.status(input(recentSleep: 6.9 * 3600))).reason == "Short sleep 3 nights")
+        #expect(try #require(TrainingReadiness.status(input(ratio: 1.31))).off == [.load])
+        #expect(try #require(TrainingReadiness.status(input(recentSleep: 6.9 * 3600))).off == [.recentSleep])
     }
 
     @Test func twoOffIsLow() throws {
         let result = try #require(TrainingReadiness.status(input(recovering: true, hrv: .unbalanced)))
         #expect(result.rating == .poor)
+        #expect(result.off == [.recovery, .hrv(.unbalanced)])
         #expect(result.word == "Low")
         #expect(result.reason == "Still recovering · 1 more factor")
     }
