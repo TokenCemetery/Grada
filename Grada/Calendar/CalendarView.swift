@@ -1,6 +1,5 @@
 import Charts
 import GradaDomain
-import SwiftData
 import SwiftUI
 
 /// Months scroll vertically under a pinned type picker. Health, Recovery and Activity colour each day by how good
@@ -8,7 +7,7 @@ import SwiftUI
 struct CalendarView: View {
     @Environment(CalendarModel.self) private var model
     @Environment(\.healthImports) private var imports
-    @Query private var goalChanges: [GoalChange]
+    @Environment(GoalStore.self) private var goals
     @AppStorage(SettingsKey.calendarMetric) private var metric: CalendarMetric = .health
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
     @State private var selectedDay: Date?
@@ -35,7 +34,7 @@ struct CalendarView: View {
                             MonthView(month: month, metric: metric, today: today, selected: selectedDay, colorBlind: colorBlind) { day in
                                 selectedDay = day
                             }
-                            .task { await model.reveal(month, metric: metric, goals: GoalHistory(goalChanges)) }
+                            .task { await model.reveal(month, metric: metric, goals: goals.history) }
                         }
                     }
                     .padding()
@@ -67,12 +66,12 @@ struct CalendarView: View {
         .onChange(of: model.firstMonth != nil && !model.showsCycle, initial: true) { _, hidesCycle in
             if hidesCycle, metric == .cycle { metric = .health }
         }
-        .task(id: metric) { await model.load(metric, goals: GoalHistory(goalChanges)) }
+        .task(id: metric) { await model.load(metric, goals: goals.history) }
         .onChange(of: imports.revision) {
-            Task { await model.load(metric, goals: GoalHistory(goalChanges)) }
+            Task { await model.load(metric, goals: goals.history) }
         }
-        .onChange(of: GoalHistory(goalChanges)) {
-            Task { await model.load(metric, goals: GoalHistory(goalChanges)) }
+        .onChange(of: goals.history) {
+            Task { await model.load(metric, goals: goals.history) }
         }
     }
 
@@ -541,9 +540,9 @@ private struct WorkoutsDayCell: View {
 /// Fully expanded, this sheet is the day view.
 private struct DaySheet: View {
     @Environment(CalendarModel.self) private var model
-    @Query(sort: \HomeCard.position) private var homeCards: [HomeCard]
-    @Query private var goalChanges: [GoalChange]
-    @Query private var journalEntries: [JournalEntry]
+    @Environment(HomeStore.self) private var home
+    @Environment(GoalStore.self) private var goals
+    @Environment(JournalStore.self) private var journal
     let day: Date
     let metric: CalendarMetric
     @State private var snapshots: [CardKind: CardSnapshot] = [:]
@@ -561,9 +560,8 @@ private struct DaySheet: View {
     /// Each card as it looks on Home, preferring the 7-day variant when Home has both. Cards not on Home
     /// use their default look.
     private var cards: [CardID] {
-        let onHome = homeCards.compactMap(\.cardID)
-        return metric.kinds.map { kind in
-            let variants = onHome.filter { $0.kind == kind }.map(\.variant)
+        metric.kinds.map { kind in
+            let variants = home.cards.filter { $0.kind == kind }.map(\.variant)
             let variant = variants.contains(.week) ? .week : variants.first ?? kind.defaultVariant
             return CardID(kind: kind, variant: variant)
         }
@@ -584,7 +582,7 @@ private struct DaySheet: View {
                     .font(.title3.weight(.semibold))
                     .padding(.top, 20)
                 let dayKey = DayKey.make(day, calendar: .current)
-                DayTagsView(entries: journalEntries.filter { $0.dayKey == dayKey })
+                DayTagsView(entries: journal.entries.filter { $0.dayKey == dayKey })
                 if metric == .cycle { cycleSummary }
                 if metric == .activity || metric == .workouts, isLoaded {
                     if workouts.isEmpty {
@@ -603,7 +601,7 @@ private struct DaySheet: View {
         .environment(\.chartLastDay, day)
         .task(id: LoadKey(day: day, metric: metric)) {
             let key = LoadKey(day: day, metric: metric)
-            let newSnapshots = await model.snapshots(for: day, cards: cards, goals: GoalHistory(goalChanges))
+            let newSnapshots = await model.snapshots(for: day, cards: cards, goals: goals.history)
             // A load cancelled by tapping another day can finish after the newer one; drop it.
             guard !Task.isCancelled else { return }
             snapshots = newSnapshots
@@ -675,5 +673,5 @@ private struct DaySheet: View {
     CalendarView()
         .environment(CalendarModel(source: SampleDataSource()))
         .environment(\.healthSource, SampleDataSource())
-        .modelContainer(for: [HomeCard.self, GoalChange.self, JournalEntry.self], inMemory: true)
+        .previewStores()
 }

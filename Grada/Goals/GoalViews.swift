@@ -1,5 +1,4 @@
 import GradaDomain
-import SwiftData
 import SwiftUI
 
 extension GoalMetric {
@@ -14,15 +13,14 @@ extension GoalMetric {
 
 /// Settings › Goals: each goal, its latest change, edit, and re-pick a preset.
 struct GoalsView: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
-    @Query private var goalChanges: [GoalChange]
+    @Environment(GoalStore.self) private var goals
     @State private var sleepNeed = SleepNeed.baseline
     @State private var editing: GoalMetric?
     @State private var saveFailed = false
     @State private var pendingPreset: GoalPreset?
 
-    private var history: GoalHistory { GoalHistory(goalChanges) }
+    private var history: GoalHistory { goals.history }
     private var today: Date { Calendar.current.startOfDay(for: .now) }
 
     var body: some View {
@@ -53,7 +51,7 @@ struct GoalsView: View {
         }
         .sheet(item: $editing) { metric in
             GoalEditor(metric: metric, current: history.value(metric, on: today) ?? defaultValue(metric)) { value in
-                try GoalStore(context: modelContext, source: healthSource).edit(metric, to: value)
+                try goals.edit(metric, to: value)
             }
             .presentationDetents([.medium, .large])
         }
@@ -63,7 +61,7 @@ struct GoalsView: View {
             Button("Reset Goals") {
                 if let pendingPreset {
                     do {
-                        try GoalStore(context: modelContext, source: healthSource).start(with: pendingPreset.goals, reason: .preset)
+                        try goals.start(with: pendingPreset.goals, reason: .preset)
                     } catch {
                         saveFailed = true
                     }

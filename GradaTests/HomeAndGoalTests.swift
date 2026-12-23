@@ -137,85 +137,88 @@ struct HomeModelTests {
 @MainActor
 struct GoalStoreTests {
     private let calendar = Calendar.current
+    private let container: ModelContainer
 
-    private func store() throws -> GoalStore {
-        let container = try ModelContainer(for: GoalChange.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        return GoalStore(context: ModelContext(container), source: SampleDataSource())
+    init() throws {
+        container = try ModelStores.makeInMemoryContainer()
+    }
+
+    private func store() -> GoalStore {
+        GoalStore(container: container, source: SampleDataSource())
     }
 
     /// Two complete local weeks are available for review.
-    private func start(_ store: GoalStore, steps: Double) {
+    private func start(steps: Double) {
         let boundary = Goals.weekStart(on: .now, calendar: calendar)
         let weeksAgo = calendar.dayStart(byAdding: -14, to: boundary)
-        store.context.insert(GoalChange(GoalEntry(metric: .steps, value: steps, effectiveFrom: weeksAgo, reason: .edit)))
-        try? store.context.save()
+        container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: steps, effectiveFrom: weeksAgo, reason: .edit)))
+        try? container.mainContext.save()
     }
 
     @Test func nothingAdjustsWithoutAGoal() async throws {
-        let store = try store()
+        let store = store()
         #expect(try await store.adjustIfNeeded() == false)
-        #expect(store.history().isEmpty)
+        #expect(store.history.isEmpty)
     }
 
     /// Sample steps are about 9,000 a day, so a 5,000 goal is hit on every measured day: raised by 5%.
     @Test func raisesAGoalThatWasMetMostDays() async throws {
-        let store = try store()
-        start(store, steps: 5_000)
+        let store = store()
+        start(steps: 5_000)
         #expect(try await store.adjustIfNeeded() == true)
-        let automatic = store.history().entries.filter { $0.reason == .automatic && $0.metric == .steps }
+        let automatic = store.history.entries.filter { $0.reason == .automatic && $0.metric == .steps }
         #expect(automatic.first?.value == 5_250)
-        #expect(automatic.allSatisfy { $0.effectiveFrom > store.history().entries.first!.effectiveFrom })
+        #expect(automatic.allSatisfy { $0.effectiveFrom > store.history.entries.first!.effectiveFrom })
     }
 
     /// A 30,000 goal is hit on no day: lowered by 5%.
     @Test func lowersAGoalThatWasMissedMostDays() async throws {
-        let store = try store()
-        start(store, steps: 30_000)
+        let store = store()
+        start(steps: 30_000)
         #expect(try await store.adjustIfNeeded() == true)
-        let automatic = store.history().entries.filter { $0.reason == .automatic && $0.metric == .steps }
+        let automatic = store.history.entries.filter { $0.reason == .automatic && $0.metric == .steps }
         #expect(automatic.first?.value == 28_500)
     }
 
     @Test func adjustingTwiceDoesNotRepeatTheChange() async throws {
-        let store = try store()
-        start(store, steps: 5_000)
+        let store = store()
+        start(steps: 5_000)
         _ = try await store.adjustIfNeeded()
         #expect(try await store.adjustIfNeeded() == false)
     }
 
     @Test func recoveryVetoIsLazyAndAProcessedWeekStaysReviewed() async throws {
-        let store = try store()
+        let store = store()
         var checks = 0
         #expect(try await store.adjustIfNeeded {
             checks += 1
             return true
         } == false)
-        start(store, steps: 5_000)
+        start(steps: 5_000)
         #expect(try await store.adjustIfNeeded {
             checks += 1
             return true
         })
         #expect(checks == 1)
-        #expect(store.history().entries.count == 1)
-        #expect(store.history().value(.steps, on: .now) == 5_000)
-        let relaunched = GoalStore(context: ModelContext(store.context.container), source: SampleDataSource())
+        #expect(store.history.entries.count == 1)
+        #expect(store.history.value(.steps, on: .now) == 5_000)
+        let relaunched = self.store()
         #expect(try await relaunched.adjustIfNeeded() == false)
     }
 
     @Test func lateImportPromotesOnceAndPreservesEarlierLearning() async throws {
-        let store = try store()
         let today = calendar.startOfDay(for: .now)
         let yesterday = calendar.dayStart(byAdding: -1, to: today)
-        store.context.insert(GoalChange(GoalEntry(metric: .steps, value: 7_500, effectiveFrom: yesterday,
+        container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 7_500, effectiveFrom: yesterday,
                                                  reason: .learning, observationCount: 5)))
-        try store.context.save()
-        let relaunched = GoalStore(context: ModelContext(store.context.container), source: SampleDataSource())
-        #expect(relaunched.history().learningProgress(.steps, on: today)?.observationCount == 5)
+        try container.mainContext.save()
+        let relaunched = self.store()
+        #expect(relaunched.history.learningProgress(.steps, on: today)?.observationCount == 5)
         async let first = relaunched.recalibrateIfNeeded()
         async let second = relaunched.recalibrateIfNeeded()
         let changed = try await [first, second]
         #expect(changed.filter { $0 }.count == 1)
-        let history = relaunched.history()
+        let history = relaunched.history
         #expect(history.entries.filter { $0.reason == .calibrated }.count == 1)
         #expect(history.value(.steps, on: yesterday) == 7_500)
         #expect(history.isLearning(.steps, on: yesterday))
@@ -224,19 +227,19 @@ struct GoalStoreTests {
     }
 
     @Test func aPresetAndManualEditEndLearningForTheirMetrics() async throws {
-        let store = try store()
+        let store = store()
         try store.finishCalibration([:])
         try store.finishCalibration([:])
-        #expect(store.history().entries.count == GoalMetric.allCases.count)
+        #expect(store.history.entries.count == GoalMetric.allCases.count)
         try store.start(with: GoalPreset.balanced.goals, reason: .preset)
-        #expect(store.history().isLearning(.sleep, on: .now))
+        #expect(store.history.isLearning(.sleep, on: .now))
         let sleepGoal: TimeInterval = 8 * 3600
         try store.edit(.sleep, to: sleepGoal)
         try store.edit(.intensityMinutes, to: 60)
         let preview = try await store.calibration()
         try store.finishCalibration(preview)
         #expect(try await store.recalibrateIfNeeded() == false)
-        let history = store.history()
+        let history = store.history
         #expect(history.entries.count == GoalMetric.allCases.count)
         #expect(history.value(.intensityMinutes, on: .now) == 60)
         #expect(history.value(.sleep, on: .now) == sleepGoal)
@@ -245,13 +248,13 @@ struct GoalStoreTests {
     }
 
     @Test func balancedValueInRestoredHistoryDoesNotBecomeProvisional() async throws {
-        let store = try store()
+        let store = store()
         try store.start(with: GoalPreset.balanced.goals, reason: .preset)
         let preview = try await store.calibration()
         try store.finishCalibration(preview)
-        #expect(store.history().entries.count == GoalPreset.balanced.goals.count)
-        #expect(store.history().value(.steps, on: .now) == 7_500)
-        #expect(!store.history().isLearning(.steps, on: .now))
+        #expect(store.history.entries.count == GoalPreset.balanced.goals.count)
+        #expect(store.history.value(.steps, on: .now) == 7_500)
+        #expect(!store.history.isLearning(.steps, on: .now))
     }
 
     /// Hit 3 or 4 of 7 days: the goal holds. Weekly goals hold between 70% and 100% of the target.

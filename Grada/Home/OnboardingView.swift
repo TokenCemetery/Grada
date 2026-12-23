@@ -1,6 +1,5 @@
 import GradaDomain
 import os
-import SwiftData
 import SwiftUI
 
 /// First-launch setup, shown in place of the tabs so the Apple Health permission sheet can't dismiss it.
@@ -10,8 +9,8 @@ struct OnboardingView: View {
     @State private var saveFailed = false
     @State private var authorizationFailures: Set<String>?
     @Environment(\.healthImports) private var imports
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.healthSource) private var healthSource
+    @Environment(GoalStore.self) private var goalStore
+    @Environment(HomeStore.self) private var home
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
     @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
     let choosesCards: Bool
@@ -47,7 +46,7 @@ struct OnboardingView: View {
         case .calibration:
             CalibrationStep(authorizationFailures: authorizationFailures) { goals in
                 do {
-                    try GoalStore(context: modelContext, source: healthSource).finishCalibration(goals)
+                    try goalStore.finishCalibration(goals)
                     if choosesCards { push(.cards) }
                     Task { await imports.startBackgroundUpdates() }
                 } catch {
@@ -60,8 +59,8 @@ struct OnboardingView: View {
                 // Cards restored while setup was running count as chosen.
                 guard !didSeedHomeCards else { return }
                 do {
-                    if try modelContext.fetchCount(FetchDescriptor<HomeCard>()) == 0 {
-                        try HomeStore(context: modelContext).seed(persona)
+                    if try !home.hasSavedCards() {
+                        try home.seed(persona)
                         topCards = startingTopCards
                     }
                     didSeedHomeCards = true
@@ -215,14 +214,11 @@ private struct CalibrationStep: View {
     let authorizationFailures: Set<String>?
     let finish: ([GoalMetric: GoalCalibration]) -> Void
     @Environment(\.healthImports) private var imports
-    @Environment(\.modelContext) private var modelContext
-    @Environment(\.healthSource) private var healthSource
+    @Environment(GoalStore.self) private var store
     @State private var goals: [GoalMetric: GoalCalibration] = [:]
     @State private var result: CalibrationImportResult?
     @State private var readFailed = false
     @State private var attempt = 0
-
-    private var store: GoalStore { GoalStore(context: modelContext, source: healthSource) }
 
     var body: some View {
         Group {

@@ -1660,9 +1660,9 @@ struct JournalTests {
     private let today = Calendar.current.startOfDay(for: .now)
 
     init() throws {
-        let container = try ModelContainer(for: JournalEntry.self, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        context = ModelContext(container)
-        store = JournalStore(context: context)
+        let container = try ModelStores.makeInMemoryContainer()
+        context = container.mainContext
+        store = JournalStore(container: container)
     }
 
     @Test func togglingMarksAndUnmarksATag() {
@@ -1686,7 +1686,10 @@ struct JournalTests {
         removed.tagRawValue = "stress"
         context.insert(removed)
         try context.save()
+        store.toggle(.illness, on: today)
+        store.toggle(.illness, on: today)
         #expect(store.entries(on: today).isEmpty)
+        #expect(store.entries.map(\.tag) == [nil])
         #expect(try context.fetchCount(FetchDescriptor<JournalEntry>()) == 1)
     }
 
@@ -1701,8 +1704,9 @@ struct JournalTests {
         context.insert(JournalEntry(day: today, tag: .meditation, amount: nil))
         context.insert(JournalEntry(day: today, tag: .meditation, amount: nil))
         try context.save()
+        store.setAmount(10, for: .meditation, on: today)
         #expect(store.entries(on: today).count == 1)
-        try context.save()
+        #expect(store.entries.count == 1)
         #expect(try context.fetchCount(FetchDescriptor<JournalEntry>()) == 1)
     }
 }

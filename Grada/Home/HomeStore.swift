@@ -1,5 +1,8 @@
+import Combine
 import Foundation
 import GradaDomain
+import Observation
+import os
 import SwiftData
 
 /// A card the user placed on the home screen.
@@ -35,13 +38,35 @@ final class HomeCard {
     }
 }
 
-/// Writes the Home layout: the saved cards and their positions.
-@MainActor
-struct HomeStore {
-    let context: ModelContext
+/// Reads and writes the Home layout: the saved cards and their positions. One instance, created in `GradaApp`, serves
+/// every screen. Only `seed` saves at once; the other changes are left to the main context's autosave.
+@Observable
+final class HomeStore {
+    /// The saved cards this version knows, in Home's order. Retired kinds, and kinds from a newer version, are left
+    /// out but stay stored (#167). iCloud can deliver a card twice, see `removeDuplicates`.
+    private(set) var cards: [CardID] = []
+    /// Whether nothing is stored, not even a card this version doesn't know.
+    private(set) var isEmpty = true
+
+    private let container: ModelContainer
+    @ObservationIgnored private var changes: AnyCancellable?
+
+    private var context: ModelContext { container.mainContext }
+
+    init(container: ModelContainer) {
+        self.container = container
+        refresh()
+        changes = ModelStores.changes(in: container).sink { [weak self] in self?.refresh() }
+    }
+
+    /// Reads the store itself, so cards that arrived a moment ago count.
+    func hasSavedCards() throws -> Bool {
+        try context.fetchCount(FetchDescriptor<HomeCard>()) > 0
+    }
 
     /// Saves the persona's cards as a fresh Home. On failure they're undone, so another try doesn't add a second set.
     func seed(_ persona: CardPersona) throws {
+        defer { refresh() }
         for (position, card) in persona.cards.enumerated() {
             context.insert(HomeCard(card, position: position))
         }
@@ -53,31 +78,60 @@ struct HomeStore {
         }
     }
 
-    /// Adds `card` after every saved card, `saved` sorted by position.
-    func add(_ card: CardID, after saved: [HomeCard]) {
-        context.insert(HomeCard(card, position: (saved.last?.position ?? -1) + 1))
+    /// Adds `card` after every saved card.
+    func add(_ card: CardID) {
+        guard let rows = savedRows() else { return }
+        context.insert(HomeCard(card, position: (rows.last?.position ?? -1) + 1))
+        refresh()
     }
 
-    /// Deletes `removed` and numbers `remaining` in their order.
-    func delete(_ removed: [HomeCard], remaining: [HomeCard]) {
-        for card in removed { context.delete(card) }
-        reorder(remaining)
+    /// Deletes `removed` and numbers the cards that remain in their order.
+    func delete(_ removed: [CardID]) {
+        guard let rows = savedRows() else { return }
+        for row in rows {
+            if let card = row.cardID, removed.contains(card) { context.delete(row) }
+        }
+        reorder(cards.filter { !removed.contains($0) })
     }
 
     /// Numbers `ordered` from 0 in their order.
-    func reorder(_ ordered: [HomeCard]) {
-        for (position, card) in ordered.enumerated() where card.position != position {
-            card.position = position
+    func reorder(_ ordered: [CardID]) {
+        guard var rows = savedRows() else { return }
+        for (position, card) in ordered.enumerated() {
+            // Taken out once numbered, so a card stored twice gets both its rows numbered.
+            guard let index = rows.firstIndex(where: { $0.cardID == card }) else { continue }
+            let row = rows.remove(at: index)
+            if row.position != position { row.position = position }
         }
+        refresh()
     }
 
     /// A second device can pick its starting cards before iCloud delivers the existing ones, so the same card can
-    /// arrive twice. Keeps the first of each kind and variant, `cards` sorted by position.
-    func removeDuplicates(_ cards: [HomeCard]) {
+    /// arrive twice. Keeps the first of each kind and variant.
+    func removeDuplicates() {
+        guard let rows = savedRows() else { return }
         var seen = Set<CardID>()
-        for card in cards {
-            guard let id = card.cardID, !seen.insert(id).inserted else { continue }
-            context.delete(card)
+        for row in rows {
+            guard let id = row.cardID, !seen.insert(id).inserted else { continue }
+            context.delete(row)
+        }
+        refresh()
+    }
+
+    private func refresh() {
+        guard let rows = savedRows() else { return }
+        let latest = rows.compactMap(\.cardID)
+        if latest != cards { cards = latest }
+        if rows.isEmpty != isEmpty { isEmpty = rows.isEmpty }
+    }
+
+    /// Every stored card by position, or nil if they can't be read.
+    private func savedRows() -> [HomeCard]? {
+        do {
+            return try context.fetch(FetchDescriptor<HomeCard>(sortBy: [SortDescriptor(\.position)]))
+        } catch {
+            Logger(subsystem: "Grada", category: "Home").error("Reading Home cards failed: \(error.localizedDescription)")
+            return nil
         }
     }
 }

@@ -257,13 +257,13 @@ struct ImportWindowTests {
     /// widgets read the goals (#311). Sample steps are about 9,000 a day, so a 30,000 goal is lowered.
     @Test func importsReviewGoalsBeforePublishing() async throws {
         let sample = SampleDataSource()
-        let goals = GoalStore(context: container.mainContext, source: sample)
+        let goals = GoalStore(container: container, source: sample)
         let weeksAgo = calendar.dayStart(byAdding: -14, to: Goals.weekStart(on: .now, calendar: calendar))
         container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 30_000, effectiveFrom: weeksAgo, reason: .edit)))
         try container.mainContext.save()
         var published: [Double] = []
         let refresh = HealthRefresh(importer: importer, goals: goals, source: sample) {
-            published.append(goals.history().value(.steps, on: .now) ?? 0)
+            published.append(goals.history.value(.steps, on: .now) ?? 0)
         }
         await importer.importRecent()
         #expect(published.isEmpty)

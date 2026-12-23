@@ -51,7 +51,7 @@ final class HealthRefresh {
     /// Updates the morning report and the widgets after health data or goals changed.
     func publish() async {
         // The first import runs before the user accepts their starting goals.
-        guard !goals.history().isEmpty else { return }
+        guard !goals.history.isEmpty else { return }
         await onPublish()
     }
 

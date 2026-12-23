@@ -1,5 +1,7 @@
+import Combine
 import Foundation
 import GradaDomain
+import Observation
 import os
 import SwiftData
 
@@ -56,41 +58,50 @@ final class GoalChange {
 }
 
 extension GoalHistory {
-    init(_ changes: [GoalChange]) {
-        self.init(changes.compactMap(\.entry))
-    }
-
-    /// Every goal change stored in `context`. Views read them through `@Query` instead.
+    /// Every goal change stored in `context`. Everything but the store reads `GoalStore.history` instead.
     init(context: ModelContext) throws {
-        self.init(try context.fetch(FetchDescriptor<GoalChange>()))
-    }
-
-    /// For callers that carry on without goals: a failed read is logged, and every metric falls back to its default.
-    static func orEmpty(context: ModelContext) -> GoalHistory {
-        do {
-            return try GoalHistory(context: context)
-        } catch {
-            Logger(subsystem: "Grada", category: "Goals").error("Reading goals failed: \(error.localizedDescription)")
-            return GoalHistory()
-        }
+        self.init(try context.fetch(FetchDescriptor<GoalChange>()).compactMap(\.entry))
     }
 }
 
-/// Reads and writes goals, and runs the weekly adjustment.
-@MainActor
-struct GoalStore {
+/// Reads and writes goals, and runs the weekly adjustment. One instance, created in `GradaApp`, serves every screen,
+/// the imports, the notifications and the widgets.
+@Observable
+final class GoalStore {
     private typealias GoalUpdate = (change: GoalChange?, entry: GoalEntry)
 
-    let context: ModelContext
-    let source: HealthDataSource
-    var calendar: Calendar = .current
-
-    private var today: Date { calendar.startOfDay(for: .now) }
-
-    func history() -> GoalHistory {
-        var history = GoalHistory.orEmpty(context: context)
+    /// Every stored goal change, kept up to date with the store.
+    var history: GoalHistory {
+        var history = stored
         history.calendar = calendar
         return history
+    }
+
+    private var stored = GoalHistory()
+    private let container: ModelContainer
+    private let source: HealthDataSource
+    @ObservationIgnored private var changes: AnyCancellable?
+
+    private var context: ModelContext { container.mainContext }
+    /// Read on each use: the store outlives a change of time zone.
+    private var calendar: Calendar { .current }
+    private var today: Date { calendar.startOfDay(for: .now) }
+
+    init(container: ModelContainer, source: HealthDataSource) {
+        self.container = container
+        self.source = source
+        refresh()
+        changes = ModelStores.changes(in: container).sink { [weak self] in self?.refresh() }
+    }
+
+    /// A failed read keeps the goals already loaded: without any, the app would start onboarding again.
+    private func refresh() {
+        do {
+            let latest = try GoalHistory(context: context)
+            if latest != stored { stored = latest }
+        } catch {
+            Logger(subsystem: "Grada", category: "Goals").error("Reading goals failed: \(error.localizedDescription)")
+        }
     }
 
     func calibration() async throws -> [GoalMetric: GoalCalibration] {
@@ -226,6 +237,7 @@ struct GoalStore {
             for row in inserted { context.delete(row) }
             throw error
         }
+        refresh()
     }
 
     private func calibrationUpdates(_ results: [GoalMetric: GoalCalibration], latest: [GoalMetric: GoalChange],

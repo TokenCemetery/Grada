@@ -1,13 +1,11 @@
 import GradaDomain
-import SwiftData
 import SwiftUI
 
 struct HomeView: View {
     @Environment(HomeModel.self) private var model
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
-    @Query(sort: \HomeCard.position) private var cards: [HomeCard]
-    @Query private var goalChanges: [GoalChange]
+    @Environment(HomeStore.self) private var home
+    @Environment(GoalStore.self) private var goalStore
     @Environment(\.healthRefresh) private var healthRefresh
     @Environment(\.healthImports) private var imports
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
@@ -17,10 +15,10 @@ struct HomeView: View {
     /// Refreshes running now: launch and a return to the app can overlap a pull to refresh.
     @State private var refreshes = 0
 
-    private var cardIDs: [CardID] { cards.compactMap(\.cardID) }
+    private var cardIDs: [CardID] { home.cards }
     /// Every card Home shows or draws from: the top cards', then the grid's.
     private var shownCards: [CardID] { topCards.shown.flatMap(\.cards) + cardIDs }
-    private var goals: GoalHistory { GoalHistory(goalChanges) }
+    private var goals: GoalHistory { goalStore.history }
 
     var body: some View {
         NavigationStack {
@@ -87,7 +85,7 @@ struct HomeView: View {
             }
         }
         .onChange(of: cardIDs) { oldCards, newCards in
-            removeDuplicateCards()
+            home.removeDuplicates()
             let added = newCards.filter { !oldCards.contains($0) && model.snapshots[$0] == nil }
             if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
         }
@@ -126,12 +124,8 @@ struct HomeView: View {
         // Other refreshes reload through revision and goal changes. Pull-to-refresh always reads afresh (#268).
         if reason == .userRefresh {
             imports.clearReadCache()
-            await model.reload(shownCards, goals: GoalHistory.orEmpty(context: modelContext))
+            await model.reload(shownCards, goals: goals)
         }
-    }
-
-    private func removeDuplicateCards() {
-        HomeStore(context: modelContext).removeDuplicates(cards)
     }
 }
 
@@ -325,5 +319,5 @@ private struct ImportActivityView: View {
 #Preview {
     HomeView()
         .environment(HomeModel(source: SampleDataSource()))
-        .modelContainer(for: [HomeCard.self, GoalChange.self], inMemory: true)
+        .previewStores()
 }

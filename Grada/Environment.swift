@@ -17,3 +17,13 @@ extension EnvironmentValues {
     /// Import state and actions for screens; set once in `GradaApp`. Does nothing in previews and with sample data (#312).
     @Entry var healthImports: any HealthImports = NoHealthImports()
 }
+
+extension View {
+    /// The stores `GradaApp` creates, empty and in memory, for previews.
+    func previewStores() -> some View {
+        let container = try! ModelStores.makeInMemoryContainer()
+        return environment(GoalStore(container: container, source: SampleDataSource()))
+            .environment(HomeStore(container: container))
+            .environment(JournalStore(container: container))
+    }
+}

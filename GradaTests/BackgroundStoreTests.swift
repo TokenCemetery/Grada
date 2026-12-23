@@ -55,7 +55,7 @@ struct BackgroundStoreTests {
     }
 
     /// The main context isn't told to refresh: a row saved on the writer's context must show up in it by itself,
-    /// which is what lets `@Query` views follow imports.
+    /// which is what lets the stores follow changes made elsewhere.
     @Test func mainContextSeesBackgroundSaves() async throws {
         let main = container.mainContext
         #expect(try main.fetchCount(FetchDescriptor<DaySummary>()) == 0)

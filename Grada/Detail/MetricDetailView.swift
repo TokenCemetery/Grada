@@ -1,13 +1,12 @@
 import Charts
 import GradaDomain
-import SwiftData
 import SwiftUI
 
 /// One metric in depth: the card for the shown day, its trend, a breakdown, what it means, and related metrics.
 struct MetricDetailView: View {
     let route: MetricRoute
     @Environment(\.healthSource) private var baseSource
-    @Query private var goalChanges: [GoalChange]
+    @Environment(GoalStore.self) private var goals
     @Environment(\.openCalendar) private var openCalendar
     @State private var period: TrendPeriod = .month
     @State private var snapshot: CardSnapshot?
@@ -137,7 +136,7 @@ struct MetricDetailView: View {
         }
         .task {
             var builder = SnapshotBuilder.forDay(day, source: baseSource, calendar: calendar)
-            builder.goals = GoalHistory(goalChanges)
+            builder.goals = goals.history
             snapshot = try? await builder.snapshot(for: kind)
             if let snapshot {
                 // Its own task, so going back doesn't cancel Home's reload.
@@ -157,7 +156,7 @@ struct MetricDetailView: View {
         }
         .task(id: period) {
             var trendBuilder = TrendBuilder(source: source, calendar: calendar)
-            trendBuilder.goals = GoalHistory(goalChanges)
+            trendBuilder.goals = goals.history
             do {
                 trend = try await trendBuilder.trend(for: kind, period: period)
                 trendFailed = false
@@ -170,7 +169,7 @@ struct MetricDetailView: View {
             extraTrends = (try? await trendBuilder.extraTrends(for: kind, period: period)) ?? []
             trendLoaded = true
             breakdown = try? await Breakdown.load(for: kind, day: day, period: period, source: source, calendar: calendar,
-                                                  goals: GoalHistory(goalChanges))
+                                                  goals: goals.history)
         }
     }
 

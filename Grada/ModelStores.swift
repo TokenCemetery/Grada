@@ -1,3 +1,5 @@
+import Combine
+import CoreData
 import Foundation
 import os
 import SwiftData
@@ -70,6 +72,18 @@ enum ModelStores {
     /// In memory, for tests and for a launch whose store can't be opened.
     static func makeInMemoryContainer() throws -> ModelContainer {
         try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    /// Fires on the main queue after stored data changed: `didSave` for a save by any context of `container`, and the
+    /// remote-change notification for writes that go around its contexts, such as an iCloud import. SwiftData's own
+    /// observers (`ResultsObserver`, `HistoryObserver`) need iOS 27.
+    nonisolated static func changes(in container: ModelContainer) -> AnyPublisher<Void, Never> {
+        let saves = NotificationCenter.default.publisher(for: ModelContext.didSave)
+            .filter { ($0.object as? ModelContext)?.container === container }
+        // Not limited to `container`: a change elsewhere only costs a fetch that finds nothing new.
+        let remoteChanges = NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
+        // Contexts save on their own threads. Not `RunLoop.main`, which waits while a list scrolls.
+        return saves.merge(with: remoteChanges).map { _ in }.receive(on: DispatchQueue.main).eraseToAnyPublisher()
     }
 
     /// App data from the store all models shared before #111, copied out so it survives the move.

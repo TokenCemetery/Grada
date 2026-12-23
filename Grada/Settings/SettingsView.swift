@@ -551,6 +551,7 @@ private struct ProfileView: View {
 #Preview {
     SettingsView()
         .environment(HomeModel(source: SampleDataSource()))
+        .previewStores()
 }
 
 #if DEBUG && targetEnvironment(simulator)

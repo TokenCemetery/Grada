@@ -1,6 +1,5 @@
 import GradaDomain
 import os
-import SwiftData
 import WidgetKit
 
 /// Writes the cards the widgets can show to the App Group container, then asks WidgetKit to redraw them.
@@ -10,12 +9,12 @@ final class WidgetPublisher {
     static let kinds = CardKind.gallery.filter { $0.size == .square }
 
     private let source: HealthDataSource
-    private let context: ModelContext
+    private let goals: GoalStore
     private nonisolated static let logger = Logger(subsystem: "Grada", category: "Widgets")
 
-    init(source: HealthDataSource, context: ModelContext) {
+    init(source: HealthDataSource, goals: GoalStore) {
         self.source = source
-        self.context = context
+        self.goals = goals
     }
 
     func update() async {
@@ -25,7 +24,7 @@ final class WidgetPublisher {
             Self.logger.error("Loading stored days failed: \(error.localizedDescription)")
             builder = SnapshotBuilder(source: source)
         }
-        builder.goals = GoalHistory.orEmpty(context: context)
+        builder.goals = goals.history
         let now = builder.now
         var snapshots: [CardKind: CardSnapshot] = [:]
         await withTaskGroup(of: (CardKind, CardSnapshot?).self) { group in

@@ -6,23 +6,27 @@ import UserNotifications
 
 @main
 struct GradaApp: App {
-    private let modelContainer: ModelContainer
     @State private var homeModel: HomeModel
     @State private var calendarModel: CalendarModel
     private let healthSource: HealthDataSource
     private let healthRefresh: HealthRefresh
     private let healthImports: any HealthImports
+    private let goalStore: GoalStore
+    private let homeStore: HomeStore
+    private let journalStore: JournalStore
     private let appDefaults: UserDefaults
 
     init() {
         let container = Self.makeModelContainer()
-        modelContainer = container
-        let (home, calendar, source, refresh, imports) = Self.makeModels(container: container)
+        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(container: container)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
         healthRefresh = refresh
         healthImports = imports
+        goalStore = goals
+        homeStore = HomeStore(container: container)
+        journalStore = JournalStore(container: container)
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -34,11 +38,13 @@ struct GradaApp: App {
                 .defaultAppStorage(appDefaults)
                 .environment(homeModel)
                 .environment(calendarModel)
+                .environment(goalStore)
+                .environment(homeStore)
+                .environment(journalStore)
                 .environment(\.healthSource, healthSource)
                 .environment(\.healthRefresh, healthRefresh)
                 .environment(\.healthImports, healthImports)
         }
-        .modelContainer(modelContainer)
     }
 
     /// See `ModelStores`. If the stores on disk can't be opened, the app still launches with an in-memory store
@@ -87,13 +93,13 @@ struct GradaApp: App {
     }
 
     private static func makeModels(container: ModelContainer)
-        -> (HomeModel, CalendarModel, HealthDataSource, HealthRefresh, any HealthImports) {
+        -> (HomeModel, CalendarModel, HealthDataSource, GoalStore, HealthRefresh, any HealthImports) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
-            let refresh = HealthRefresh(importer: nil, goals: GoalStore(context: container.mainContext, source: source),
-                                        source: source)
-            return (HomeModel(source: source), CalendarModel(source: source), source, refresh, NoHealthImports())
+            let goals = GoalStore(container: container, source: source)
+            let refresh = HealthRefresh(importer: nil, goals: goals, source: source)
+            return (HomeModel(source: source), CalendarModel(source: source), source, goals, refresh, NoHealthImports())
         }
 #endif
         let reader = HealthKitReader()
@@ -106,15 +112,15 @@ struct GradaApp: App {
         // One cache for every screen, the notifications and the widgets, so each read is made once (#258).
         let source = CachedHealthSource(base: StoredHealthData(container: container, sources: importer.liveSources),
                                         cache: importer.readCache)
-        let notifier = ReportNotifier(source: source, context: container.mainContext)
-        let widgets = WidgetPublisher(source: source, context: container.mainContext)
+        let goals = GoalStore(container: container, source: source)
+        let notifier = ReportNotifier(source: source, goals: goals)
+        let widgets = WidgetPublisher(source: source, goals: goals)
         // Goals settle before the report and widgets show them, with or without a screen (#311).
-        let refresh = HealthRefresh(importer: importer, goals: GoalStore(context: container.mainContext, source: source),
-                                    source: source) {
+        let refresh = HealthRefresh(importer: importer, goals: goals, source: source) {
             await notifier.update()
             await widgets.update()
         }
-        return (HomeModel(source: source), CalendarModel(source: source), source, refresh, importer)
+        return (HomeModel(source: source), CalendarModel(source: source), source, goals, refresh, importer)
     }
 }
 
@@ -124,8 +130,8 @@ struct RootView: View {
     @Environment(\.healthImports) private var imports
     @Environment(\.healthRefresh) private var healthRefresh
     @Environment(\.scenePhase) private var scenePhase
-    @Query private var goalChanges: [GoalChange]
-    @Query private var homeCards: [HomeCard]
+    @Environment(GoalStore.self) private var goals
+    @Environment(HomeStore.self) private var home
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
     @AppStorage("didStartCalibration") private var didStartCalibration = false
     @State private var tab = Tab.home
@@ -135,17 +141,17 @@ struct RootView: View {
     private enum Tab { case home, calendar, journal, settings }
 
     /// Only on a fresh install: someone who removed every card keeps an empty Home.
-    private var choosesCards: Bool { !didSeedHomeCards && homeCards.isEmpty }
+    private var choosesCards: Bool { !didSeedHomeCards && home.isEmpty }
 
     /// Fresh installs, and goals still due once Apple Health has been answered.
-    private var showsOnboarding: Bool { choosesCards || (isAuthorized && goalChanges.isEmpty) }
+    private var showsOnboarding: Bool { choosesCards || (isAuthorized && goals.history.isEmpty) }
 
     var body: some View {
         // In place of the tabs rather than a sheet: Apple Health's permission sheet dismisses a sheet it appears over,
         // which would start onboarding over.
         Group {
             if showsOnboarding {
-                OnboardingView(welcomes: choosesCards && !didStartCalibration, choosesGoals: goalChanges.isEmpty,
+                OnboardingView(welcomes: choosesCards && !didStartCalibration, choosesGoals: goals.history.isEmpty,
                                choosesCards: choosesCards) {
                     didStartCalibration = true
                 }
@@ -164,7 +170,7 @@ struct RootView: View {
         })
         .preferredColorScheme(appearance.colorScheme)
         // Imports publish after calibration. Setup, edits and weekly reviews can also change targets on their own.
-        .onChange(of: GoalHistory(goalChanges)) { previous, current in
+        .onChange(of: goals.history) { previous, current in
             guard previous.isEmpty || GoalMetric.allCases.contains(where: { metric in
                 guard let latest = current.latestChange(metric)?.entry,
                       latest.reason != .learning, latest.reason != .calibrated else { return false }
@@ -173,7 +179,7 @@ struct RootView: View {
             Task { await healthRefresh?.publish() }
         }
         // Cards that iCloud brings from another device count as chosen.
-        .onChange(of: homeCards.isEmpty, initial: true) { _, isEmpty in
+        .onChange(of: home.isEmpty, initial: true) { _, isEmpty in
             if !isEmpty { didSeedHomeCards = true }
         }
         // On every return too: asks again if the permission sheet timed out in the background (#128). A fresh install
@@ -207,7 +213,7 @@ struct RootView: View {
     private func authorizeAndImport() async {
         await imports.authorize()
         isAuthorized = true
-        guard !goalChanges.isEmpty else { return }
+        guard !goals.history.isEmpty else { return }
         // Skipped at launch while the permission sheet was still due.
         await imports.startBackgroundUpdates()
         await imports.importHistoryIfNeeded()

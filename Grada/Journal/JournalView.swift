@@ -1,14 +1,12 @@
 import Combine
 import GradaDomain
-import SwiftData
 import SwiftUI
 
 /// Tags for today or a past day, grouped like the tag list. Amount tags show a stepper once marked.
 struct JournalView: View {
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
     @Environment(\.healthImports) private var imports
-    @Query private var goalChanges: [GoalChange]
+    @Environment(GoalStore.self) private var goals
     @State private var morning: DailyReport?
     @State private var evening: DailyReport?
     /// The days `morning` and `evening` are for: another day's stay on screen, dimmed, while the shown day's load.
@@ -17,7 +15,7 @@ struct JournalView: View {
     @State private var reportCache = ReportCache()
     /// A report row's detail screen.
     @State private var openedRoute: MetricRoute?
-    @Query private var allEntries: [JournalEntry]
+    @Environment(JournalStore.self) private var journal
     @State private var day = Calendar.current.startOfDay(for: .now)
     /// Changes on every save, for the haptic and the checkmark bounce.
     @State private var saves = 0
@@ -32,17 +30,9 @@ struct JournalView: View {
 
     private let calendar = Calendar.current
     private var today: Date { calendar.startOfDay(for: .now) }
-    private var store: JournalStore { JournalStore(context: modelContext) }
 
-    /// The shown day's entries; the first wins if iCloud delivered duplicates.
-    private var entries: [JournalTag: JournalEntry] {
-        let key = DayKey.make(day, calendar: calendar)
-        var result: [JournalTag: JournalEntry] = [:]
-        for entry in allEntries where entry.dayKey == key {
-            if let tag = entry.tag, result[tag] == nil { result[tag] = entry }
-        }
-        return result
-    }
+    /// The shown day's entries.
+    private var entries: [JournalTag: LoggedTag] { journal.entries(on: day) }
 
     /// The first tag row, which "Log Tags" scrolls to.
     private static let firstTag = JournalTag.Group.allCases.first!.tags.first!.id
@@ -120,7 +110,7 @@ struct JournalView: View {
                 .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
                 .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
                 // Reloads for another day and whenever new Health data is saved.
-                .task(id: ReportKey(day: day, revision: imports.revision, goals: GoalHistory(goalChanges))) {
+                .task(id: ReportKey(day: day, revision: imports.revision, goals: goals.history)) {
                     await loadReports()
                 }
                 .task(id: imports.revision) {
@@ -158,7 +148,7 @@ struct JournalView: View {
     /// it ready (#257).
     private func loadReports() async {
         let day = day
-        let inputs = ReportCache.Inputs(revision: imports.revision, goals: GoalHistory(goalChanges), today: today)
+        let inputs = ReportCache.Inputs(revision: imports.revision, goals: goals.history, today: today)
         await withTaskGroup(of: DailyReport.self) { group in
             for kind in [DailyReport.Kind.morning, .evening] {
                 group.addTask {
@@ -184,7 +174,7 @@ struct JournalView: View {
     private var effectCaptions: [JournalTag: String] {
         guard let nights else { return [:] }
         var logged: [String: Set<JournalTag>] = [:]
-        for entry in allEntries {
+        for entry in journal.entries {
             var tags = logged[entry.dayKey] ?? []
             if let tag = entry.tag { tags.insert(tag) }
             logged[entry.dayKey] = tags
@@ -194,7 +184,7 @@ struct JournalView: View {
 
     private var alcoholDayBefore: Bool {
         let key = DayKey.make(calendar.dayStart(byAdding: -1, to: day), calendar: calendar)
-        return allEntries.contains { $0.dayKey == key && $0.tag == .alcohol }
+        return journal.entries.contains { $0.dayKey == key && $0.tag == .alcohol }
     }
 
     /// The shown day's suggestions by tag, without tags already logged or dismissed.
@@ -229,8 +219,8 @@ struct JournalView: View {
         } ?? caption
         HStack {
             Button {
-                store.toggle(tag, on: day)
-                if let amount = suggestion?.amount { store.setAmount(amount, for: tag, on: day) }
+                journal.toggle(tag, on: day)
+                if let amount = suggestion?.amount { journal.setAmount(amount, for: tag, on: day) }
                 saves += 1
             } label: {
                 HStack {
@@ -268,7 +258,7 @@ struct JournalView: View {
             Stepper(amount.formatted(entry.amount ?? amount.initial),
                     value: Binding(get: { entry.amount ?? amount.initial },
                                    set: {
-                                       store.setAmount($0, for: tag, on: day)
+                                       journal.setAmount($0, for: tag, on: day)
                                        saves += 1
                                    }),
                     in: amount.range, step: amount.step)
@@ -340,7 +330,7 @@ private struct DayPicker: View {
 
 /// The day's tags as a wrapped row, for the calendar's day sheet.
 struct DayTagsView: View {
-    let entries: [JournalEntry]
+    let entries: [LoggedTag]
 
     var body: some View {
         let tagged = entries.compactMap { entry in entry.tag.map { (tag: $0, amount: entry.amount) } }
@@ -404,5 +394,5 @@ private struct FlowLayout: Layout {
     JournalView()
         .environment(HomeModel(source: SampleDataSource()))
         .environment(\.healthSource, SampleDataSource())
-        .modelContainer(for: [JournalEntry.self, GoalChange.self], inMemory: true)
+        .previewStores()
 }

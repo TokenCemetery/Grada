@@ -2,7 +2,6 @@ import Foundation
 import GradaDomain
 import Observation
 import os
-import SwiftData
 import UserNotifications
 
 /// Sends the morning and evening reports and the afternoon check-in as local notifications. Runs after each
@@ -20,13 +19,13 @@ final class ReportNotifier {
     }
 
     private let source: HealthDataSource
-    private let context: ModelContext
+    private let goals: GoalStore
     private let defaults = UserDefaults.standard
     private let logger = Logger(subsystem: "Grada", category: "Reports")
 
-    init(source: HealthDataSource, context: ModelContext) {
+    init(source: HealthDataSource, goals: GoalStore) {
         self.source = source
-        self.context = context
+        self.goals = goals
     }
 
     /// The morning report waits for last night's sleep and the wake-up. Before the wake-up it is (re)scheduled
@@ -65,7 +64,7 @@ final class ReportNotifier {
         let tomorrow = calendar.dayStart(byAdding: 1, to: today)
         do {
             var builder = SnapshotBuilder(source: source)
-            builder.goals = try GoalHistory(context: context)
+            builder.goals = goals.history
             // Loaded even when it isn't sent: it saves today's plan, which the check-in and the evening report follow.
             let report = try await DailyReport.load(.morning, builder, defaults: defaults)
             if morning, report.hasData {
