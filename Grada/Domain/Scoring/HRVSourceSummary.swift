@@ -42,11 +42,4 @@ nonisolated struct HRVSourceSummary: Equatable {
     static func make(_ nights: [NightSource?], showsPreviousNight: Bool, baselineNights: Int) -> HRVSourceSummary? {
         make(Array(nights.dropLast(showsPreviousNight ? 1 : 0).suffix(baselineNights + 1)))
     }
-
-    /// "Apple Watch · Apple Health": the origins as stored, then the connection's name, from `names` by ID.
-    static func label(_ source: NightSource, names: [String: String]) -> String {
-        let connection = names[source.connection] ?? source.connection
-        let origins = source.origins.filter { $0 != connection }
-        return origins.isEmpty ? connection : (origins + [connection]).joined(separator: " · ")
-    }
 }

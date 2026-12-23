@@ -358,18 +358,6 @@ nonisolated extension QuantityMetric {
         default: 0
         }
     }
-
-    /// Smallest half-width of the normal range, so normal day-to-day noise isn't flagged.
-    var minimumHalfWidth: Double {
-        switch self {
-        case .restingHeartRate: 3
-        case .hrv: 6
-        case .oxygenSaturation: 1.5
-        case .respiratoryRate: 1
-        case .wristTemperature: 0.4
-        default: 0
-        }
-    }
 }
 
 nonisolated extension HRVStatus.State {

@@ -109,22 +109,6 @@ nonisolated struct HealthProfile: Equatable {
     var restingHeartRate: Double?
     /// Without a sleep goal; the same one Sleep Need uses.
     var sleepNeed: TimeInterval?
-
-    static func load(from source: HealthDataSource) async throws -> HealthProfile {
-        let age = try await source.age()
-        let highest = try await source.highestHeartRate(days: 365)
-        let maxHeartRate = Resources.maxHeartRate(age: age, highestRecorded: highest)
-        // With an age, the recorded value is the source only when it raised the formula's value (#241).
-        let fromFormula = Resources.maxHeartRate(age: age, highestRecorded: nil)
-        return HealthProfile(
-            age: age,
-            sex: try await source.biologicalSex(),
-            maxHeartRate: maxHeartRate,
-            maxHeartRateSource: maxHeartRate == nil ? nil : (maxHeartRate == fromFormula ? .age : .highestRecorded),
-            restingHeartRate: Baseline.average(try await source.daily(.restingHeartRate, days: 8).compactMap(\.value)),
-            sleepNeed: try await SnapshotBuilder(source: source).personalSleepNeed()
-        )
-    }
 }
 
 /// Estimated energy through the day, 0–100, from heart rate: sleep and rest charge it,

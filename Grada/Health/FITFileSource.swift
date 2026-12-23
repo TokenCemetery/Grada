@@ -15,7 +15,7 @@ final class FITFileSource: LiveHealthSource {
     private var timeline: [SleepPeriod]?
     private let logger = Logger(subsystem: "Grada", category: "FITFileSource")
 
-    static let defaultTimelineURL = URL.applicationSupportDirectory.appending(path: "FIT sleep stages.json")
+    nonisolated static let defaultTimelineURL = URL.applicationSupportDirectory.appending(path: "FIT sleep stages.json")
 
     init(timelineURL: URL = defaultTimelineURL, calendar: Calendar = .autoupdatingCurrent) {
         self.timelineURL = timelineURL

@@ -7,6 +7,7 @@ import Foundation
 /// sleep; workout detail from the workout's own source, with heart rate over its time when that source has none;
 /// activity time, intake and menstrual flow from the first source with any; heart rate recovery and effort from each
 /// workout's own source.
+@MainActor
 protocol LiveHealthSource: AnyObject {
     /// Stored with every value from this source, so it must never change once shipped.
     nonisolated var id: String { get }
@@ -55,6 +56,7 @@ extension LiveHealthSource {
 
 /// Somewhere Grada imports health data from: Apple Health, or a direct connection to a device's service.
 /// Imported data is stored per source and merged when cards read it, in the order sources are listed.
+@MainActor
 protocol HealthSource: LiveHealthSource {
     /// Shown to the user, e.g. while its history imports.
     var name: String { get }

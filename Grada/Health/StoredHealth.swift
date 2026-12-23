@@ -151,13 +151,6 @@ nonisolated final class WorkoutRecord {
     }
 }
 
-nonisolated enum DayKey {
-    static func make(_ day: Date, calendar: Calendar) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: day)
-        return String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
-    }
-}
-
 /// A plain copy of a `DaySummary`, so rows read on a background context can be used anywhere; SwiftData
 /// models must stay on the context that fetched them.
 nonisolated struct StoredDay {
