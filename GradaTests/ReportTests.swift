@@ -308,19 +308,19 @@ struct ReportTests {
         let cache = ReportCache()
         let inputs = ReportCache.Inputs(revision: 1, goals: GoalHistory(), today: today)
 
-        let first = await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
+        let first = try await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
         #expect(first.hasData && first.snapshots[.steps]?.value != nil)
-        let kept = await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
+        let kept = try await cache.report(.evening, day: past, inputs: inputs, source: source, calendar: calendar)
         #expect(cache.builds == 1, "The same day again is kept")
         #expect(kept.snapshots[.steps]?.value == first.snapshots[.steps]?.value)
-        _ = await cache.report(.morning, day: past, inputs: inputs, source: source, calendar: calendar)
+        _ = try await cache.report(.morning, day: past, inputs: inputs, source: source, calendar: calendar)
         #expect(cache.builds == 2, "Each report is kept on its own")
 
         let imported = ReportCache.Inputs(revision: 2, goals: GoalHistory(), today: today)
-        _ = await cache.report(.evening, day: past, inputs: imported, source: source, calendar: calendar)
+        _ = try await cache.report(.evening, day: past, inputs: imported, source: source, calendar: calendar)
         #expect(cache.builds == 3, "New Health data rebuilds it")
         let nextDay = ReportCache.Inputs(revision: 2, goals: GoalHistory(), today: calendar.date(byAdding: .day, value: 1, to: today)!)
-        _ = await cache.report(.evening, day: past, inputs: nextDay, source: source, calendar: calendar)
+        _ = try await cache.report(.evening, day: past, inputs: nextDay, source: source, calendar: calendar)
         #expect(cache.builds == 4, "So does a new day")
     }
 

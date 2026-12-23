@@ -23,9 +23,9 @@ final class ReportCache {
     /// Reports built rather than kept, for tests.
     private(set) var builds = 0
 
-    /// `kind`'s report for `day`. A report that fails to load comes back empty and isn't kept, so the next ask retries.
+    /// `kind`'s report for `day`. A report that fails to load isn't kept, so the next ask retries.
     func report(_ kind: DailyReport.Kind, day: Date, inputs: Inputs, source: HealthDataSource,
-                calendar: Calendar) async -> DailyReport {
+                calendar: Calendar) async throws -> DailyReport {
         if inputs != self.inputs { (self.inputs, reports, loaded) = (inputs, [:], nil) }
         let isToday = day == inputs.today
         if !isToday, let kept = reports[day]?[kind] { return kept }
@@ -37,7 +37,7 @@ final class ReportCache {
         var builder = SnapshotBuilder.forDay(day, source: stored, calendar: calendar)
         builder.goals = inputs.goals
         builds += 1
-        guard let report = try? await DailyReport.load(kind, builder) else { return DailyReport(kind: kind) }
+        let report = try await DailyReport.load(kind, builder)
         // Not when cancelled: a card may have given up halfway. Nor when the inputs changed meanwhile.
         if !isToday, !Task.isCancelled, inputs == self.inputs { reports[day, default: [:]][kind] = report }
         return report

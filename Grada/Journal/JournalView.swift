@@ -5,32 +5,36 @@ import SwiftUI
 
 /// Tags for today or a past day, grouped like the tag list. Amount tags show a stepper once marked.
 struct JournalView: View {
-    @Environment(\.healthSource) private var healthSource
+    @Environment(\.healthSource) private var source
     @Environment(\.healthImports) private var imports
     @Environment(GoalStore.self) private var goals
-    @State private var morning: DailyReport?
-    @State private var evening: DailyReport?
-    /// The days `morning` and `evening` are for: another day's stay on screen, dimmed, while the shown day's load.
-    @State private var morningDay: Date?
-    @State private var eveningDay: Date?
-    @State private var reportCache = ReportCache()
+    @Environment(JournalStore.self) private var journal
+
+    var body: some View {
+        JournalContent(model: JournalViewModel(source: source, goals: goals, journal: journal, imports: imports))
+    }
+}
+
+/// Its own view, since a view can't build its model from its own environment.
+private struct JournalContent: View {
+    @State private var model: JournalViewModel
+    @Environment(\.healthImports) private var imports
+    @Environment(GoalStore.self) private var goals
+    @Environment(JournalStore.self) private var journal
     /// A report row's detail screen.
     @State private var openedRoute: MetricRoute?
-    @Environment(JournalStore.self) private var journal
-    @State private var day = Calendar.current.startOfDay(for: .now)
     /// Changes on every save, for the haptic and the checkmark bounce.
     @State private var saves = 0
-    /// The last 90 nights, for how Alcohol and Caffeine change the night after.
-    @State private var nights: [Date: [TagEffect.Metric: Double]]?
-    /// Tags health data suggests for the shown day, and the day they're for.
-    @State private var suggestions: (day: Date, items: [JournalSuggestion]) = (.distantPast, [])
-    /// The shown day's cycle day from periods logged in Apple Health, and the day it's for; read-only (#137).
-    @State private var cycleDay: (day: Date, number: Int?) = (.distantPast, nil)
     /// Suggestions the user dismissed, as "dayKey:tag".
     @AppStorage(SettingsKey.dismissedJournalSuggestions) private var dismissed = ""
 
     private let calendar = Calendar.current
-    private var today: Date { calendar.startOfDay(for: .now) }
+
+    init(model: JournalViewModel) {
+        _model = State(initialValue: model)
+    }
+
+    private var day: Date { model.day }
 
     /// The shown day's entries.
     private var entries: [JournalTag: LoggedTag] { journal.entries(on: day) }
@@ -43,10 +47,16 @@ struct JournalView: View {
             ScrollViewReader { proxy in
                 List {
                     Section {
-                        DayPicker(day: $day, today: today, isSaved: !entries.isEmpty, saves: saves)
-                        if cycleDay.day == day, let number = cycleDay.number {
+                        DayPicker(day: $model.day, today: model.today, isSaved: !entries.isEmpty, saves: saves)
+                        switch model.cycleDay {
+                        case .loaded(let number?):
                             Label("Cycle day \(number)", systemImage: "drop")
                                 .foregroundStyle(.secondary)
+                        case .failed:
+                            Label { Text.loadFailed } icon: { Image(systemName: "drop") }
+                                .foregroundStyle(.secondary)
+                        case .loading, .loaded(nil):
+                            EmptyView()
                         }
                         // The tags sit below both reports, several screens down on a phone; this says Journal takes
                         // input and goes straight there, for the shown day (#283).
@@ -60,13 +70,13 @@ struct JournalView: View {
                     }
                     Section {
                         VStack(spacing: 24) {
-                            let advice = ReportAdvice.rows(morning: morning, evening: evening)
+                            let advice = ReportAdvice.rows(morning: model.morning.value, evening: model.evening.value)
                             if !advice.isEmpty {
                                 RecommendationsView(rows: advice)
-                                    .opacity(morningDay == day && eveningDay == day ? 1 : 0.4)
+                                    .opacity(model.hasShownDaysReports ? 1 : 0.4)
                             }
-                            ReportColumns(morning: morning, evening: evening, morningIsStale: morning != nil && morningDay != day,
-                                          eveningIsStale: evening != nil && eveningDay != day, day: day) { openedRoute = $0 }
+                            ReportColumns(morning: model.morning, evening: model.evening, morningIsStale: model.morningIsStale,
+                                          eveningIsStale: model.eveningIsStale, day: day) { openedRoute = $0 }
                         }
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
@@ -80,10 +90,11 @@ struct JournalView: View {
                                 .textCase(nil)
                                 .accessibilityAddTraits(.isHeader)
                             Text("Log what happened during the day: Grada links it to the night after, so evening drinks go on the day you had them.\n\nA dashed circle is a tag Grada suggests from your health data: tap it to keep it.\n\nTags are saved as you tap them.")
+                            if model.suggestions.isFailed { Text.loadFailed }
                         }
                         .padding(.top, 16)
                     }
-                    let captions = effectCaptions
+                    let captions = model.effectCaptions
                     let suggested = shownSuggestions
                     ForEach(JournalTag.Group.allCases, id: \.self) { group in
                         Section {
@@ -93,7 +104,10 @@ struct JournalView: View {
                         } footer: {
                             // Explains the captions on Alcohol and Caffeine, which are Lifestyle tags.
                             if group == .lifestyle {
-                                Text("Under Alcohol and Caffeine, the night after days you logged them is compared with nights after days you logged other tags in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Under Alcohol and Caffeine, the night after days you logged them is compared with nights after days you logged other tags in the last \(TagEffect.windowDays) days. A change shows only when it's clearly bigger than how much your nights vary, each side needs \(TagEffect.minimumNights) nights, and nights after Illness or Night shift are left out.")
+                                    if model.nights.isFailed { Text.loadFailed }
+                                }
                             }
                         }
                     }
@@ -110,91 +124,29 @@ struct JournalView: View {
                 .navigationDestination(for: MetricRoute.self) { MetricDetailView(route: $0) }
                 .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
                 .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
-                // Reloads for another day and whenever new Health data is saved.
-                .task(id: ReportKey(day: day, revision: imports.revision, goals: goals.history)) {
-                    await loadReports()
-                }
-                .task(id: imports.revision) {
-                    nights = try? await TagEffect.nights(source: healthSource)
-                }
-                .task(id: ReportKey(day: day, revision: imports.revision)) {
-                    let number = await Cycle.day(on: day, source: healthSource, calendar: calendar, now: .now)
-                    guard !Task.isCancelled else { return }
-                    cycleDay = (day, number)
-                }
-                .task(id: SuggestionKey(day: day, revision: imports.revision, alcoholDayBefore: alcoholDayBefore)) {
-                    let items = (try? await JournalSuggestion.load(day: day, alcoholDayBefore: alcoholDayBefore,
-                                                                   source: healthSource, calendar: calendar)) ?? []
-                    guard !Task.isCancelled else { return }
-                    suggestions = (day, items)
-                }
+                // The model reloads what each change affects.
+                .onAppear { model.appeared() }
+                .onDisappear { model.disappeared() }
+                .onChange(of: imports.revision) { model.importsChanged() }
+                .onChange(of: goals.history) { model.goalsChanged() }
+                .onChange(of: journal.entries) { model.journalChanged() }
                 // A tapped report notification opens today's.
-                .onChange(of: NotificationRouter.shared.journalRequests) { day = today }
-                // Posted at midnight, or on wake if the phone slept through it. Left on the day that was today, the view
-                // would log the new day's tags on yesterday (#160).
+                .onChange(of: NotificationRouter.shared.journalRequests) { model.showToday() }
+                // Posted at midnight, or on wake if the phone slept through it.
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
-                    if day == calendar.dayStart(byAdding: -1, to: today) { day = today }
+                    model.calendarDayChanged()
                 }
             }
         }
-    }
-
-    private struct ReportKey: Equatable {
-        let day: Date
-        let revision: Int
-        var goals = GoalHistory()
-    }
-
-    /// Both reports at once, each shown as soon as it's in; then the day before, so the previous-day button finds
-    /// it ready (#257).
-    private func loadReports() async {
-        let day = day
-        let inputs = ReportCache.Inputs(revision: imports.revision, goals: goals.history, today: today)
-        await withTaskGroup(of: DailyReport.self) { group in
-            for kind in [DailyReport.Kind.morning, .evening] {
-                group.addTask {
-                    await reportCache.report(kind, day: day, inputs: inputs, source: healthSource, calendar: calendar)
-                }
-            }
-            for await report in group where !Task.isCancelled {
-                switch report.kind {
-                case .morning: (morning, morningDay) = (report, day)
-                case .evening: (evening, eveningDay) = (report, day)
-                }
-            }
-        }
-        guard !Task.isCancelled else { return }
-        let previous = calendar.dayStart(byAdding: -1, to: day)
-        for kind in [DailyReport.Kind.morning, .evening] {
-            _ = await reportCache.report(kind, day: previous, inputs: inputs, source: healthSource, calendar: calendar)
-        }
-    }
-
-    /// Each compared tag's line on the night after, from every logged day and the loaded nights. A day with only
-    /// removed tags still gets a key: it was journaled (#239).
-    private var effectCaptions: [JournalTag: String] {
-        guard let nights else { return [:] }
-        var logged: [String: Set<JournalTag>] = [:]
-        for entry in journal.entries {
-            var tags = logged[entry.dayKey] ?? []
-            if let tag = entry.tag { tags.insert(tag) }
-            logged[entry.dayKey] = tags
-        }
-        return TagEffect.effects(logged: logged, nights: nights, calendar: calendar).mapValues(TagEffect.caption)
-    }
-
-    private var alcoholDayBefore: Bool {
-        let key = DayKey.make(calendar.dayStart(byAdding: -1, to: day), calendar: calendar)
-        return journal.entries.contains { $0.dayKey == key && $0.tag == .alcohol }
     }
 
     /// The shown day's suggestions by tag, without tags already logged or dismissed.
     private var shownSuggestions: [JournalTag: JournalSuggestion] {
-        guard suggestions.day == day else { return [:] }
+        guard let items = model.suggestions.value else { return [:] }
         let logged = entries
         let key = DayKey.make(day, calendar: calendar)
         let dismissedKeys = Set(dismissed.split(separator: ",").map(String.init))
-        return Dictionary(suggestions.items.filter { logged[$0.tag] == nil && !dismissedKeys.contains("\(key):\($0.tag.rawValue)") }
+        return Dictionary(items.filter { logged[$0.tag] == nil && !dismissedKeys.contains("\(key):\($0.tag.rawValue)") }
             .map { ($0.tag, $0) }) { first, _ in first }
     }
 
@@ -202,12 +154,6 @@ struct JournalView: View {
         // The latest 200 are plenty: suggestions only show for days someone goes back to.
         let keys = dismissed.split(separator: ",").map(String.init) + ["\(DayKey.make(day, calendar: calendar)):\(suggestion.tag.rawValue)"]
         dismissed = keys.suffix(200).joined(separator: ",")
-    }
-
-    private struct SuggestionKey: Equatable {
-        let day: Date
-        let revision: Int
-        let alcoholDayBefore: Bool
     }
 
     @ViewBuilder

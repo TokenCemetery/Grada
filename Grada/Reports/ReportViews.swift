@@ -4,9 +4,8 @@ import SwiftUI
 /// Journal's reports: side by side where there's room (iPad), stacked otherwise. A `List` can't place
 /// sections side by side, so each report draws its own grouped card inside one clear row.
 struct ReportColumns: View {
-    /// Nil before the first load.
-    let morning: DailyReport?
-    let evening: DailyReport?
+    let morning: LoadState<DailyReport>
+    let evening: LoadState<DailyReport>
     /// Reports for another day, shown while `day`'s load.
     var morningIsStale = false
     var eveningIsStale = false
@@ -34,8 +33,8 @@ struct ReportColumns: View {
 /// A report: one row per card, each opening its detail screen.
 struct ReportCard: View {
     let kind: DailyReport.Kind
-    /// Nil before the first load, when placeholder rows stand in.
-    let report: DailyReport?
+    /// Placeholder rows stand in before the first load.
+    let report: LoadState<DailyReport>
     /// Another day's report, dimmed while this day's loads, so the screen doesn't flash a spinner on every day change.
     var isStale = false
     let day: Date
@@ -45,17 +44,20 @@ struct ReportCard: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
+    private var isLoading: Bool {
+        if case .loading = report { true } else { isStale }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            ReportHeader(title: kind.title, isLoading: report == nil || isStale)
+            ReportHeader(title: kind.title, isLoading: isLoading)
             VStack(alignment: .leading, spacing: 0) {
                 content
             }
             .opacity(isStale ? 0.4 : 1)
             .disabled(isStale)
             // The header's spinner says it's loading; another day's values would only mislead.
-            .accessibilityHidden(report == nil || isStale)
+            .accessibilityHidden(isLoading)
             .animation(.default, value: isStale)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
@@ -64,7 +66,8 @@ struct ReportCard: View {
 
     @ViewBuilder
     private var content: some View {
-        if let report {
+        switch report {
+        case .loaded(let report):
             if report.hasData {
                 let rows = kind.kinds.compactMap { card in
                     report.snapshots[card].flatMap { $0.value == nil ? nil : (card, $0) }
@@ -75,22 +78,29 @@ struct ReportCard: View {
                 }
             } else {
                 // Only the morning report waits for data.
-                Text(isToday ? String(localized: "Waiting for last night's sleep from Apple Health.") : String(localized: "No sleep recorded that night."))
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    // Asks for its full wrapped height, so the card's flexible frame inside a List row can't cut it
-                    // to one line ending in "Apple Heal…" (#284).
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(16)
+                note(Text(isToday ? String(localized: "Waiting for last night's sleep from Apple Health.") : String(localized: "No sleep recorded that night.")))
             }
-        } else {
+        case .failed:
+            note(.loadFailed)
+        case .loading:
             ForEach(kind.kinds.indices, id: \.self) { index in
                 if index > 0 { Divider().padding(.leading, 56) }
                 placeholderRow(kind.kinds[index])
             }
             .redacted(reason: .placeholder)
         }
+    }
+
+    /// In place of the rows.
+    private func note(_ text: Text) -> some View {
+        text
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            // Asks for its full wrapped height, so the card's flexible frame inside a List row can't cut it
+            // to one line ending in "Apple Heal…" (#284).
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
     }
 
     /// A row's shape before its values are in, so the report doesn't jump when they arrive.

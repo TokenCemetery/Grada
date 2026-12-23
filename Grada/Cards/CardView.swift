@@ -8,6 +8,8 @@ struct CardView: View {
     let snapshot: CardSnapshot?
     /// The day the card shows, for the screens its vital tiles open; nil for today.
     var day: Date?
+    /// Says the card couldn't load, where a nil snapshot otherwise shows as loading.
+    var loadFailed = false
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -82,6 +84,9 @@ struct CardView: View {
             } else {
                 noData
             }
+        } else if loadFailed {
+            Spacer(minLength: 8)
+            Text.loadFailed.font(.subheadline).foregroundStyle(.secondary)
         } else {
             Spacer(minLength: 0)
             ProgressView().frame(maxWidth: .infinity)

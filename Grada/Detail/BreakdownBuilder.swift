@@ -26,6 +26,19 @@ enum Breakdown {
         }
     }
 
+    /// The title `kind`'s breakdown would have had, when it couldn't be read.
+    static func failedTitle(for kind: CardKind, day: Date, source: HealthDataSource, calendar: Calendar) -> String {
+        switch kind.family {
+        case .total: Breakdown.hourly([], unit: "", decimals: 0).title
+        case .vital: kind == .bloodPressure ? Breakdown.bloodPressure([]).title : Breakdown.heartRate([]).title
+        case .sleep: SnapshotBuilder.forDay(day, source: source, calendar: calendar).lastNightLabel
+        case .training: Breakdown.workouts([]).title
+        case .score:
+            kind == .resources ? Breakdown.resources(midnight: 0, now: 0, amounts: [:], nowLabel: "").title
+                : Breakdown.recovery([]).title
+        }
+    }
+
     /// Nil when the card has no breakdown, or nothing to show for the day.
     static func load(for kind: CardKind, day: Date, period: TrendPeriod, source: HealthDataSource,
                      calendar: Calendar, goals: GoalHistory = GoalHistory()) async throws -> Breakdown? {

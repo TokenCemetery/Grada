@@ -384,9 +384,11 @@ public final class HealthKitReader: HealthSource {
             // Clipped to the interval; overlapping sessions from two apps would count twice, which is rare enough.
             return sessions.reduce(0) { $0 + min($1.endDate, interval.end).timeIntervalSince(max($1.startDate, interval.start)) }
         case .daylight:
-            let statistics = try await HKStatisticsQueryDescriptor(
-                predicate: .quantitySample(type: HKQuantityType(.timeInDaylight), predicate: predicate), options: .cumulativeSum
-            ).result(for: store)
+            let statistics = try await Self.unlessNoData {
+                try await HKStatisticsQueryDescriptor(
+                    predicate: .quantitySample(type: HKQuantityType(.timeInDaylight), predicate: predicate), options: .cumulativeSum
+                ).result(for: store)
+            }
             return statistics?.sumQuantity().map { $0.doubleValue(for: .minute()) * 60 }
         }
     }
@@ -396,11 +398,20 @@ public final class HealthKitReader: HealthSource {
         case .alcoholicDrinks: (HKQuantityType(.numberOfAlcoholicBeverages), .count())
         case .caffeine: (HKQuantityType(.dietaryCaffeine), .gramUnit(with: .milli))
         }
-        let statistics = try await HKStatisticsQueryDescriptor(
-            predicate: .quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)),
-            options: .cumulativeSum
-        ).result(for: store)
+        let statistics = try await Self.unlessNoData {
+            try await HKStatisticsQueryDescriptor(
+                predicate: .quantitySample(type: type, predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)),
+                options: .cumulativeSum
+            ).result(for: store)
+        }
         return statistics?.sumQuantity()?.doubleValue(for: unit)
+    }
+
+    /// HealthKit can report a statistics query that matched no samples as an error. Having nothing logged isn't a
+    /// failed read, and the journal shows the two differently (#313).
+    private static func unlessNoData(_ read: () async throws -> HKStatistics?) async throws -> HKStatistics? {
+        do { return try await read() }
+        catch let error as HKError where error.code == .errorNoData { return nil }
     }
 
     /// Each day's heaviest logged flow in `interval`, and whether an app marked it as a cycle's start.

@@ -6,33 +6,38 @@ import SwiftUI
 /// One metric in depth: the card for the shown day, its trend, a breakdown, what it means, and related metrics.
 struct MetricDetailView: View {
     let route: MetricRoute
-    @Environment(\.healthSource) private var baseSource
+    @Environment(\.healthSource) private var source
     @Environment(GoalStore.self) private var goals
-    @Environment(\.openCalendar) private var openCalendar
-    @State private var period: TrendPeriod = .month
-    @State private var snapshot: CardSnapshot?
-    @State private var trend: Trend?
-    @State private var trendLoaded = false
-    @State private var trendFailed = false
-    @State private var extraTrends: [Trend] = []
-    @State private var breakdown: Breakdown?
-    @State private var origins: [(kind: DataKind, origins: [DataOrigin])] = []
-    @State private var hrvSources: HRVSourceSummary?
     @Environment(HomeModel.self) private var homeModel
+
+    var body: some View {
+        MetricDetailContent(model: MetricDetailViewModel(route: route, source: source, goals: goals, homeModel: homeModel))
+    }
+}
+
+/// Its own view, since a view can't build its model from its own environment.
+private struct MetricDetailContent: View {
+    @State private var model: MetricDetailViewModel
+    @Environment(\.openCalendar) private var openCalendar
     @Environment(\.healthImports) private var imports
 
+    init(model: MetricDetailViewModel) {
+        _model = State(initialValue: model)
+    }
+
+    private var route: MetricRoute { model.route }
     private var kind: CardKind { route.kind }
-    private var calendar: Calendar { .current }
-    private var day: Date { calendar.startOfDay(for: route.day ?? .now) }
-    private var source: HealthDataSource { PastDaySource.asOf(day, base: baseSource, calendar: calendar) }
+    private var period: TrendPeriod { model.period }
     private var color: Color { kind.category.color }
+    private var highlightedDay: Date? { route.day.map { _ in model.day } }
 
     private var related: (title: String, kinds: [CardKind]) { kind.related }
 
     var body: some View {
+        let snapshot = model.snapshot.value
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                CardView(kind: kind, snapshot: snapshot, day: route.day)
+                CardView(kind: kind, snapshot: snapshot, day: route.day, loadFailed: model.snapshot.isFailed)
                 if kind == .strain, let snapshot, snapshot.value != nil {
                     DetailSection(title: String(localized: "Compared with your average day")) {
                         VStack(alignment: .leading, spacing: 4) {
@@ -56,34 +61,27 @@ struct MetricDetailView: View {
                 }
                 if TrendBuilder.hasTrend(kind) {
                     // Above every section it drives: the trends below and the breakdown all follow the period.
-                    Picker("Period", selection: $period) {
+                    Picker("Period", selection: $model.period) {
                         ForEach(TrendPeriod.available(for: kind)) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
-                    trendSection
+                    trendSection(model.trend, height: 200)
                 }
-                ForEach(Array(extraTrends.enumerated()), id: \.offset) { _, extra in
-                    DetailSection(title: extra.title ?? String(localized: "Trend")) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            TrendChart(trend: extra, period: period, color: color, highlighted: route.day.map { _ in day })
-                                .frame(height: 160)
-                            TrendStats(trend: extra, period: period)
-                        }
-                    }
+                ForEach(Array((model.extraTrends.value ?? []).enumerated()), id: \.offset) { _, extra in
+                    trendSection(.loaded(extra), height: 160)
                 }
-                if let breakdown {
-                    DetailSection(title: breakdown.title) { BreakdownView(breakdown: breakdown, color: color) }
-                }
+                // One message is enough when neither trend loaded.
+                if model.extraTrends.isFailed, !model.trend.isFailed { trendSection(.failed, height: 160) }
+                section(model.breakdownTitle, model.breakdown) { BreakdownView(breakdown: $0, color: color) }
                 DetailSection(title: String(localized: "What it means")) {
                     Text(kind.explanation).font(.subheadline).foregroundStyle(.secondary)
                 }
-                if !origins.isEmpty {
-                    DetailSection(title: String(localized: "Data from")) { OriginsView(origins: origins) }
+                // Cards without stored data have no origins to show, nor to miss.
+                if !kind.dataKinds.isEmpty {
+                    section(String(localized: "Data from"), model.origins) { OriginsView(origins: $0) }
                 }
-                if let hrvSources {
-                    DetailSection(title: String(localized: "HRV Sources")) {
-                        HRVSourcesView(summary: hrvSources, names: connectionNames)
-                    }
+                section(String(localized: "HRV Sources"), model.hrvSources) {
+                    HRVSourcesView(summary: $0, names: connectionNames)
                 }
                 if !kind.sources.isEmpty || kind.estimateNote != nil {
                     DetailSection(title: String(localized: "Sources")) { SourcesView(sources: kind.sources, estimateNote: kind.estimateNote) }
@@ -135,66 +133,42 @@ struct MetricDetailView: View {
                 Image(systemName: kind.symbol).foregroundStyle(color)
             }
         }
-        .task {
-            var builder = SnapshotBuilder.forDay(day, source: baseSource, calendar: calendar)
-            builder.goals = goals.history
-            snapshot = try? await builder.snapshot(for: kind)
-            if let snapshot {
-                // Its own task, so going back doesn't cancel Home's reload.
-                let (kind, day, goals) = (kind, day, builder.goals)
-                Task { await homeModel.reloadIfOutdated(kind, shown: snapshot, on: day, goals: goals) }
-            }
-            let all = (try? await baseSource.origins()) ?? [:]
-            origins = kind.dataKinds.compactMap { kind in all[kind].map { (kind, $0) } }
-            if Self.showsHRVSources.contains(kind) {
-                // The night the card shows and the baseline nights before it, as the card compares them: until last
-                // night has data the card shows the one before, and Health Status's baseline is then a night shorter.
-                let previous = (try? await builder.showsPreviousNight(kind)) ?? false
-                let baseline = SnapshotBuilder.baselineNights - (previous && kind == .healthStatus ? 1 : 0)
-                let all = (try? await source.overnightHRVSources(days: SnapshotBuilder.baselineNights + 2)) ?? []
-                hrvSources = HRVSourceSummary.make(all, showsPreviousNight: previous, baselineNights: baseline)
-            }
-        }
-        .task(id: period) {
-            var trendBuilder = TrendBuilder(source: source, calendar: calendar)
-            trendBuilder.goals = goals.history
-            do {
-                trend = try await trendBuilder.trend(for: kind, period: period)
-                trendFailed = false
-            } catch is CancellationError {
-                return
-            } catch {
-                trend = nil
-                trendFailed = true
-            }
-            extraTrends = (try? await trendBuilder.extraTrends(for: kind, period: period)) ?? []
-            trendLoaded = true
-            breakdown = try? await Breakdown.load(for: kind, day: day, period: period, source: source, calendar: calendar,
-                                                  goals: goals.history)
-        }
+        .task { await model.load() }
+        .task(id: model.period) { await model.loadPeriod() }
     }
-
-    /// Cards comparing last night's HRV with the nights before it (#286).
-    private static let showsHRVSources: Set<CardKind> = [.healthStatus, .recovery]
 
     private var connectionNames: [String: String] {
         Dictionary(imports.connectionsInUse().map { ($0.id, $0.name.text) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// A section that shows once there's something in it, or once reading it failed.
     @ViewBuilder
-    private var trendSection: some View {
-        DetailSection(title: trend?.title ?? String(localized: "Trend")) {
+    private func section<Value>(_ title: String, _ state: LoadState<Value?>,
+                                @ViewBuilder content: (Value) -> some View) -> some View {
+        switch state {
+        case .loaded(let value?):
+            DetailSection(title: title) { content(value) }
+        case .failed:
+            DetailSection(title: title) { Text.loadFailed.font(.subheadline).foregroundStyle(.secondary) }
+        case .loading, .loaded(nil):
+            EmptyView()
+        }
+    }
+
+    private func trendSection(_ state: LoadState<Trend?>, height: CGFloat) -> some View {
+        DetailSection(title: (state.value ?? nil)?.title ?? String(localized: "Trend")) {
             VStack(alignment: .leading, spacing: 12) {
-                if let trend {
-                    TrendChart(trend: trend, period: period, color: color, highlighted: route.day.map { _ in day })
-                        .frame(height: 200)
+                switch state {
+                case .loaded(let trend?):
+                    TrendChart(trend: trend, period: period, color: color, highlighted: highlightedDay)
+                        .frame(height: height)
                     TrendStats(trend: trend, period: period)
-                } else if trendLoaded {
+                case .loaded(nil), .failed:
                     // Nil means calibrating or no data yet; the card above says what it needs (#205).
-                    Text(trendFailed ? "Couldn't load the trend." : "Not enough data for a trend yet.")
+                    Text(state.isFailed ? "Couldn't load the trend." : "Not enough data for a trend yet.")
                         .font(.subheadline).foregroundStyle(.secondary)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity, minHeight: 200)
+                case .loading:
+                    ProgressView().frame(maxWidth: .infinity, minHeight: height)
                 }
             }
         }
