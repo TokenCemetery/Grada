@@ -8,7 +8,7 @@ struct OnboardingView: View {
     @State private var path: [OnboardingStep] = []
     @State private var saveFailed = false
     @State private var authorizationFailures: Set<String>?
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
@@ -48,7 +48,7 @@ struct OnboardingView: View {
                 do {
                     try GoalStore(context: modelContext, source: healthSource).finishCalibration(goals)
                     if choosesCards { push(.cards) }
-                    Task { await homeModel.importer?.startBackgroundUpdates() }
+                    Task { await imports.startBackgroundUpdates() }
                 } catch {
                     Logger(subsystem: "Grada", category: "Goals").error("Saving starting goals failed: \(error.localizedDescription)")
                     saveFailed = true
@@ -125,7 +125,7 @@ private struct WelcomeStep: View {
 private struct HealthAccessStep: View {
     /// Takes the names of the sources whose permission request failed.
     let next: (Set<String>) -> Void
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @Environment(\.openURL) private var openURL
     @State private var check: HealthAccessCheck?
     @State private var isChecking = false
@@ -174,8 +174,7 @@ private struct HealthAccessStep: View {
         guard !isChecking else { return }
         isChecking = true
         Task {
-            // Sample data has no importer and nothing to ask for.
-            let result = await homeModel.importer?.checkHealthAccess() ?? HealthAccessCheck(canRead: true)
+            let result = await imports.checkHealthAccess()
             check = result
             isChecking = false
             if result.canRead { next(result.failures) }
@@ -214,7 +213,7 @@ private struct HealthAccessStep: View {
 private struct CalibrationStep: View {
     let authorizationFailures: Set<String>?
     let finish: ([GoalMetric: GoalCalibration]) -> Void
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
     @State private var goals: [GoalMetric: GoalCalibration] = [:]
@@ -222,7 +221,6 @@ private struct CalibrationStep: View {
     @State private var readFailed = false
     @State private var attempt = 0
 
-    private var importer: HealthImporter? { homeModel.importer }
     private var store: GoalStore { GoalStore(context: modelContext, source: healthSource) }
 
     var body: some View {
@@ -250,8 +248,7 @@ private struct CalibrationStep: View {
         }
         .task(id: attempt) {
             guard result == nil else { return }
-            let imported = await importer?.importForCalibration(afterAuthorization: attempt == 0 ? authorizationFailures : nil)
-                ?? CalibrationImportResult(foundData: true)
+            let imported = await imports.importForCalibration(afterAuthorization: attempt == 0 ? authorizationFailures : nil)
             guard !Task.isCancelled else { return }
 #if DEBUG
             // Sample data has nothing to import, so UI tests ask for time to see this state.
@@ -300,8 +297,8 @@ private struct CalibrationStep: View {
 
     @ViewBuilder
     private var importProgress: some View {
-        if let importer, importer.hasHistoryTotal, let progress = importer.historyProgress, progress < 1,
-           let source = importer.historySource {
+        if imports.hasHistoryTotal, let progress = imports.historyProgress, progress < 1,
+           let source = imports.historySource {
             ProgressView(value: progress) { Text("Importing your \(source) history") }
         } else {
             ProgressView { Text("Checking for health data…") }

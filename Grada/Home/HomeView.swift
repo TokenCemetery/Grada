@@ -8,6 +8,7 @@ struct HomeView: View {
     @Query(sort: \HomeCard.position) private var cards: [HomeCard]
     @Query private var goalChanges: [GoalChange]
     @Environment(\.healthRefresh) private var healthRefresh
+    @Environment(\.healthImports) private var imports
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
     @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
@@ -24,10 +25,10 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    if let importer = model.importer {
-                        if let progress = importer.historyProgress {
-                            ImportProgressView(progress: progress, source: importer.historySource ?? "Apple Health")
-                        } else if let source = importer.importing.first {
+                    if imports.canImport {
+                        if let progress = imports.historyProgress {
+                            ImportProgressView(progress: progress, source: imports.historySource ?? "Apple Health")
+                        } else if let source = imports.importing.first {
                             ImportActivityView(title: "Importing from \(source)…")
                         } else if refreshes > 0 {
                             // The rest of a refresh: goals, the morning report, widgets and cards (#260).
@@ -93,7 +94,7 @@ struct HomeView: View {
             let added = topCards.shown.flatMap(\.cards).filter { model.snapshots[$0] == nil }
             if !added.isEmpty { Task { await model.reload(added, goals: goals) } }
         }
-        .onChange(of: model.importer?.revision) {
+        .onChange(of: imports.revision) {
             Task { await model.reload(shownCards, goals: goals) }
         }
         .onChange(of: goals) {
@@ -109,8 +110,7 @@ struct HomeView: View {
     /// Home points to both instead of waiting for data that may never come (#280). `hasNoData` is only set once a
     /// reload has finished, and cards whose reads fail with access denied never load, so it doesn't wait for them.
     private var showsEmptyGuide: Bool {
-        model.hasNoData && refreshes == 0 && model.importer?.historyProgress == nil
-            && model.importer?.importing.isEmpty ?? true
+        model.hasNoData && refreshes == 0 && imports.historyProgress == nil && imports.importing.isEmpty
     }
 
     private func card(_ card: CardID) -> some View {
@@ -124,7 +124,7 @@ struct HomeView: View {
         await healthRefresh?.refresh(reason)
         // Other refreshes reload through revision and goal changes. Pull-to-refresh always reads afresh (#268).
         if reason == .userRefresh {
-            model.importer?.readCache.clear()
+            imports.clearReadCache()
             await model.reload(shownCards, goals: GoalHistory.orEmpty(context: modelContext))
         }
     }

@@ -2,16 +2,14 @@ import SwiftUI
 
 /// Connects Garmin Connect with the user's own Personal API key, for data Garmin's Apple Health sync leaves out.
 struct GarminConnectView: View {
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var key = ""
     @State private var progress: String?
     @State private var error: String?
 
-    private var garmin: GarminSource? { model.importer?.sources.lazy.compactMap { $0 as? GarminSource }.first }
-
     var body: some View {
         Form {
-            if let garmin {
+            if let garmin = imports.garmin {
                 if garmin.isConnected { status(garmin) }
                 if !garmin.isConnected || garmin.needsReconnect {
                     keyEntry(garmin)
@@ -24,7 +22,7 @@ struct GarminConnectView: View {
         .navigationTitle("Garmin Connect")
     }
 
-    private func status(_ garmin: GarminSource) -> some View {
+    private func status(_ garmin: any GarminConnection) -> some View {
         Section {
             LabeledContent("Status", value: garmin.needsReconnect ? String(localized: "Key Expired or Deleted") : String(localized: "Connected"))
             LabeledContent("Last Sync", value: garmin.lastSync?.formatted(date: .abbreviated, time: .shortened) ?? String(localized: "Not Yet", comment: "Last sync time when Garmin has never synced"))
@@ -38,12 +36,11 @@ struct GarminConnectView: View {
                 }
             }
             if !garmin.needsReconnect {
-                Button("Sync Now") { sync(garmin) }
+                Button("Sync Now") { sync() }
                     .disabled(progress != nil)
             }
             Button("Disconnect", role: .destructive) {
-                garmin.disconnect()
-                model.importer?.sourceDisconnected(garmin)
+                imports.disconnectGarmin()
             }
             .disabled(progress != nil)
         } footer: {
@@ -53,7 +50,7 @@ struct GarminConnectView: View {
         }
     }
 
-    private func keyEntry(_ garmin: GarminSource) -> some View {
+    private func keyEntry(_ garmin: any GarminConnection) -> some View {
         Section {
             SecureField("Personal API Key", text: $key)
                 .textInputAutocapitalization(.never)
@@ -86,15 +83,15 @@ struct GarminConnectView: View {
     }
 
     /// Imports whatever history is still missing, then the latest days, ignoring the 15-minute wait.
-    private func sync(_ garmin: GarminSource) {
+    private func sync() {
         progress = String(localized: "Importing from Garmin…")
         Task {
-            await model.importer?.sourceConnected(garmin)
+            await imports.syncGarmin()
             progress = nil
         }
     }
 
-    private func connect(_ garmin: GarminSource) {
+    private func connect(_ garmin: any GarminConnection) {
         error = nil
         progress = String(localized: "Checking the key…")
         Task {
@@ -102,7 +99,7 @@ struct GarminConnectView: View {
                 try await garmin.connect(key: key)
                 key = ""
                 progress = String(localized: "Importing from Garmin…")
-                await model.importer?.sourceConnected(garmin)
+                await imports.syncGarmin()
             } catch {
                 self.error = error.localizedDescription
             }
@@ -113,5 +110,4 @@ struct GarminConnectView: View {
 
 #Preview {
     NavigationStack { GarminConnectView() }
-        .environment(HomeModel(source: SampleDataSource()))
 }

@@ -6,7 +6,7 @@ import SwiftUI
 struct JournalView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.healthSource) private var healthSource
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @Query private var goalChanges: [GoalChange]
     @State private var morning: DailyReport?
     @State private var evening: DailyReport?
@@ -119,18 +119,18 @@ struct JournalView: View {
                 .navigationDestination(item: $openedRoute) { MetricDetailView(route: $0) }
                 .navigationDestination(for: WorkoutRoute.self) { WorkoutDetailView(workout: $0.workout) }
                 // Reloads for another day and whenever new Health data is saved.
-                .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges))) {
+                .task(id: ReportKey(day: day, revision: imports.revision, goals: GoalHistory(goalChanges))) {
                     await loadReports()
                 }
-                .task(id: homeModel.importer?.revision ?? 0) {
+                .task(id: imports.revision) {
                     nights = try? await TagEffect.nights(source: healthSource)
                 }
-                .task(id: ReportKey(day: day, revision: homeModel.importer?.revision ?? 0)) {
+                .task(id: ReportKey(day: day, revision: imports.revision)) {
                     let number = await Cycle.day(on: day, source: healthSource, calendar: calendar)
                     guard !Task.isCancelled else { return }
                     cycleDay = (day, number)
                 }
-                .task(id: SuggestionKey(day: day, revision: homeModel.importer?.revision ?? 0, alcoholDayBefore: alcoholDayBefore)) {
+                .task(id: SuggestionKey(day: day, revision: imports.revision, alcoholDayBefore: alcoholDayBefore)) {
                     let items = (try? await JournalSuggestion.load(day: day, alcoholDayBefore: alcoholDayBefore,
                                                                    source: healthSource, calendar: calendar)) ?? []
                     guard !Task.isCancelled else { return }
@@ -157,7 +157,7 @@ struct JournalView: View {
     /// it ready (#257).
     private func loadReports() async {
         let day = day
-        let inputs = ReportCache.Inputs(revision: homeModel.importer?.revision ?? 0, goals: GoalHistory(goalChanges), today: today)
+        let inputs = ReportCache.Inputs(revision: imports.revision, goals: GoalHistory(goalChanges), today: today)
         await withTaskGroup(of: DailyReport.self) { group in
             for kind in [DailyReport.Kind.morning, .evening] {
                 group.addTask {

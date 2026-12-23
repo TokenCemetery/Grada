@@ -4,7 +4,7 @@ import UserNotifications
 /// When the user sleeps and wakes, and which reports come as notifications.
 struct SleepScheduleView: View {
     @Environment(\.healthSource) private var source
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @AppStorage(SleepSchedule.usesUsualTimesKey) private var usesUsualTimes = true
     @AppStorage(SleepSchedule.bedtimeMinutesKey) private var bedtimeMinutes = SleepSchedule.defaultBedtimeMinutes
     @AppStorage(SleepSchedule.wakeMinutesKey) private var wakeMinutes = SleepSchedule.defaultWakeMinutes
@@ -61,7 +61,7 @@ struct SleepScheduleView: View {
         .navigationTitle("Sleep Schedule")
         // A pending report moves with the times.
         .onChange(of: [bedtimeMinutes, wakeMinutes, windDownMinutes, usesUsualTimes ? 1 : 0]) {
-            Task { await homeModel.importer?.importRecent() }
+            Task { await imports.importRecent(.newData) }
         }
         .task {
             notificationsDenied = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .denied
@@ -111,7 +111,7 @@ struct SleepScheduleView: View {
                 setting.wrappedValue = granted
                 notificationsDenied = !granted
                 // Schedules or sends the report now if it's due.
-                if granted { await homeModel.importer?.importRecent() }
+                if granted { await imports.importRecent(.newData) }
             }
         }
     }

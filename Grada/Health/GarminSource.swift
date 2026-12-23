@@ -7,7 +7,7 @@ import os
 /// sync leaves out: overnight HRV, resting heart rate, blood oxygen and respiration. Opt-in; works only while a
 /// key is saved. Calls go from this iPhone to Garmin, with no server in between.
 @Observable
-final class GarminSource: HealthSource {
+final class GarminSource: HealthSource, GarminConnection {
     /// Stored with every value from this source, so it must never change.
     nonisolated static let sourceID = "garminConnect"
     /// Shown in Settings › Data Source and on each metric's "Data from".

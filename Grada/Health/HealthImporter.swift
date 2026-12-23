@@ -54,7 +54,8 @@ struct HealthAccessCheck {
 /// Copies each source's data into the app's store: the whole history on first launch,
 /// then the last few days on every refresh, and once a day any past month whose data changed since.
 @Observable
-final class HealthImporter {
+final class HealthImporter: HealthImports {
+    var canImport: Bool { true }
     /// 0...1 while the first-launch history import runs, nil otherwise.
     private(set) var historyProgress: Double?
     /// The `HealthSource.name` whose history is importing now, while `historyProgress` is set.
@@ -464,6 +465,30 @@ final class HealthImporter {
         return defaults.bool(forKey: Self.historyDoneKey(source))
     }
 
+    private var appleHealth: (any HealthSource)? { availableSources.first { $0.id == HealthKitReader.sourceID } }
+
+    var canReimportAppleHealth: Bool { appleHealth != nil }
+
+    func reimportAppleHealth() async -> Bool {
+        guard let appleHealth else { return false }
+        return await reimportHistory(of: appleHealth)
+    }
+
+    private var garminSource: GarminSource? { sources.lazy.compactMap { $0 as? GarminSource }.first }
+
+    var garmin: (any GarminConnection)? { garminSource }
+
+    func syncGarmin() async {
+        guard let garminSource else { return }
+        await sourceConnected(garminSource)
+    }
+
+    func disconnectGarmin() {
+        guard let garminSource else { return }
+        garminSource.disconnect()
+        sourceDisconnected(garminSource)
+    }
+
     private func forgetHistory(of source: any HealthSource) {
         defaults.removeObject(forKey: Self.importedFromKey(source))
         defaults.removeObject(forKey: Self.historyDoneKey(source))
@@ -551,6 +576,8 @@ final class HealthImporter {
         dataChanged()
         Task { await publishUpdates?() }
     }
+
+    func clearReadCache() { readCache.clear() }
 
     /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
     private func dataChanged() {

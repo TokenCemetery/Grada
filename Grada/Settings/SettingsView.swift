@@ -171,7 +171,7 @@ private struct LanguageSection: View {
 struct DataSourceView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.healthSource) private var source
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var origins: [DataKind: [DataOrigin]]?
     @State private var connections: [HealthImporter.Connection] = []
 
@@ -230,7 +230,7 @@ struct DataSourceView: View {
         }
         .navigationTitle("Data Source")
         .task {
-            connections = model.importer?.connectionsInUse() ?? []
+            connections = imports.connectionsInUse()
             origins = (try? await source.origins()) ?? [:]
         }
     }
@@ -240,7 +240,7 @@ struct DataSourceView: View {
 /// the days it lacks.
 private struct SourcePriorityView: View {
     let connections: [HealthImporter.Connection]
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var orders: [SourceGroup: [String]] = [:]
 
     var body: some View {
@@ -270,7 +270,7 @@ private struct SourcePriorityView: View {
     private func move(_ group: SourceGroup, from: IndexSet, to: Int) {
         orders[group, default: []].move(fromOffsets: from, toOffset: to)
         SourcePriority.set(orders[group]!, for: group, defaults: .standard)
-        model.importer?.priorityChanged()
+        imports.priorityChanged()
     }
 }
 
@@ -288,21 +288,17 @@ struct ImportView: View {
 
 /// Imports Apple Health's whole history again, for data the first import missed (#259).
 private struct AppleHealthImportView: View {
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var outcome: Bool?
-
-    private var appleHealth: HealthKitReader? {
-        model.importer?.sources.lazy.compactMap { $0 as? HealthKitReader }.first { $0.isAvailable }
-    }
 
     var body: some View {
         Form {
             Section {
                 Button("Import All History Again") { reimport() }
-                    .disabled(appleHealth == nil || model.importer?.historyProgress != nil)
-                if let importer = model.importer, let progress = importer.historyProgress {
+                    .disabled(!imports.canReimportAppleHealth || imports.historyProgress != nil)
+                if let progress = imports.historyProgress {
                     VStack(alignment: .leading) {
-                        Text("Importing your \(importer.historySource ?? "Apple Health") history")
+                        Text("Importing your \(imports.historySource ?? "Apple Health") history")
                         ProgressView(value: progress)
                     }
                 } else if outcome == true {
@@ -320,16 +316,15 @@ private struct AppleHealthImportView: View {
     }
 
     private func reimport() {
-        guard let importer = model.importer, let appleHealth else { return }
         outcome = nil
         // Not tied to the screen: the import keeps going if the user leaves, and Home shows its progress.
-        Task { outcome = await importer.reimportHistory(of: appleHealth) }
+        Task { outcome = await imports.reimportAppleHealth() }
     }
 }
 
 /// Imports FIT files from watches whose Apple Health sync leaves data out, such as Garmin's overnight HRV.
 private struct ImportFilesView: View {
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var isPicking = false
     @State private var isImporting = false
     @State private var result: FITImport?
@@ -342,7 +337,7 @@ private struct ImportFilesView: View {
         Form {
             Section {
                 Button("Choose Files or Folder") { isPicking = true }
-                    .disabled(isImporting || model.importer == nil)
+                    .disabled(isImporting || !imports.canImport)
                 if isImporting {
                     LabeledContent("Reading files…") { ProgressView() }
                 }
@@ -426,11 +421,10 @@ private struct ImportFilesView: View {
     ]
 
     private func importFiles(_ urls: [URL]) {
-        guard let importer = model.importer else { return }
         isImporting = true
         error = nil
         Task {
-            do { result = try await importer.importFiles(urls) } catch { self.error = error.localizedDescription }
+            do { result = try await imports.importFiles(urls) } catch { self.error = error.localizedDescription }
             isImporting = false
         }
     }
@@ -561,7 +555,7 @@ private struct ProfileView: View {
 #if DEBUG && targetEnvironment(simulator)
 /// Fills the simulator's Apple Health with sample data. Not in device or release builds.
 private struct SimulatorDataView: View {
-    @Environment(HomeModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @State private var status: String?
     @State private var isWorking = false
     private let seeder = SimulatorHealthSeeder()
@@ -602,7 +596,7 @@ private struct SimulatorDataView: View {
     private func reimport(after previousStep: String? = nil) async {
         status = "Importing…"
         let importing = await ContinuousClock().measure {
-            await model.importer?.reimportHistory()
+            await imports.reimportHistory()
         }
         status = ["Done.", previousStep, "Imported in \(Self.seconds(importing))."]
             .compactMap { $0 }.joined(separator: " ")

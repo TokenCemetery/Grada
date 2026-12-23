@@ -4,7 +4,7 @@ import SwiftUI
 struct MonthSummaryView: View {
     let day: Date
     @Environment(\.healthSource) private var healthSource
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @State private var summary: MonthSummary?
 
     private let calendar = Calendar.current
@@ -29,7 +29,7 @@ struct MonthSummaryView: View {
             }
         }
         .navigationTitle(month.formatted(.dateTime.month(.wide).year()))
-        .task(id: homeModel.importer?.revision ?? 0) {
+        .task(id: imports.revision) {
             summary = try? await MonthSummary.load(month: month, source: healthSource, calendar: calendar)
         }
     }
@@ -119,6 +119,5 @@ struct MonthSummaryView: View {
     NavigationStack {
         MonthSummaryView(day: .now)
     }
-    .environment(HomeModel(source: SampleDataSource()))
     .environment(\.healthSource, SampleDataSource())
 }

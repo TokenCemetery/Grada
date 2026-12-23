@@ -6,6 +6,7 @@ import SwiftUI
 /// it was; Workouts draws each day's sports, Cycle period days. Tapping a day opens a sheet with that type's cards for the day.
 struct CalendarView: View {
     @Environment(CalendarModel.self) private var model
+    @Environment(\.healthImports) private var imports
     @Query private var goalChanges: [GoalChange]
     @AppStorage(SettingsKey.calendarMetric) private var metric: CalendarMetric = .health
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
@@ -66,7 +67,7 @@ struct CalendarView: View {
             if hidesCycle, metric == .cycle { metric = .health }
         }
         .task(id: metric) { await model.load(metric, goals: GoalHistory(goalChanges)) }
-        .onChange(of: model.importer?.revision) {
+        .onChange(of: imports.revision) {
             Task { await model.load(metric, goals: GoalHistory(goalChanges)) }
         }
         .onChange(of: GoalHistory(goalChanges)) {

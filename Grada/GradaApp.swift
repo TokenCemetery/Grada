@@ -10,16 +10,18 @@ struct GradaApp: App {
     @State private var calendarModel: CalendarModel
     private let healthSource: HealthDataSource
     private let healthRefresh: HealthRefresh
+    private let healthImports: any HealthImports
     private let appDefaults: UserDefaults
 
     init() {
         let container = Self.makeModelContainer()
         modelContainer = container
-        let (home, calendar, source, refresh) = Self.makeModels(container: container)
+        let (home, calendar, source, refresh, imports) = Self.makeModels(container: container)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
         healthRefresh = refresh
+        healthImports = imports
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -33,6 +35,7 @@ struct GradaApp: App {
                 .environment(calendarModel)
                 .environment(\.healthSource, healthSource)
                 .environment(\.healthRefresh, healthRefresh)
+                .environment(\.healthImports, healthImports)
         }
         .modelContainer(modelContainer)
     }
@@ -82,13 +85,14 @@ struct GradaApp: App {
         return defaults
     }
 
-    private static func makeModels(container: ModelContainer) -> (HomeModel, CalendarModel, HealthDataSource, HealthRefresh) {
+    private static func makeModels(container: ModelContainer)
+        -> (HomeModel, CalendarModel, HealthDataSource, HealthRefresh, any HealthImports) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
             let refresh = HealthRefresh(importer: nil, goals: GoalStore(context: container.mainContext, source: source),
                                         source: source)
-            return (HomeModel(source: source), CalendarModel(source: source), source, refresh)
+            return (HomeModel(source: source), CalendarModel(source: source), source, refresh, NoHealthImports())
         }
 #endif
         let reader = HealthKitReader()
@@ -109,15 +113,14 @@ struct GradaApp: App {
             await notifier.update()
             await widgets.update()
         }
-        return (HomeModel(source: source, importer: importer), CalendarModel(source: source, importer: importer), source,
-                refresh)
+        return (HomeModel(source: source), CalendarModel(source: source), source, refresh, importer)
     }
 }
 
 struct RootView: View {
     @AppStorage(SettingsKey.appearance) private var appearance: Appearance = .system
     @AppStorage(SettingsKey.calendarMetric) private var calendarMetric: CalendarMetric = .health
-    @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
     @Environment(\.healthRefresh) private var healthRefresh
     @Environment(\.scenePhase) private var scenePhase
     @Query private var goalChanges: [GoalChange]
@@ -201,11 +204,11 @@ struct RootView: View {
     }
 
     private func authorizeAndImport() async {
-        await homeModel.importer?.authorize()
+        await imports.authorize()
         isAuthorized = true
         guard !goalChanges.isEmpty else { return }
         // Skipped at launch while the permission sheet was still due.
-        await homeModel.importer?.startBackgroundUpdates()
-        await homeModel.importer?.importHistoryIfNeeded()
+        await imports.startBackgroundUpdates()
+        await imports.importHistoryIfNeeded()
     }
 }

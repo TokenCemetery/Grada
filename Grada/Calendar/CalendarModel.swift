@@ -32,7 +32,6 @@ final class CalendarModel {
     private(set) var firstMonth: Date?
     /// Start of the oldest month with data loaded. Older months show no data until they scroll into view.
     private var firstLoadedMonth: Date?
-    let importer: HealthImporter?
 
     private let source: HealthDataSource
     private let calendar: Calendar
@@ -48,9 +47,8 @@ final class CalendarModel {
     /// Counts loads, so only the latest one's result is shown.
     @ObservationIgnored private var loads = 0
 
-    init(source: HealthDataSource, importer: HealthImporter? = nil, calendar: Calendar = .autoupdatingCurrent) {
+    init(source: HealthDataSource, calendar: Calendar = .autoupdatingCurrent) {
         self.source = source
-        self.importer = importer
         self.calendar = calendar
     }
 

@@ -13,4 +13,6 @@ extension EnvironmentValues {
     @Entry var healthSource: HealthDataSource = SampleDataSource()
     /// Imports and what follows them; set once in `GradaApp`. Nil in previews, which have nothing to refresh.
     @Entry var healthRefresh: HealthRefresh?
+    /// Import state and actions for screens; set once in `GradaApp`. Does nothing in previews and with sample data (#312).
+    @Entry var healthImports: any HealthImports = NoHealthImports()
 }

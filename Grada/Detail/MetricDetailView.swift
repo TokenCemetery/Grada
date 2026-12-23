@@ -18,6 +18,7 @@ struct MetricDetailView: View {
     @State private var origins: [(kind: DataKind, origins: [DataOrigin])] = []
     @State private var hrvSources: HRVSourceSummary?
     @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthImports) private var imports
 
     private var kind: CardKind { route.kind }
     private var calendar: Calendar { .current }
@@ -176,7 +177,7 @@ struct MetricDetailView: View {
     private static let showsHRVSources: Set<CardKind> = [.healthStatus, .recovery]
 
     private var connectionNames: [String: String] {
-        Dictionary((homeModel.importer?.connectionsInUse() ?? []).map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(imports.connectionsInUse().map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
     }
 
     @ViewBuilder

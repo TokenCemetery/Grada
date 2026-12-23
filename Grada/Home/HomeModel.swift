@@ -9,8 +9,6 @@ final class HomeModel {
     /// No day with any reading and no workout in the last year, as of the last reload; false until one has
     /// checked (#280).
     private(set) var hasNoData = false
-    /// Nil in sample-data mode, where there is nothing to import.
-    let importer: HealthImporter?
 
     private let source: HealthDataSource
     /// The longest history any card reads (VO₂ max), so one fetch of stored rows serves every card (#121).
@@ -21,9 +19,8 @@ final class HomeModel {
     @ObservationIgnored private var latestReload: [CardID: Int] = [:]
     @ObservationIgnored private var reloads = 0
 
-    init(source: HealthDataSource, importer: HealthImporter? = nil) {
+    init(source: HealthDataSource) {
         self.source = source
-        self.importer = importer
     }
 
     /// What Apple Health says about the user, for the read-only profile in Settings.
