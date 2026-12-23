@@ -4,6 +4,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 /// A vital of 0 is a source's "no reading" (#246, #249). Read from the store, it must stay out of Health Status, the
 /// calendar's colours and every baseline, as it does in Recovery (#262).

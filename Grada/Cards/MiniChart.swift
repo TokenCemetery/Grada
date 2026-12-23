@@ -1,5 +1,6 @@
 import Charts
 import GradaDomain
+import GradaPresentation
 import SwiftUI
 
 /// The 7-day chart at the bottom of a card. Today is the last value.

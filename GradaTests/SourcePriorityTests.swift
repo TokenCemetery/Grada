@@ -4,6 +4,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 /// The user's order of sources per group (#277).
 struct SourcePriorityTests {

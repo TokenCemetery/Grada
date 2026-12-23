@@ -82,6 +82,10 @@
           "package": "GradaKit",
           "product-name": "GradaDomain",
           "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaPresentation",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -221,6 +225,10 @@
         {
           "package": "GradaKit",
           "product-name": "GradaDomain",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaPresentation",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],

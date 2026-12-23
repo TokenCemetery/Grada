@@ -2,6 +2,7 @@ import Foundation
 import Testing
 @testable import Grada
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct DayPlanTests {
     private let today = Date(timeIntervalSince1970: 1_794_787_200)

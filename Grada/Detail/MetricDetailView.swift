@@ -1,5 +1,6 @@
 import Charts
 import GradaDomain
+import GradaPresentation
 import SwiftUI
 
 /// One metric in depth: the card for the shown day, its trend, a breakdown, what it means, and related metrics.

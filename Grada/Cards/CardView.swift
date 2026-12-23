@@ -1,4 +1,5 @@
 import GradaDomain
+import GradaPresentation
 import SwiftUI
 
 /// One home card: title, period, big value, one comparison line, and a 7-day chart or a detail block.

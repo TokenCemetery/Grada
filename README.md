@@ -81,7 +81,7 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 **Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
 
-The scores, goals and other calculations are in `GradaDomain`, a target of the local Swift package `Packages/GradaKit` that imports only Foundation. It also declares the protocols through which screens and view models reach stored and imported data. The app and the widgets link it. Reading Apple Health, Garmin and FIT files, and storing what they bring along with goals, Home cards and the journal, is in the package's other target, `GradaData`, which only the app links.
+The scores, goals and other calculations are in `GradaDomain`, a target of the local Swift package `Packages/GradaKit` that imports only Foundation. It also declares the protocols through which screens and view models reach stored and imported data. The app and the widgets link it. Reading Apple Health, Garmin and FIT files, and storing what they bring along with goals, Home cards and the journal, is in `GradaData`, which only the app links. View models, and everything that turns data into the text and values a screen or widget shows, are in `GradaPresentation`; it imports no SwiftUI and has its own string catalog, so its lookups pass `bundle: .module`. The app and the widgets link it. The SwiftUI views are in `Grada`.
 
 ### Run the tests
 

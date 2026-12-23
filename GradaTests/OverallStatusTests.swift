@@ -3,6 +3,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct DayShareTests {
     /// `history` days before a day with load 64.

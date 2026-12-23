@@ -4,6 +4,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 // Edge cases for journal tag comparison (#244). Expectations come from the cited source (Student's t) or from what a
 // reader of the card needs: finite values, no jumps for one more unit, no change shown as 0, order and side don't

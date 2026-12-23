@@ -3,6 +3,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 /// Counts the reads that reach a source, by method.
 nonisolated final class ReadCounter: @unchecked Sendable {

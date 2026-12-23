@@ -4,6 +4,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct HeartRateRecoveryTests {
     private let end = Date(timeIntervalSince1970: 1_800_000_000)

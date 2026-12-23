@@ -3,6 +3,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 /// The English text of core types' results, which `Grada/Text` gives them (#315).
 struct CoreTypeTextTests {

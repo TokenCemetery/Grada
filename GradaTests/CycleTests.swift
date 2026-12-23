@@ -5,6 +5,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct CycleTests {
     private let calendar = Calendar.current

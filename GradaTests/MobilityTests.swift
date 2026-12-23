@@ -5,6 +5,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct MobilityTests {
     /// Studenski et al. 2011: 1.0 m/s or faster, longer survival; below 0.6 m/s, a possible higher risk.

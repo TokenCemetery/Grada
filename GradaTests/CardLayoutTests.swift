@@ -3,6 +3,7 @@ import Testing
 import UIKit
 @testable import Grada
 @testable import GradaDomain
+@testable import GradaPresentation
 
 /// A long comparison wraps in full and makes its card taller instead of ending in "…" (#287).
 @MainActor

@@ -4,6 +4,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct WorkoutEffortTests {
     /// Foster et al. 2001: session RPE is the rating times the session's minutes.

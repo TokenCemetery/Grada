@@ -3,6 +3,7 @@ import Testing
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaPresentation
 
 struct ReportTests {
     private let today = Date(timeIntervalSince1970: 1_794_787_200)
