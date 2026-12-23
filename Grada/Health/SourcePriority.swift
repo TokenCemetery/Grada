@@ -10,17 +10,6 @@ nonisolated enum SourceGroup: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .sleep: String(localized: "Sleep")
-        case .heartRate: String(localized: "Heart Rate")
-        case .overnightVitals: String(localized: "HRV and Overnight Vitals")
-        case .activity: String(localized: "Activity")
-        case .workouts: String(localized: "Workouts")
-        case .body: String(localized: "Body")
-        }
-    }
-
     init(_ kind: DataKind) {
         self = switch kind {
         case .sleep: .sleep

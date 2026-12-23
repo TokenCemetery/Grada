@@ -6,17 +6,6 @@ nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    var title: String {
-        switch self {
-        case .steps: String(localized: "Steps")
-        case .floors: String(localized: "Floors", comment: "Flights of stairs climbed")
-        case .activeEnergy: String(localized: "Active energy")
-        case .sleep: String(localized: "Sleep")
-        case .intensityMinutes: String(localized: "Intensity minutes")
-        case .workouts: String(localized: "Workouts")
-        }
-    }
-
     /// Weekly goals are judged on the week's total; daily goals day by day.
     var isWeekly: Bool { self == .intensityMinutes || self == .workouts }
 
@@ -44,16 +33,6 @@ nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
 
     var optionalGuidance: Double? { self == .intensityMinutes ? IntensityMinutes.weeklyTarget : nil }
 
-    func formatted(_ value: Double) -> String {
-        switch self {
-        case .steps, .floors: value.formatted(.number.precision(.fractionLength(0)))
-        case .activeEnergy: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) kcal")
-        case .sleep: DurationText.hoursMinutes(value)
-        case .intensityMinutes: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) min a week")
-        case .workouts: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) a week", comment: "Workouts per week, e.g. 3 a week")
-        }
-    }
-
     func rounded(_ value: Double) -> Double {
         min(max((value / step).rounded() * step, limits.lowerBound), limits.upperBound)
     }
@@ -64,24 +43,6 @@ nonisolated enum GoalPreset: String, CaseIterable, Identifiable {
     case gentle, balanced, active, athlete
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .gentle: String(localized: "Gentle", comment: "Goal preset name")
-        case .balanced: String(localized: "Balanced", comment: "Goal preset name")
-        case .active: String(localized: "Active", comment: "Goal preset name, for people who exercise regularly")
-        case .athlete: String(localized: "Athlete", comment: "Goal preset name")
-        }
-    }
-
-    var summary: String {
-        switch self {
-        case .gentle: String(localized: "Getting moving or recovering")
-        case .balanced: String(localized: "General health")
-        case .active: String(localized: "Regular exercise")
-        case .athlete: String(localized: "Training for performance")
-        }
-    }
 
     var goals: [GoalMetric: Double] {
         switch self {

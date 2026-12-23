@@ -27,15 +27,6 @@ nonisolated enum BloodPressure {
 
         static func < (lhs: Category, rhs: Category) -> Bool { lhs.rawValue < rhs.rawValue }
 
-        var title: String {
-            switch self {
-            case .normal: String(localized: "Normal", comment: "ACC/AHA blood pressure category")
-            case .elevated: String(localized: "Elevated", comment: "ACC/AHA blood pressure category")
-            case .stage1: String(localized: "Stage 1", comment: "ACC/AHA blood pressure category: stage 1 hypertension")
-            case .stage2: String(localized: "Stage 2", comment: "ACC/AHA blood pressure category: stage 2 hypertension")
-            }
-        }
-
         var rating: DayRating {
             switch self {
             case .normal: .good
@@ -45,15 +36,8 @@ nonisolated enum BloodPressure {
         }
     }
 
-    static let unit = "mmHg"
     /// Days a reading stays colored on the card; an older one is shown plain, with its date. Grada's choice.
     static let freshDays = 7
-
-    /// "122/78", as a cuff shows it.
-    static func reading(systolic: Double, diastolic: Double) -> String {
-        let whole = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0))
-        return "\(systolic.formatted(whole))/\(diastolic.formatted(whole))"
-    }
 
     /// Days with both numbers, oldest first.
     static func readings(systolic: [DayValue], diastolic: [DayValue]) -> [(day: Date, systolic: Double, diastolic: Double)] {

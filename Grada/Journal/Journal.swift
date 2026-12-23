@@ -12,45 +12,20 @@ nonisolated enum JournalTag: String, CaseIterable, Identifiable {
     enum Group: CaseIterable {
         case lifestyle, health, situation, recovery
 
-        var title: String {
-            switch self {
-            case .lifestyle: String(localized: "Lifestyle", comment: "Journal tag group")
-            case .health: String(localized: "Health", comment: "Journal tag group")
-            case .situation: String(localized: "Situation", comment: "Journal tag group")
-            case .recovery: String(localized: "Recovery", comment: "Journal tag group")
-            }
-        }
-
         var tags: [JournalTag] { JournalTag.allCases.filter { $0.group == self } }
     }
 
-    /// What an amount tag counts. `format` writes a whole count with its unit, so the String Catalog can
-    /// pick each language's plural form.
+    /// What an amount tag counts, and the steps it's entered in.
     struct Amount {
-        let format: (Int) -> String
+        enum Unit { case drinks, cups, minutes }
+
+        let unit: Unit
         let step: Double
         let range: ClosedRange<Double>
         let initial: Double
-
-        func formatted(_ value: Double) -> String {
-            format(Int(value.rounded()))
-        }
     }
 
     var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .alcohol: String(localized: "Alcohol")
-        case .caffeine: String(localized: "Caffeine")
-        case .nap: String(localized: "Nap", comment: "Journal tag for daytime sleep")
-        case .illness: String(localized: "Illness")
-        case .travel: String(localized: "Travel or jet lag")
-        case .nightShift: String(localized: "Night shift")
-        case .outdoorTime: String(localized: "Outdoor time")
-        case .meditation: String(localized: "Meditation")
-        }
-    }
 
     var symbol: String {
         switch self {
@@ -77,20 +52,11 @@ nonisolated enum JournalTag: String, CaseIterable, Identifiable {
     /// Nil for yes/no tags.
     var amount: Amount? {
         switch self {
-        case .alcohol: Amount(format: { String(localized: "\($0) drinks", comment: "Alcoholic drinks logged; 1 drinks reads 1 drink") },
-                              step: 1, range: 1...20, initial: 1)
-        case .caffeine: Amount(format: { String(localized: "\($0) cups", comment: "Cups of coffee logged; 1 cups reads 1 cup") },
-                               step: 1, range: 1...10, initial: 1)
-        case .nap: Amount(format: { String(localized: "\($0) min", comment: "Nap length in minutes") },
-                          step: 5, range: 5...240, initial: 20)
+        case .alcohol: Amount(unit: .drinks, step: 1, range: 1...20, initial: 1)
+        case .caffeine: Amount(unit: .cups, step: 1, range: 1...10, initial: 1)
+        case .nap: Amount(unit: .minutes, step: 5, range: 5...240, initial: 20)
         default: nil
         }
-    }
-
-    /// "Alcohol · 2 drinks", or the title for yes/no tags.
-    func label(amount value: Double?) -> String {
-        guard let amount, let value else { return title }
-        return "\(title) · \(amount.formatted(value))"
     }
 }
 

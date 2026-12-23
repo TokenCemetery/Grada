@@ -20,20 +20,6 @@ nonisolated enum BodyMass {
             default: .obese
             }
         }
-
-        var title: String {
-            switch self {
-            case .underweight: String(localized: "Underweight", comment: "WHO BMI class")
-            case .normal: String(localized: "Normal", comment: "WHO BMI class")
-            case .preObese: String(localized: "Pre-obese", comment: "WHO BMI class")
-            case .obese: String(localized: "Obese", comment: "WHO BMI class")
-            }
-        }
-    }
-
-    /// Kilograms, or pounds in the US.
-    static func unit(usesMetric: Bool) -> String {
-        usesMetric ? String(localized: "kg", comment: "Unit: kilograms") : String(localized: "lb", comment: "Unit: pounds")
     }
 
     static func display(_ kilograms: Double, usesMetric: Bool) -> Double {
