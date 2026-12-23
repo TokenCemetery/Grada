@@ -21,7 +21,7 @@ struct JournalSuggestionTests {
     @Test func twoVitalsOffSuggestIllness() {
         let suggestion = JournalSuggestion.illness(vitals(restingHeartRate: 65, breathing: 18), alcoholDayBefore: false)
         #expect(suggestion?.tag == .illness)
-        #expect(suggestion?.reason == "Resting HR high, breathing fast")
+        #expect(suggestion?.basis == .vitalsOff([.restingHeartRate, .breathing]))
     }
 
     @Test func oneVitalOffIsNotIllness() {
@@ -31,7 +31,7 @@ struct JournalSuggestionTests {
 
     @Test func withoutTemperatureTheOtherVitalsStillCount() {
         let suggestion = JournalSuggestion.illness(vitals(hrv: 30, restingHeartRate: 65, temperature: nil), alcoholDayBefore: false)
-        #expect(suggestion?.reason == "HRV low, resting HR high")
+        #expect(suggestion?.basis == .vitalsOff([.hrv, .restingHeartRate]))
     }
 
     @Test func afterAlcoholBreathingOrTemperatureMustBeOff() {
@@ -50,7 +50,7 @@ struct JournalSuggestionTests {
         let nap = SleepPeriod(start: at(14), end: at(14.7), stage: .core)
         let suggestion = JournalSuggestion.nap([night, nap], day: today, calendar: calendar)
         #expect(suggestion?.amount == 40, "42 minutes, to the stepper's 5 minutes")
-        #expect(suggestion?.reason == "42m of daytime sleep")
+        #expect(suggestion?.reason == "42m of daytime sleep", "The time asleep, not the rounded amount")
         #expect(JournalSuggestion.nap([night], day: today, calendar: calendar) == nil)
     }
 
@@ -68,10 +68,10 @@ struct JournalSuggestionTests {
 
     @Test func meditationAndOutdoorTimeNeedEnoughMinutes() {
         #expect(JournalSuggestion.meditation(60) == nil, "A one-minute Breathe session")
-        #expect(JournalSuggestion.meditation(10 * 60)?.reason == "10m of mindful sessions")
+        #expect(JournalSuggestion.meditation(10 * 60)?.basis == .mindfulSessions(10 * 60))
         #expect(JournalSuggestion.meditation(nil) == nil)
         #expect(JournalSuggestion.outdoorTime(20 * 60) == nil)
-        #expect(JournalSuggestion.outdoorTime(45 * 60)?.reason == "45m in daylight")
+        #expect(JournalSuggestion.outdoorTime(45 * 60)?.basis == .daylight(45 * 60))
     }
 
     @Test func sampleDataSuggestsOutdoorTime() async throws {
@@ -86,7 +86,7 @@ struct JournalSuggestionTests {
         #expect(JournalSuggestion.alcohol(nil) == nil)
         #expect(JournalSuggestion.alcohol(0) == nil)
         #expect(JournalSuggestion.alcohol(2)?.amount == 2)
-        #expect(JournalSuggestion.alcohol(2)?.reason == "2 drinks logged in Apple Health")
+        #expect(JournalSuggestion.alcohol(2)?.basis == .drinksLogged(2))
         #expect(JournalSuggestion.alcohol(0.4)?.amount == 1, "Part of a drink still counts")
         #expect(JournalSuggestion.alcohol(35)?.amount == 20, "The tag's largest amount")
     }
@@ -95,7 +95,7 @@ struct JournalSuggestionTests {
         #expect(JournalSuggestion.caffeine(nil) == nil)
         #expect(JournalSuggestion.caffeine(0) == nil)
         #expect(JournalSuggestion.caffeine(190)?.amount == 2)
-        #expect(JournalSuggestion.caffeine(190)?.reason == "190 mg of caffeine, about 2 cups of coffee at 95 mg each (USDA)")
+        #expect(JournalSuggestion.caffeine(190)?.basis == .caffeineLogged(milligrams: 190, cups: 2))
         #expect(JournalSuggestion.caffeine(34)?.amount == 1, "A can of cola still counts")
         #expect(JournalSuggestion.caffeine(2_000)?.amount == 10, "The tag's largest amount")
     }

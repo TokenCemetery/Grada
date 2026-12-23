@@ -14,16 +14,6 @@ nonisolated struct FlowDay: Equatable {
 
         /// None, then unspecified, light, medium and heavy.
         private var weight: Int { self == .none ? 0 : rawValue }
-
-        var title: String {
-            switch self {
-            case .unspecified: String(localized: "cycle.period", defaultValue: "Period", comment: "Menstrual period, logged without an amount of flow")
-            case .light: String(localized: "Light flow")
-            case .medium: String(localized: "Medium flow")
-            case .heavy: String(localized: "Heavy flow")
-            case .none: String(localized: "No flow")
-            }
-        }
     }
 
     let day: Date
@@ -100,30 +90,11 @@ nonisolated struct CycleSign: Equatable {
     /// Raw values match `HKCategoryValueOvulationTestResult`.
     enum OvulationTest: Int {
         case negative = 1, luteinizingHormoneSurge, indeterminate, estrogenSurge
-
-        var title: String {
-            switch self {
-            case .negative: String(localized: "ovulationTest.negative", defaultValue: "Negative", comment: "Ovulation test result")
-            case .luteinizingHormoneSurge: String(localized: "ovulationTest.lhSurge", defaultValue: "LH surge", comment: "Ovulation test result: luteinizing hormone surge, i.e. positive")
-            case .indeterminate: String(localized: "ovulationTest.indeterminate", defaultValue: "Indeterminate", comment: "Ovulation test result")
-            case .estrogenSurge: String(localized: "ovulationTest.estrogenSurge", defaultValue: "Estrogen surge", comment: "Ovulation test result")
-            }
-        }
     }
 
     /// Raw values match `HKCategoryValueCervicalMucusQuality`.
     enum CervicalMucus: Int {
         case dry = 1, sticky, creamy, watery, eggWhite
-
-        var title: String {
-            switch self {
-            case .dry: String(localized: "mucus.dry", defaultValue: "Dry", comment: "Cervical mucus quality")
-            case .sticky: String(localized: "mucus.sticky", defaultValue: "Sticky", comment: "Cervical mucus quality")
-            case .creamy: String(localized: "mucus.creamy", defaultValue: "Creamy", comment: "Cervical mucus quality")
-            case .watery: String(localized: "mucus.watery", defaultValue: "Watery", comment: "Cervical mucus quality")
-            case .eggWhite: String(localized: "mucus.eggWhite", defaultValue: "Egg white", comment: "Cervical mucus quality")
-            }
-        }
     }
 
     enum Kind: Equatable {
@@ -182,14 +153,6 @@ nonisolated extension Cycle {
             case lhTest
             /// A sustained rise by the three-over-six rule in basal body or sleeping wrist temperature.
             case temperatureRise(basal: Bool)
-
-            var title: String {
-                switch self {
-                case .lhTest: String(localized: "Positive LH test")
-                case .temperatureRise(basal: true): String(localized: "Basal body temperature rise")
-                case .temperatureRise(basal: false): String(localized: "Wrist temperature rise")
-                }
-            }
         }
 
         /// The days ovulation is likely on: the 1–2 days after a positive test, or the night before a rise.

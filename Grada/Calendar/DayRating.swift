@@ -1,15 +1,5 @@
 import Foundation
 
-nonisolated extension DayRating {
-    var title: String {
-        switch self {
-        case .good: String(localized: "Good")
-        case .fair: String(localized: "Fair")
-        case .poor: String(localized: "Poor")
-        }
-    }
-}
-
 /// What the calendar shows: how days are drawn and which cards a day's sheet holds.
 nonisolated enum CalendarMetric: String, CaseIterable, Identifiable {
     /// Vitals against their normal range.
@@ -35,16 +25,6 @@ nonisolated enum CalendarMetric: String, CaseIterable, Identifiable {
         case "workouts": self = .workouts
         case "cycle": self = .cycle
         default: return nil
-        }
-    }
-
-    var title: String {
-        switch self {
-        case .health: String(localized: "Health")
-        case .recovery: String(localized: "Recovery")
-        case .activity: String(localized: "Activity")
-        case .workouts: String(localized: "Workouts")
-        case .cycle: String(localized: "Cycle", comment: "Calendar type: the menstrual cycle")
         }
     }
 

@@ -130,6 +130,53 @@ struct CoreTypeTextTests {
         #expect(JournalTag.travel.label(amount: 2) == "Travel or jet lag", "A yes/no tag has no amount")
     }
 
+    @Test func journalSuggestions() {
+        let reasons: [(JournalSuggestion.Basis, String)] = [
+            (.vitalsOff([.restingHeartRate, .breathing]), "Resting HR high, breathing fast"),
+            (.vitalsOff([.hrv, .restingHeartRate, .temperature]), "HRV low, resting HR high, temperature up"),
+            (.daytimeSleep(42 * 60), "42m of daytime sleep"),
+            (.mindfulSessions(10 * 60), "10m of mindful sessions"),
+            (.daylight(65 * 60), "1h 05m in daylight"),
+            (.drinksLogged(1), "1 drink logged in Apple Health"),
+            (.drinksLogged(2), "2 drinks logged in Apple Health"),
+            (.caffeineLogged(milligrams: 189.6, cups: 2), "190 mg of caffeine, about 2 cups of coffee at 95 mg each (USDA)"),
+        ]
+        for (basis, reason) in reasons {
+            #expect(JournalSuggestion(tag: .illness, basis: basis).reason == reason)
+        }
+    }
+
+    @Test func cycle() {
+        let flows: [FlowDay.Flow] = [.unspecified, .light, .medium, .heavy, .none]
+        #expect(flows.map(\.title) == ["Period", "Light flow", "Medium flow", "Heavy flow", "No flow"])
+        let tests: [CycleSign.OvulationTest] = [.negative, .luteinizingHormoneSurge, .indeterminate, .estrogenSurge]
+        #expect(tests.map(\.title) == ["Negative", "LH surge", "Indeterminate", "Estrogen surge"])
+        let mucus: [CycleSign.CervicalMucus] = [.dry, .sticky, .creamy, .watery, .eggWhite]
+        #expect(mucus.map(\.title) == ["Dry", "Sticky", "Creamy", "Watery", "Egg white"])
+        let evidence: [Cycle.Ovulation.Evidence] = [.lhTest, .temperatureRise(basal: true), .temperatureRise(basal: false)]
+        #expect(evidence.map(\.title) == ["Positive LH test", "Basal body temperature rise", "Wrist temperature rise"])
+    }
+
+    @Test func cards() {
+        #expect(CardKind.strain.title == "Load" && CardKind.sleepStages.title == "Sleep" && CardKind.vo2Max.title == "VO₂ Max")
+        #expect(CardKind.bloodPressure.missingDataHint
+            == "Measure with a blood pressure cuff that saves to Apple Health, or add a reading in the Health app.")
+        #expect(CardKind.steps.missingDataHint == "Recorded by your iPhone or watch.")
+        #expect(CardCategory.allCases.map(\.title)
+            == ["Status", "Sleep", "Heart and vitals", "Activity", "Training", "Body", "History"])
+        #expect(CardCategory.heart.addTitle == "Add heart and vitals")
+        #expect(CardVariant.allCases.map(\.title) == ["Current", "7 days", "28 days"])
+        #expect(CardPersona.allCases.map(\.title) == ["Health", "Recovery", "Training"])
+        #expect(CardPersona.training.summary == "Training load, readiness and fitness")
+        #expect(TopCard.allCases.map(\.title) == ["Health Status", "Overall Status", "My Day"])
+        #expect(TopCard.dayProgress.summary == "Load, Resources and sleep as rings")
+    }
+
+    @Test func calendar() {
+        #expect(DayRating.allCases.map(\.title) == ["Good", "Fair", "Poor"])
+        #expect(CalendarMetric.allCases.map(\.title) == ["Health", "Recovery", "Activity", "Workouts", "Cycle"])
+    }
+
     @Test func workoutTypes() {
         let run = WorkoutNames.info(for: .running)
         #expect(run.name == "Run" && run.symbol == "figure.run")

@@ -33,13 +33,17 @@ nonisolated extension JournalTag.Group {
 }
 
 nonisolated extension JournalTag.Amount {
+    func formatted(_ value: Double) -> String { unit.formatted(value) }
+}
+
+nonisolated extension JournalTag.Amount.Unit {
     func formatted(_ value: Double) -> String {
         format(Int(value.rounded()))
     }
 
     /// Writes a whole count with its unit, so the String Catalog can pick each language's plural form.
     private var format: (Int) -> String {
-        switch unit {
+        switch self {
         case .drinks: return { String(localized: "\($0) drinks", comment: "Alcoholic drinks logged; 1 drinks reads 1 drink") }
         case .cups: return { String(localized: "\($0) cups", comment: "Cups of coffee logged; 1 cups reads 1 cup") }
         case .minutes: return { String(localized: "\($0) min", comment: "Nap length in minutes") }
