@@ -100,7 +100,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
                 id: "sample-\(index)",
                 start: calendar.date(byAdding: .hour, value: 7, to: day)!,
                 duration: minutes * 60,
-                name: name,
+                storedName: name,
                 symbol: symbol,
                 energyKcal: minutes * 9,
                 averageHeartRate: name == "Run" ? 152 : 138
@@ -110,7 +110,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
                 id: "sample-\(index)-walk",
                 start: calendar.date(byAdding: .hour, value: 18, to: day)!,
                 duration: 30 * 60,
-                name: "Walk",
+                storedName: "Walk",
                 symbol: "figure.walk",
                 energyKcal: 120,
                 averageHeartRate: 98
@@ -122,10 +122,10 @@ nonisolated struct SampleDataSource: HealthDataSource {
     /// Minute by minute: heart rate climbing through a warm-up with a surge every 10 minutes, steady
     /// distance for distance sports, and a loop route sized to the distance.
     func workoutDetail(_ workout: WorkoutSummary) async throws -> WorkoutDetail {
-        let profile: (heartRate: Double, metersPerSecond: Double?, climb: Double?) = switch workout.name {
-        case "Run": (150, 2.9, 45)
-        case "Ride": (138, 7.5, 160)
-        case "Walk": (102, 1.4, 12)
+        let profile: (heartRate: Double, metersPerSecond: Double?, climb: Double?) = switch workout.sampleType {
+        case .running: (150, 2.9, 45)
+        case .cycling: (138, 7.5, 160)
+        case .walking: (102, 1.4, 12)
         default: (118, nil, nil)
         }
         var random = SeededRandom(seed: UInt64(workout.start.timeIntervalSince1970))
@@ -167,7 +167,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
         while time < min(interval.end, .now) {
             let base: Double
             if let workout = workouts.first(where: { time >= $0.start && time < $0.start.addingTimeInterval($0.duration) }) {
-                base = workout.name == "Run" ? 155 : 140
+                base = workout.sampleType == .running ? 155 : 140
             } else if asleep.contains(where: { time >= $0.start && time < $0.end && $0.stage != .awake }) {
                 base = 51
             } else if (12..<13).contains(calendar.component(.hour, from: time)) {
@@ -224,9 +224,9 @@ nonisolated struct SampleDataSource: HealthDataSource {
     /// Runs rated 6–7 by the user, rides 5 by Apple's estimate, the rest unrated.
     func workoutEfforts(days: Int) async throws -> [String: WorkoutEffort] {
         Dictionary(uniqueKeysWithValues: try await workouts(days: days).compactMap { workout in
-            switch workout.name {
-            case "Run": (workout.id, WorkoutEffort(score: workout.duration > 40 * 60 ? 7 : 6, isEstimate: false))
-            case "Ride": (workout.id, WorkoutEffort(score: 5, isEstimate: true))
+            switch workout.sampleType {
+            case .running: (workout.id, WorkoutEffort(score: workout.duration > 40 * 60 ? 7 : 6, isEstimate: false))
+            case .cycling: (workout.id, WorkoutEffort(score: 5, isEstimate: true))
             default: nil
             }
         })
@@ -293,4 +293,9 @@ nonisolated struct SeededRandom {
 
 private nonisolated extension QuantityMetric {
     var hashSeed: Int { QuantityMetric.allCases.firstIndex(of: self)! + 1 }
+}
+
+private nonisolated extension WorkoutSummary {
+    /// Sample workouts show the same names in every language, so they carry no `activityType`; their symbol tells it.
+    var sampleType: WorkoutActivityType? { WorkoutNames.rawType(symbol: symbol).map(WorkoutNames.type(rawType:)) }
 }

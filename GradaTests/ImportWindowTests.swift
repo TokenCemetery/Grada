@@ -229,10 +229,10 @@ struct ImportWindowTests {
 
     /// Home names the source while its recent days import, and stops once they're in (#260).
     @Test func recentImportReportsItsSource() async {
-        var seen: [String] = []
+        var seen: [HealthImporter.SourceName] = []
         source.onBatch = { [importer] in seen = importer.importing }
         await importer.importRecent()
-        #expect(seen == [source.name])
+        #expect(seen == [.named(source.name)])
         #expect(importer.importing.isEmpty)
     }
 

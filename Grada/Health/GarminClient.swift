@@ -50,18 +50,8 @@ struct GarminKeyStore: GarminKeyStoring {
 final class GarminClient {
     nonisolated static let host = "personal.connectapi.garmin.com"
 
-    enum Failure: LocalizedError, Equatable {
+    nonisolated enum Failure: Error, Equatable {
         case noKey, keyRejected, rateLimited, http(Int), notGarminToken
-
-        var errorDescription: String? {
-            switch self {
-            case .noKey: String(localized: "No Garmin key is saved.")
-            case .keyRejected: String(localized: "Garmin didn't accept the key. It may have expired or been deleted.")
-            case .rateLimited: String(localized: "Garmin asked Grada to slow down. Grada will try again later.")
-            case .http(let status): String(localized: "Garmin answered with HTTP \(status).")
-            case .notGarminToken: String(localized: "Garmin's answer didn't contain a token.")
-            }
-        }
     }
 
     /// Sends a request and returns the body and HTTP response; replaced in tests.

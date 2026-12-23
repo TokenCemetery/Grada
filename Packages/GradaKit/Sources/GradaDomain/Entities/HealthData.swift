@@ -156,7 +156,8 @@ public nonisolated struct WorkoutSummary: Hashable {
     public let id: String
     public let start: Date
     public let duration: TimeInterval
-    public let name: String
+    /// The name it was saved with, in the language it was imported in; only for a workout whose type is unknown.
+    public var storedName: String?
     public let symbol: String
     public let energyKcal: Double?
     public let averageHeartRate: Double?
@@ -167,13 +168,13 @@ public nonisolated struct WorkoutSummary: Hashable {
     /// Apple's `HKWorkoutActivityType` raw value, which names it (see `WorkoutActivityType`); nil when unknown (#196).
     public var activityType: Int?
 
-    public init(id: String, start: Date, duration: TimeInterval, name: String, symbol: String, energyKcal: Double?,
-                averageHeartRate: Double?, source: String = HealthSourceID.appleHealth, origin: String? = nil,
-                activityType: Int? = nil) {
+    public init(id: String, start: Date, duration: TimeInterval, storedName: String? = nil, symbol: String,
+                energyKcal: Double?, averageHeartRate: Double?, source: String = HealthSourceID.appleHealth,
+                origin: String? = nil, activityType: Int? = nil) {
         self.id = id
         self.start = start
         self.duration = duration
-        self.name = name
+        self.storedName = storedName
         self.symbol = symbol
         self.energyKcal = energyKcal
         self.averageHeartRate = averageHeartRate

@@ -37,6 +37,11 @@ public nonisolated enum WorkoutActivityType: Int, CaseIterable {
 }
 
 public nonisolated enum WorkoutNames {
+    /// The type for a stored `HKWorkoutActivityType` raw value: a generic workout for one Grada doesn't name.
+    public static func type(rawType: Int) -> WorkoutActivityType {
+        WorkoutActivityType(rawValue: rawType) ?? .other
+    }
+
     /// A type for each symbol workouts have.
     private static let named: [WorkoutActivityType] = [.running, .walking, .hiking, .cycling, .swimming,
                                                        .traditionalStrengthTraining, .highIntensityIntervalTraining,

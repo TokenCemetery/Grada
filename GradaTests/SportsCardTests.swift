@@ -7,7 +7,7 @@ import Testing
 @MainActor
 struct SportsCardTests {
     private func workout(_ name: String, _ minutes: Double, type: Int? = nil, symbol: String = "figure.run") -> WorkoutSummary {
-        WorkoutSummary(id: UUID().uuidString, start: .now, duration: minutes * 60, name: name, symbol: symbol,
+        WorkoutSummary(id: UUID().uuidString, start: .now, duration: minutes * 60, storedName: name, symbol: symbol,
                        energyKcal: nil, averageHeartRate: nil, activityType: type)
     }
 

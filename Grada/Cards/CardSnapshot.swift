@@ -141,10 +141,11 @@ nonisolated struct WorkoutDay: Equatable {
             let day = calendar.startOfDay(for: workout.start)
             var entry = result[day, default: WorkoutDay()]
             entry.workouts += 1
-            if let sport = entry.sports.firstIndex(where: { $0.name == workout.name }) {
+            let name = workout.name
+            if let sport = entry.sports.firstIndex(where: { $0.name == name }) {
                 entry.sports[sport].minutes += workout.duration / 60
             } else {
-                entry.sports.append(.init(name: workout.name, symbol: workout.symbol, minutes: workout.duration / 60))
+                entry.sports.append(.init(name: name, symbol: workout.symbol, minutes: workout.duration / 60))
             }
             result[day] = entry
         }

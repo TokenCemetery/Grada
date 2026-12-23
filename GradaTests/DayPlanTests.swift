@@ -25,7 +25,7 @@ struct DayPlanTests {
     }
 
     private func workout(minutes: Double, heartRate: Double?) -> WorkoutSummary {
-        WorkoutSummary(id: UUID().uuidString, start: today.addingTimeInterval(8 * 3600), duration: minutes * 60, name: "Run",
+        WorkoutSummary(id: UUID().uuidString, start: today.addingTimeInterval(8 * 3600), duration: minutes * 60, storedName: "Run",
                        symbol: "figure.run", energyKcal: nil, averageHeartRate: heartRate)
     }
 

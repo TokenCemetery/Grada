@@ -9,7 +9,15 @@ nonisolated struct FITImport {
 
     struct Failure: Equatable {
         let file: String
-        let reason: String
+        let reason: Reason
+    }
+
+    enum Reason: Equatable {
+        /// A zip file, which Grada doesn't open.
+        case zipped
+        case undecodable(FITError)
+        /// The file couldn't be opened, in the system's own words.
+        case unreadable(String)
     }
 
     var workouts: [WorkoutSummary] = []
@@ -52,7 +60,7 @@ nonisolated struct FITImport {
                 for file in files.sorted(by: { $0.path < $1.path }) {
                     switch file.pathExtension.lowercased() {
                     case "fit": reader.read(file)
-                    case "zip": reader.result.failures.append(Failure(file: file.lastPathComponent, reason: String(localized: "Unzip it in the Files app first.")))
+                    case "zip": reader.result.failures.append(Failure(file: file.lastPathComponent, reason: .zipped))
                     default: break
                     }
                 }
@@ -84,15 +92,10 @@ nonisolated struct FITImport {
             do {
                 messages = try FITDecoder.decode(Data(contentsOf: file))
             } catch let error as FITError {
-                let reason = switch error {
-                case .notFIT: String(localized: "Not a FIT file.")
-                case .truncated: String(localized: "The file is incomplete.")
-                case .badChecksum, .undefinedMessage: String(localized: "The file is damaged.")
-                }
-                result.failures.append(Failure(file: file.lastPathComponent, reason: reason))
+                result.failures.append(Failure(file: file.lastPathComponent, reason: .undecodable(error)))
                 return
             } catch {
-                result.failures.append(Failure(file: file.lastPathComponent, reason: error.localizedDescription))
+                result.failures.append(Failure(file: file.lastPathComponent, reason: .unreadable(error.localizedDescription)))
                 return
             }
             result.filesRead += 1
@@ -178,13 +181,11 @@ nonisolated struct FITImport {
         let elapsed = TimeInterval(session.fields[7] ?? seconds) / 1000
         guard let start = session.date(2) ?? session.timestamp?.addingTimeInterval(-elapsed) else { return nil }
         let type = activityType(sport: session.fields[5], subSport: session.fields[6])
-        let info = WorkoutNames.info(for: type)
         return WorkoutSummary(
             id: "fit-\(Int(start.timeIntervalSince(FITMessage.epoch)))",
             start: start,
             duration: duration,
-            name: info.name,
-            symbol: info.symbol,
+            symbol: type.symbol,
             energyKcal: session.fields[11].map(Double.init),
             averageHeartRate: session.fields[16].map(Double.init),
             source: sourceID,

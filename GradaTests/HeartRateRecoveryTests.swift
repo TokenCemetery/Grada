@@ -17,7 +17,7 @@ struct HeartRateRecoveryTests {
     }
 
     private func workout(_ id: String, endingAt end: Date, minutes: Double = 30) -> WorkoutSummary {
-        WorkoutSummary(id: id, start: end.addingTimeInterval(-minutes * 60), duration: minutes * 60, name: "Run",
+        WorkoutSummary(id: id, start: end.addingTimeInterval(-minutes * 60), duration: minutes * 60, storedName: "Run",
                        symbol: "figure.run", energyKcal: nil, averageHeartRate: nil)
     }
 

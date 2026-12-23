@@ -47,7 +47,7 @@ final class HealthImporter: HealthImports {
     private(set) var hasHistoryTotal = false
     /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
     /// A list, not one name, because a FIT import can overlap a refresh.
-    private(set) var importing: [String] = []
+    private(set) var importing: [SourceName] = []
     /// Changes whenever new data is saved or live heart rate moved on, so screens know to reload. Bump it only through
     /// `dataChanged()` or `liveDataChanged()`.
     private(set) var revision = 0
@@ -233,7 +233,7 @@ final class HealthImporter: HealthImports {
         } catch {
             result.failedSources.insert(source.name)
             // Resumes from the last saved year on the next launch.
-            logger.error("History import from \(source.id) stopped: \(error.localizedDescription)")
+            logger.error("History import from \(source.id) stopped: \(String(describing: error))")
         }
     }
 
@@ -306,8 +306,8 @@ final class HealthImporter: HealthImports {
             let elapsed = lastRecentImport[source.id].map { Date.now.timeIntervalSince($0) } ?? .infinity
             if elapsed < source.refreshInterval || (reason == .appReturned && elapsed < returnInterval) { continue }
             imported = true
-            startImporting(source.name)
-            defer { stopImporting(source.name) }
+            startImporting(.named(source.name))
+            defer { stopImporting(.named(source.name)) }
             let lastDay = (defaults.object(forKey: Self.recentImportedKey(source)) as? Date).map { calendar.startOfDay(for: $0) }
             let start = max(earliestCatchUp, min(recentStart, lastDay ?? recentStart))
             do {
@@ -318,7 +318,7 @@ final class HealthImporter: HealthImports {
                 defaults.set(today, forKey: Self.recentImportedKey(source))
             } catch {
                 result.failedSources.insert(source.name)
-                logger.error("Recent import from \(source.id) failed: \(error.localizedDescription)")
+                logger.error("Recent import from \(source.id) failed: \(String(describing: error))")
             }
             guard defaults.object(forKey: Self.monthsCheckedKey(source)) as? Date != today else { continue }
             do {
@@ -326,7 +326,7 @@ final class HealthImporter: HealthImports {
                 defaults.set(today, forKey: Self.monthsCheckedKey(source))
             } catch {
                 result.failedSources.insert(source.name)
-                logger.error("Checking past months of \(source.id) failed: \(error.localizedDescription)")
+                logger.error("Checking past months of \(source.id) failed: \(String(describing: error))")
             }
         }
         // Heart rate keeps arriving while nothing that's imported changes, e.g. sitting still, and Stress, Resources,
@@ -504,9 +504,8 @@ final class HealthImporter: HealthImports {
 
     /// Reads FIT files the user picked, and adds what they hold to what earlier imports saved.
     func importFiles(_ urls: [URL]) async throws -> FITImport {
-        let name = String(localized: "FIT Files")
-        startImporting(name)
-        defer { stopImporting(name) }
+        startImporting(.fitFiles)
+        defer { stopImporting(.fitFiles) }
         let files = try await fitFiles.read(urls)
         if let batch = files.batch(calendar: calendar), try await save(batch, from: FITImport.sourceID, merging: true) {
             await onHealthDataChange?()
@@ -525,16 +524,23 @@ final class HealthImporter: HealthImports {
         return changed
     }
 
-    private func startImporting(_ name: String) { importing.append(name) }
+    private func startImporting(_ name: SourceName) { importing.append(name) }
 
-    private func stopImporting(_ name: String) {
+    private func stopImporting(_ name: SourceName) {
         if let index = importing.firstIndex(of: name) { importing.remove(at: index) }
+    }
+
+    /// How a source is named to the user; `Grada/Text` words it.
+    nonisolated enum SourceName: Equatable {
+        /// A `HealthSource.name`, such as "Apple Health": the same in every language.
+        case named(String)
+        case fitFiles
     }
 
     /// A source the user can order in Settings › Data Source › Priority.
     struct Connection: Identifiable {
         let id: String
-        let name: String
+        let name: SourceName
     }
 
     /// Live sources, in their default order, that have stored data (#277). Being connected isn't enough: Apple Health
@@ -550,7 +556,7 @@ final class HealthImporter: HealthImports {
             workouts.fetchLimit = 1
             return ((try? context.fetchCount(days)) ?? 0) + ((try? context.fetchCount(workouts)) ?? 0) > 0
         }.map { source in
-            Connection(id: source.id, name: (source as? any HealthSource)?.name ?? String(localized: "FIT Files"))
+            Connection(id: source.id, name: (source as? any HealthSource).map { .named($0.name) } ?? .fitFiles)
         }
     }
 

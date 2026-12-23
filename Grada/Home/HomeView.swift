@@ -30,7 +30,7 @@ struct HomeView: View {
                         if let progress = imports.historyProgress {
                             ImportProgressView(progress: progress, source: imports.historySource ?? "Apple Health")
                         } else if let source = imports.importing.first {
-                            ImportActivityView(title: "Importing from \(source)…")
+                            ImportActivityView(title: "Importing from \(source.text)…")
                         } else if refreshes > 0 {
                             // The rest of a refresh: goals, the morning report, widgets and cards (#260).
                             ImportActivityView(title: "Updating your cards…")

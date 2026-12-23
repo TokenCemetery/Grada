@@ -231,10 +231,10 @@ struct FITImportTests {
         ])
         #expect(result.filesRead == 0)
         #expect(result.failures == [
-            .init(file: "cut.fit", reason: "The file is incomplete."),
-            .init(file: "damaged.fit", reason: "The file is damaged."),
-            .init(file: "export.zip", reason: "Unzip it in the Files app first."),
-            .init(file: "notes.fit", reason: "Not a FIT file."),
+            .init(file: "cut.fit", reason: .undecodable(.truncated)),
+            .init(file: "damaged.fit", reason: .undecodable(.badChecksum)),
+            .init(file: "export.zip", reason: .zipped),
+            .init(file: "notes.fit", reason: .undecodable(.notFIT)),
         ])
     }
 }

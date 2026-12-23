@@ -74,7 +74,7 @@ struct BackgroundStoreTests {
         let today = calendar.startOfDay(for: .now)
         func batch(type: Int?) -> HealthBatch {
             var batch = HealthBatch(days: DateInterval(start: today, end: calendar.date(byAdding: .day, value: 1, to: today)!))
-            batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, name: "Walk",
+            batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, storedName: "Walk",
                                              symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: type)]
             return batch
         }
@@ -105,7 +105,7 @@ struct BackgroundStoreTests {
     @Test func insertsAndDeletesAreChanges() async throws {
         let today = calendar.startOfDay(for: .now)
         var batch = HealthBatch(days: steps(0).days)
-        batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, name: "Walk",
+        batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, storedName: "Walk",
                                          symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: 52)]
         #expect(try await importer.save(batch, from: "appleHealth"))
         #expect(try await importer.save(batch, from: "appleHealth") == false)

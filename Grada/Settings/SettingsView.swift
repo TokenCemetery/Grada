@@ -249,7 +249,7 @@ private struct SourcePriorityView: View {
             ForEach(SourceGroup.allCases) { group in
                 Section(group.title) {
                     ForEach(orders[group] ?? [], id: \.self) { id in
-                        Text(connections.first { $0.id == id }?.name ?? id)
+                        Text(connections.first { $0.id == id }?.name.text ?? id)
                     }
                     .onMove { from, to in move(group, from: from, to: to) }
                 }
@@ -365,7 +365,7 @@ private struct ImportFilesView: View {
                         ForEach(Array(result.failures.enumerated()), id: \.offset) { _, failure in
                             VStack(alignment: .leading) {
                                 Text(failure.file)
-                                Text(failure.reason).font(.caption).foregroundStyle(.secondary)
+                                Text(failure.reason.text).font(.caption).foregroundStyle(.secondary)
                             }
                         }
                     }

@@ -20,14 +20,10 @@ nonisolated extension WorkoutActivityType {
     }
 }
 
-nonisolated extension WorkoutNames {
-    /// A stored workout's name in the current language and its symbol, from its `HKWorkoutActivityType` raw value.
-    /// Stored names stay in the language they were imported in, so they aren't shown when the type is known (#196).
-    static func info(rawType: Int) -> (name: String, symbol: String) {
-        info(for: WorkoutActivityType(rawValue: rawType) ?? .other)
-    }
-
-    static func info(for type: WorkoutActivityType) -> (name: String, symbol: String) {
-        (type.name, type.symbol)
+nonisolated extension WorkoutSummary {
+    /// The workout's name in the current language, from its type. Stored names stay in the language they were imported
+    /// in, so one is shown only when the type is unknown (#196).
+    var name: String {
+        activityType.map { WorkoutNames.type(rawType: $0).name } ?? storedName ?? WorkoutActivityType.other.name
     }
 }

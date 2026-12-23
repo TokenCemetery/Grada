@@ -270,7 +270,7 @@ struct HealthImporterTests {
     }
 
     private func workout(_ id: String, averageHeartRate: Double? = 140) -> WorkoutSummary {
-        WorkoutSummary(id: id, start: day(0).addingTimeInterval(3600), duration: 1800, name: "Run",
+        WorkoutSummary(id: id, start: day(0).addingTimeInterval(3600), duration: 1800, storedName: "Run",
                        symbol: "figure.run", energyKcal: 300, averageHeartRate: averageHeartRate)
     }
 
@@ -442,7 +442,7 @@ struct HealthImporterTests {
         let stored = StoredHealthData(container: container, sources: [health, garmin])
 
         for source in ["garminConnect", "fitFiles"] {
-            let workout = WorkoutSummary(id: source, start: start, duration: 1800, name: "Run", symbol: "figure.run",
+            let workout = WorkoutSummary(id: source, start: start, duration: 1800, storedName: "Run", symbol: "figure.run",
                                          energyKcal: nil, averageHeartRate: nil, source: source)
             let detail = try await stored.workoutDetail(workout)
             #expect(detail.heartRate.map(\.value) == [140, 160], "\(source)")
@@ -1379,7 +1379,7 @@ struct CalendarTypeTests {
         let start = calendar.startOfDay(for: .now).addingTimeInterval(8 * 3600)
         let walking = try #require(WorkoutNames.rawType(symbol: "figure.walk"))
         func stored(_ id: String, name: String, symbol: String, type: Int?) -> WorkoutSummary {
-            WorkoutRecord(WorkoutSummary(id: id, start: start, duration: 1800, name: name, symbol: symbol, energyKcal: nil,
+            WorkoutRecord(WorkoutSummary(id: id, start: start, duration: 1800, storedName: name, symbol: symbol, energyKcal: nil,
                                          averageHeartRate: nil, activityType: type)).summary
         }
         let walk = String(localized: "Walk", comment: "Workout type name")
@@ -1391,8 +1391,10 @@ struct CalendarTypeTests {
         let unknown = stored("c", name: "Kitesurf", symbol: "figure.kite", type: nil)
         #expect(unknown.name == "Kitesurf" && unknown.activityType == nil, "Neither known: its stored name")
         let workout = String(localized: "Workout", comment: "Workout type name")
-        #expect(WorkoutNames.info(rawType: -1).name == workout && WorkoutNames.info(rawType: 99_999).name == workout,
+        #expect(WorkoutNames.type(rawType: -1).name == workout && WorkoutNames.type(rawType: 99_999).name == workout,
                 "A type Grada can't read is a generic workout")
+        let golf = stored("d", name: "Тренировка", symbol: "figure.golf", type: 21)
+        #expect(golf.name == workout && golf.symbol == WorkoutActivityType.other.symbol)
 
         let day = WorkoutDay.byDay([typed, older], calendar: calendar).values.first
         #expect(day?.sports.count == 1 && day?.workouts == 2)

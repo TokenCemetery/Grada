@@ -280,7 +280,7 @@ struct GarminTests {
         #expect(run.id == "garmin-21000000001")
         #expect(run.start == Date(timeIntervalSince1970: 1_794_295_800))
         #expect(run.duration == 2700.5)
-        #expect(run.name == WorkoutNames.info(for: .running).name)
+        #expect(run.name == WorkoutActivityType.running.name)
         #expect(run.activityType == Int(HKWorkoutActivityType.running.rawValue), "Stored, so it names the run in any language")
         #expect(run.energyKcal == 610 && run.averageHeartRate == 148)
         #expect(run.source == GarminSource.sourceID && run.origin == GarminSource.originName)
@@ -478,7 +478,7 @@ struct GarminTests {
             try await garmin.batch(for: DateInterval(start: day("2026-11-01"), end: day("2026-11-02")))
         }
         let error = try #require(garmin.lastError)
-        #expect(error.hasPrefix("Daily summaries: unexpected data at data.[0].calendarDate"))
+        #expect(error.text.hasPrefix("Daily summaries: unexpected data at data.[0].calendarDate"))
         #expect(garmin.lastSync == nil)
     }
 

@@ -118,6 +118,8 @@ nonisolated final class WorkoutRecord {
     var source: String = "appleHealth"
     var start: Date = Date.distantPast
     var duration: TimeInterval = 0
+    /// Shown only when the type is unknown, and empty otherwise; older versions saved it for every workout, in the
+    /// language it was imported in.
     var name: String = ""
     var symbol: String = ""
     var energyKcal: Double?
@@ -132,7 +134,7 @@ nonisolated final class WorkoutRecord {
         healthID = workout.id
         start = workout.start
         duration = workout.duration
-        name = workout.name
+        name = workout.storedName ?? ""
         symbol = workout.symbol
         energyKcal = workout.energyKcal
         averageHeartRate = workout.averageHeartRate
@@ -141,14 +143,13 @@ nonisolated final class WorkoutRecord {
         activityType = workout.activityType
     }
 
-    /// Named from its type, so a language change doesn't split a sport in two; `name` is the language it was imported
-    /// in, kept only for a workout whose type is unknown.
+    /// Known by its type, so a language change doesn't split a sport in two; `name` is in the language it was imported
+    /// in, used only for a workout whose type is unknown.
     var summary: WorkoutSummary {
         let type = activityType ?? WorkoutNames.rawType(symbol: symbol)
-        let info = type.map(WorkoutNames.info(rawType:))
-        return WorkoutSummary(id: healthID, start: start, duration: duration, name: info?.name ?? name,
-                              symbol: info?.symbol ?? symbol, energyKcal: energyKcal, averageHeartRate: averageHeartRate,
-                              source: source, origin: origin, activityType: type)
+        return WorkoutSummary(id: healthID, start: start, duration: duration, storedName: type == nil ? name : nil,
+                              symbol: type.map { WorkoutNames.type(rawType: $0).symbol } ?? symbol,
+                              energyKcal: energyKcal, averageHeartRate: averageHeartRate, source: source, origin: origin, activityType: type)
     }
 }
 

@@ -179,8 +179,7 @@ struct CoreTypeTextTests {
     }
 
     @Test func workoutTypes() {
-        let run = WorkoutNames.info(for: .running)
-        #expect(run.name == "Run" && run.symbol == "figure.run")
+        #expect(WorkoutActivityType.running.name == "Run" && WorkoutActivityType.running.symbol == "figure.run")
         #expect(WorkoutActivityType.functionalStrengthTraining.name == "Strength")
         #expect(WorkoutActivityType.crossCountrySkiing.name == "Ski")
     }
@@ -188,7 +187,56 @@ struct CoreTypeTextTests {
     /// Every type's symbol, saved without its type, reads back as a type with the same name and symbol.
     @Test(arguments: WorkoutActivityType.allCases)
     func savedSymbolsKeepTheirName(type: WorkoutActivityType) throws {
-        let info = WorkoutNames.info(rawType: try #require(WorkoutNames.rawType(symbol: type.symbol)))
-        #expect(info.name == type.name && info.symbol == type.symbol)
+        let saved = WorkoutNames.type(rawType: try #require(WorkoutNames.rawType(symbol: type.symbol)))
+        #expect(saved.name == type.name && saved.symbol == type.symbol)
+    }
+
+    @Test func workoutNames() {
+        func name(_ storedName: String?, type: Int?) -> String {
+            WorkoutSummary(id: "w", start: .now, duration: 60, storedName: storedName, symbol: "figure.kite",
+                           energyKcal: nil, averageHeartRate: nil, activityType: type).name
+        }
+        #expect(name("Бег", type: 37) == "Run" && name(nil, type: 37) == "Run", "The type names it, not the stored name")
+        #expect(name("Workout", type: 99_999) == "Workout")
+        #expect(name("Kitesurf", type: nil) == "Kitesurf")
+        #expect(name(nil, type: nil) == "Workout")
+    }
+
+    @Test func garminErrors() {
+        let failures: [(GarminClient.Failure, String)] = [
+            (.noKey, "No Garmin key is saved."),
+            (.keyRejected, "Garmin didn't accept the key. It may have expired or been deleted."),
+            (.rateLimited, "Garmin asked Grada to slow down. Grada will try again later."),
+            (.http(500), "Garmin answered with HTTP 500."),
+            (.notGarminToken, "Garmin's answer didn't contain a token."),
+        ]
+        for (failure, text) in failures {
+            #expect(GarminSyncError(request: .sleep, cause: .init(failure)).text == "Sleep: \(text)")
+        }
+        #expect(GarminSyncError.Request.allCases.map(\.title) == ["Daily summaries", "Sleep", "HRV", "Activities", "Heart rate"])
+
+        let topLevel = DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Not JSON."))
+        #expect(GarminSyncError.Cause(topLevel).text == "unexpected data at top level: Not JSON.")
+        let offline = URLError(.notConnectedToInternet)
+        #expect(GarminSyncError.Cause(offline).text == offline.localizedDescription)
+        #expect(GarminSyncError.Cause(offline).logDescription == "NSURLErrorDomain -1009")
+        #expect(GarminSyncError.Cause(GarminClient.Failure.http(500)).logDescription == "http(500)")
+    }
+
+    @Test func fitImportFailures() {
+        let reasons: [(FITImport.Reason, String)] = [
+            (.zipped, "Unzip it in the Files app first."),
+            (.undecodable(.notFIT), "Not a FIT file."),
+            (.undecodable(.truncated), "The file is incomplete."),
+            (.undecodable(.badChecksum), "The file is damaged."),
+            (.undecodable(.undefinedMessage), "The file is damaged."),
+            (.unreadable("No permission."), "No permission."),
+        ]
+        for (reason, text) in reasons { #expect(reason.text == text) }
+    }
+
+    @Test func sourceNames() {
+        #expect(HealthImporter.SourceName.fitFiles.text == "FIT Files")
+        #expect(HealthImporter.SourceName.named("Apple Health").text == "Apple Health")
     }
 }

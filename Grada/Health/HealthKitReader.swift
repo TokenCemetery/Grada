@@ -542,13 +542,11 @@ final class HealthKitReader: HealthSource {
         )
         let workouts = try await descriptor.result(for: store).map { workout in
             let type = Int(workout.workoutActivityType.rawValue)
-            let info = WorkoutNames.info(rawType: type)
             return WorkoutSummary(
                 id: workout.uuid.uuidString,
                 start: workout.startDate,
                 duration: workout.duration,
-                name: info.name,
-                symbol: info.symbol,
+                symbol: WorkoutNames.type(rawType: type).symbol,
                 energyKcal: workout.statistics(for: HKQuantityType(.activeEnergyBurned))?
                     .sumQuantity()?.doubleValue(for: .kilocalorie()),
                 averageHeartRate: workout.statistics(for: HKQuantityType(.heartRate))?

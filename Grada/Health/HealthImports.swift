@@ -12,7 +12,7 @@ protocol HealthImports: AnyObject {
     /// Whether `historyProgress` is determinate yet.
     var hasHistoryTotal: Bool { get }
     /// Names of the sources whose other imports run now, oldest first.
-    var importing: [String] { get }
+    var importing: [HealthImporter.SourceName] { get }
     /// Changes whenever screens should reload.
     var revision: Int { get }
 
@@ -51,7 +51,7 @@ protocol GarminConnection: AnyObject {
     var isConnected: Bool { get }
     var needsReconnect: Bool { get }
     var lastSync: Date? { get }
-    var lastError: String? { get }
+    var lastError: GarminSyncError? { get }
     /// Saves `key` once Garmin accepts it. Importing is left to `HealthImports.syncGarmin()`.
     func connect(key: String) async throws
 }
@@ -62,7 +62,7 @@ final class NoHealthImports: HealthImports {
     var historyProgress: Double? { nil }
     var historySource: String? { nil }
     var hasHistoryTotal: Bool { false }
-    var importing: [String] { [] }
+    var importing: [HealthImporter.SourceName] { [] }
     var revision: Int { 0 }
 
     func authorize() async -> Set<String> { [] }

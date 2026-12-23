@@ -71,10 +71,10 @@ struct GoalCalibrationTests {
         let monday = day(-9)
         let sunday = day(-3)
         let steps = calendar.dayStarts(6, endingOn: sunday).map { DayValue(day: $0, value: 0) }
-        let todayOnly = WorkoutSummary(id: "later", start: today, duration: 3600, name: "Walk",
+        let todayOnly = WorkoutSummary(id: "later", start: today, duration: 3600, storedName: "Walk",
                                        symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil)
         #expect(Goals.workoutDays([todayOnly], steps: steps, from: monday, before: day(-2), calendar: calendar).isEmpty)
-        let session = WorkoutSummary(id: "session", start: monday, duration: 3600, name: "Walk",
+        let session = WorkoutSummary(id: "session", start: monday, duration: 3600, storedName: "Walk",
                                      symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil)
         let covered = Goals.workoutDays([session], steps: steps, from: monday, before: day(-2), calendar: calendar)
         #expect(covered.count == 7)

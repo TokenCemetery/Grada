@@ -3,6 +3,51 @@ import GradaDomain
 import Observation
 import os
 
+/// Why an import from Garmin failed, and on which request; `Grada/Text` words it.
+nonisolated struct GarminSyncError {
+    /// Raw values are for the log only.
+    enum Request: String, CaseIterable {
+        case dailySummaries, sleep, hrv, activities, heartRate
+    }
+
+    enum Cause {
+        case garmin(GarminClient.Failure)
+        /// Names the field, so a change in Garmin's JSON can be found from a screenshot. `path` is empty at the top level.
+        case unexpectedData(path: String, detail: String)
+        /// The system's own error, such as no connection.
+        case other(any Error)
+
+        init(_ error: any Error) {
+            if let failure = error as? GarminClient.Failure {
+                self = .garmin(failure)
+                return
+            }
+            let context: DecodingError.Context
+            switch error as? DecodingError {
+            case .typeMismatch(_, let found), .valueNotFound(_, let found), .keyNotFound(_, let found), .dataCorrupted(let found): context = found
+            case nil: self = .other(error); return
+            @unknown default: self = .other(error); return
+            }
+            let path = context.codingPath.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }.joined(separator: ".")
+            self = .unexpectedData(path: path, detail: context.debugDescription)
+        }
+
+        /// The same in every language, and without a system error's details, which can hold the request's URL.
+        var logDescription: String {
+            switch self {
+            case .garmin(let failure): return "\(failure)"
+            case .unexpectedData(let path, let detail): return "unexpected data at \(path.isEmpty ? "top level" : path): \(detail)"
+            case .other(let error):
+                let error = error as NSError
+                return "\(error.domain) \(error.code)"
+            }
+        }
+    }
+
+    let request: Request
+    let cause: Cause
+}
+
 /// Data read straight from Garmin Connect with the user's own Personal API key, for what Garmin's Apple Health
 /// sync leaves out: overnight HRV, resting heart rate, blood oxygen and respiration. Opt-in; works only while a
 /// key is saved. Calls go from this iPhone to Garmin, with no server in between.
@@ -24,7 +69,7 @@ final class GarminSource: HealthSource, GarminConnection {
         didSet { defaults.set(lastSync, forKey: Self.lastSyncKey) }
     }
     /// Why the last import from Garmin failed, naming the request; nil once one succeeds.
-    private(set) var lastError: String?
+    private(set) var lastError: GarminSyncError?
 
     var isAvailable: Bool { isConnected && !needsReconnect }
     /// Garmin publishes no rate limits, and Apple Health changes can trigger imports many times an hour.
@@ -113,7 +158,7 @@ final class GarminSource: HealthSource, GarminConnection {
         var earliest: Date?
         for _ in 0..<Self.maxHistoryYears {
             let start = calendar.dayStart(byAdding: -(Self.dailyChunk - 1), to: end)
-            let days = try await call("Daily summaries") { try await dailies(from: start, to: end) }
+            let days = try await call(.dailySummaries) { try await dailies(from: start, to: end) }
             guard let first = days.filter(\.hasData).compactMap({ GarminData.parseDay($0.calendarDate, calendar: calendar) }).min() else { break }
             earliest = first
             end = calendar.dayStart(byAdding: -1, to: start)
@@ -126,15 +171,15 @@ final class GarminSource: HealthSource, GarminConnection {
         let last = calendar.dayStart(byAdding: -1, to: days.end)
         var dailies: [GarminData.Daily] = [], sleep: [GarminData.Sleep] = [], hrv: [GarminData.HRV] = []
         for (start, end) in chunks(from: first, to: last, days: Self.dailyChunk) {
-            dailies += try await call("Daily summaries") { try await self.dailies(from: start, to: end) }
+            dailies += try await call(.dailySummaries) { try await self.dailies(from: start, to: end) }
         }
         for (start, end) in chunks(from: first, to: last, days: Self.sleepChunk) {
-            sleep += try await call("Sleep") { try await self.sleep(from: start, to: end) }
+            sleep += try await call(.sleep) { try await self.sleep(from: start, to: end) }
         }
         for (start, end) in chunks(from: first, to: last, days: Self.hrvChunk) {
-            hrv += try await call("HRV") { try await self.hrv(from: start, to: end) }
+            hrv += try await call(.hrv) { try await self.hrv(from: start, to: end) }
         }
-        let activities = try await call("Activities") { try await self.activities(from: first, to: last) }
+        let activities = try await call(.activities) { try await self.activities(from: first, to: last) }
         lastSync = .now
         lastError = nil
         return GarminData.batch(days: days, dailies: dailies, sleep: sleep, hrv: hrv, activities: activities, calendar: calendar)
@@ -164,7 +209,7 @@ final class GarminSource: HealthSource, GarminConnection {
         if let cached = heartRateDays[day], isCurrent(cached, day: day, now: now) { return cached.values }
         let values = Task { () -> [TimedValue]? in
             do {
-                let data = try await call("Heart rate") { try await client.get("/wellness-service/wellness/dailyHeartRate", ["date": key(day)]) }
+                let data = try await call(.heartRate) { try await client.get("/wellness-service/wellness/dailyHeartRate", ["date": key(day)]) }
                 return try data.map { GarminData.heartRate(try JSONDecoder().decode(GarminData.DailyHeartRate.self, from: $0)) } ?? []
             } catch {
                 if heartRateDays[day]?.fetched == now { heartRateDays[day]?.failed = true }
@@ -203,7 +248,7 @@ final class GarminSource: HealthSource, GarminConnection {
                 let chunk = run.filter { $0 >= start && $0 <= end }
                 let nights = Task { () -> [Date: SleepPeriod]? in
                     do {
-                        return GarminData.sleepPeriods(try await call("Sleep") { try await sleep(from: start, to: end) }, calendar: calendar)
+                        return GarminData.sleepPeriods(try await call(.sleep) { try await sleep(from: start, to: end) }, calendar: calendar)
                     } catch {
                         for day in chunk where sleepDays[day]?.fetched == now { sleepDays[day]?.failed = true }
                         return nil
@@ -238,29 +283,16 @@ final class GarminSource: HealthSource, GarminConnection {
     func biologicalSex() -> BiologicalSex? { nil }
 
     /// Keeps why `request` failed for Settings, and marks the connection as needing a new key when Garmin refuses this one.
-    private func call<T>(_ name: LocalizedStringResource, _ request: () async throws -> T) async throws -> T {
+    private func call<T>(_ name: GarminSyncError.Request, _ request: () async throws -> T) async throws -> T {
         do {
             return try await request()
         } catch {
             if case GarminClient.Failure.keyRejected = error { needsReconnect = true }
-            let label = String(localized: name)
-            lastError = "\(label): \(Self.describe(error))"
-            logger.error("Garmin \(label, privacy: .public) failed: \(Self.describe(error), privacy: .public)")
+            let failure = GarminSyncError(request: name, cause: .init(error))
+            lastError = failure
+            logger.error("Garmin \(name.rawValue, privacy: .public) failed: \(failure.cause.logDescription, privacy: .public)")
             throw error
         }
-    }
-
-    /// Decoding errors name the field, so a change in Garmin's JSON can be found from a screenshot.
-    nonisolated static func describe(_ error: Error) -> String {
-        guard let error = error as? DecodingError else { return error.localizedDescription }
-        let context: DecodingError.Context
-        switch error {
-        case .typeMismatch(_, let found), .valueNotFound(_, let found), .keyNotFound(_, let found), .dataCorrupted(let found): context = found
-        @unknown default: return error.localizedDescription
-        }
-        let path = context.codingPath.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }.joined(separator: ".")
-        let location = path.isEmpty ? String(localized: "top level") : path
-        return String(localized: "unexpected data at \(location): \(context.debugDescription)")
     }
 
     private func dailies(from start: Date, to end: Date) async throws -> [GarminData.Daily] {
@@ -485,9 +517,8 @@ nonisolated enum GarminData {
     static func workout(_ activity: Activity) -> WorkoutSummary? {
         guard let id = activity.activityId, let start = activity.startTimeGMT.flatMap({ gmt.date(from: $0) }), let duration = activity.duration, duration > 0 else { return nil }
         let type = activityType(activity.activityType?.typeKey)
-        let info = WorkoutNames.info(for: type)
-        return WorkoutSummary(id: "garmin-\(id)", start: start, duration: duration, name: info.name,
-                              symbol: info.symbol, energyKcal: activity.calories, averageHeartRate: activity.averageHR,
+        return WorkoutSummary(id: "garmin-\(id)", start: start, duration: duration,
+                              symbol: type.symbol, energyKcal: activity.calories, averageHeartRate: activity.averageHR,
                               source: GarminSource.sourceID, origin: GarminSource.originName, activityType: type.rawValue)
     }
 

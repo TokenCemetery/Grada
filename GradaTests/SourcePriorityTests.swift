@@ -70,7 +70,7 @@ struct SourcePriorityTests {
         let start = Calendar.current.startOfDay(for: .now).addingTimeInterval(8 * 3_600)
         let context = ModelContext(data.container)
         for source in ["first", "second"] {
-            context.insert(WorkoutRecord(WorkoutSummary(id: "\(source)-run", start: start, duration: 1_800, name: "Run",
+            context.insert(WorkoutRecord(WorkoutSummary(id: "\(source)-run", start: start, duration: 1_800, storedName: "Run",
                                                         symbol: "figure.run", energyKcal: nil, averageHeartRate: nil,
                                                         source: source)))
         }

@@ -120,13 +120,20 @@ struct BaselineTests {
     }
 }
 
+struct WorkoutNamesTests {
+    @Test func storedTypesGradaDoesNotNameAreGeneric() {
+        #expect(WorkoutNames.type(rawType: 37) == .running)
+        #expect(WorkoutNames.type(rawType: 21) == .other && WorkoutNames.type(rawType: -1) == .other)
+    }
+}
+
 struct SourceMergeTests {
     private let calendar = Calendar.current
     private let start = Date(timeIntervalSinceReferenceDate: 800_000_000)
 
     private func workout(_ id: String, offset: TimeInterval = 0, duration: TimeInterval = 3600,
                          energy: Double? = 400, heartRate: Double? = 140) -> WorkoutSummary {
-        WorkoutSummary(id: id, start: start + offset, duration: duration, name: "Run", symbol: "figure.run",
+        WorkoutSummary(id: id, start: start + offset, duration: duration, storedName: "Run", symbol: "figure.run",
                        energyKcal: energy, averageHeartRate: heartRate)
     }
 

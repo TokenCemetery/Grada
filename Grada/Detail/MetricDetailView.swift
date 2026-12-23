@@ -178,7 +178,7 @@ struct MetricDetailView: View {
     private static let showsHRVSources: Set<CardKind> = [.healthStatus, .recovery]
 
     private var connectionNames: [String: String] {
-        Dictionary(imports.connectionsInUse().map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        Dictionary(imports.connectionsInUse().map { ($0.id, $0.name.text) }, uniquingKeysWith: { first, _ in first })
     }
 
     @ViewBuilder

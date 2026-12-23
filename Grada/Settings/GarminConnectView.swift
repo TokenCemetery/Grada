@@ -32,7 +32,7 @@ struct GarminConnectView: View {
             if let lastError = garmin.lastError, !garmin.needsReconnect {
                 VStack(alignment: .leading) {
                     Text("Last Sync Failed")
-                    Text(lastError).font(.caption).foregroundStyle(.red)
+                    Text(lastError.text).font(.caption).foregroundStyle(.red)
                 }
             }
             if !garmin.needsReconnect {
@@ -101,7 +101,7 @@ struct GarminConnectView: View {
                 progress = String(localized: "Importing from Garmin…")
                 await imports.syncGarmin()
             } catch {
-                self.error = error.localizedDescription
+                self.error = GarminSyncError.Cause(error).text
             }
             progress = nil
         }
