@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 // Edge cases for journal tag comparison (#244). Expectations come from the cited source (Student's t) or from what a

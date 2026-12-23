@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// A vital of 0 is a source's "no reading" (#246, #249). Read from the store, it must stay out of Health Status, the
@@ -82,7 +83,7 @@ struct ZeroReadingTests {
         try file.bytes.write(to: folder.appendingPathComponent("monitor.fit"))
         let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: timeline) }
-        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline), container: container)
+        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container)
         _ = try await importer.importFiles([folder])
 
         let card = try await SnapshotBuilder(source: StoredHealthData(container: container)).healthStatus()

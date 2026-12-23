@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// The English text of core types' results, which `Grada/Text` gives them (#315).

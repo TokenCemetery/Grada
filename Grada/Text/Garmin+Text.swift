@@ -1,4 +1,5 @@
 import Foundation
+import GradaData
 
 nonisolated extension GarminClient.Failure {
     var text: String {

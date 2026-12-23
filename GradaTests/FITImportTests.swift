@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// Builds FIT files for tests: little-endian, unsigned integer fields sized 1, 2 or 4 bytes.
@@ -64,7 +65,7 @@ struct FITImportTests {
     }
 
     private func read(_ files: [String: Data]) async throws -> FITImport {
-        await FITImport.read([try self.files(files)], calendar: calendar)
+        await FITImport.read([try self.files(files)], calendar: calendar, deviceLabel: FITImport.deviceLabel)
     }
 
     static func activity(start: Date, sport: Int64 = 1) -> Data {

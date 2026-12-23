@@ -1,6 +1,5 @@
 import HealthKit
 import Testing
-@testable import Grada
 @testable import GradaDomain
 
 struct WorkoutActivityTypeTests {

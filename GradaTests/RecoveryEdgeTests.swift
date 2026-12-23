@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 // Edge cases for Recovery (#244); the other recovery calculators' are in the GradaDomain package.

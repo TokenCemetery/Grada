@@ -16,7 +16,7 @@ nonisolated struct FITMessage: Equatable {
     var timestamp: Date? { date(253) }
 }
 
-nonisolated enum FITError: Error, Equatable {
+public nonisolated enum FITError: Error, Equatable {
     case notFIT, truncated, badChecksum, undefinedMessage
 }
 

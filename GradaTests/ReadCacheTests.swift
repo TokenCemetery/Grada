@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// Counts the reads that reach a source, by method.

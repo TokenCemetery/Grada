@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// Records whether each read reached it on the main thread, then forwards to `base` (#117).
@@ -44,7 +45,7 @@ struct BackgroundStoreTests {
     init() throws {
         container = try ModelStores.makeInMemoryContainer()
         importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).json")), container: container)
+            .appendingPathComponent("\(UUID().uuidString).json"), deviceLabel: FITImport.deviceLabel), container: container)
     }
 
     private func steps(_ value: Double) -> HealthBatch {

@@ -67,11 +67,11 @@ extension GoalHistory {
 /// Reads and writes goals, and runs the weekly adjustment. One instance, created in `GradaApp`, serves every screen,
 /// the imports, the notifications and the widgets.
 @Observable
-final class GoalStore {
+public final class GoalStore {
     private typealias GoalUpdate = (change: GoalChange?, entry: GoalEntry)
 
     /// Every stored goal change, kept up to date with the store.
-    var history: GoalHistory {
+    public var history: GoalHistory {
         var history = stored
         history.calendar = calendar
         return history
@@ -104,12 +104,12 @@ final class GoalStore {
         }
     }
 
-    func calibration() async throws -> [GoalMetric: GoalCalibration] {
+    public func calibration() async throws -> [GoalMetric: GoalCalibration] {
         try await calibration(for: Set(GoalMetric.allCases))
     }
 
     /// First-run setup also accepts an empty result after a failed read. Existing goals keep their ownership.
-    func finishCalibration(_ calibration: [GoalMetric: GoalCalibration]) throws {
+    public func finishCalibration(_ calibration: [GoalMetric: GoalCalibration]) throws {
         let latest = try latestGoals()
         var results = calibration
         if latest.isEmpty {
@@ -121,7 +121,7 @@ final class GoalStore {
     }
 
     @discardableResult
-    func recalibrateIfNeeded() async throws -> Bool {
+    public func recalibrateIfNeeded() async throws -> Bool {
         let pending = try latestGoals().compactMap { metric, change in
             change.entry?.reason == .learning ? metric : nil
         }
@@ -139,7 +139,7 @@ final class GoalStore {
     }
 
     /// Replaces the activity goals supplied by a preset, starting today.
-    func start(with goals: [GoalMetric: Double], reason: GoalEntry.Reason) throws {
+    public func start(with goals: [GoalMetric: Double], reason: GoalEntry.Reason) throws {
         let latest = try latestGoals()
         let day = today
         let updates = goals.map { metric, value in
@@ -150,7 +150,7 @@ final class GoalStore {
     }
 
     /// The user's own value, holding for a week before automatic adjustment continues from it.
-    func edit(_ metric: GoalMetric, to value: Double) throws {
+    public func edit(_ metric: GoalMetric, to value: Double) throws {
         let latest = try latestGoals()[metric]
         let entry = GoalEntry(metric: metric, value: metric.rounded(value), effectiveFrom: today, reason: .edit)
         try save([(sameDay(latest, as: entry.effectiveFrom), entry)])
@@ -158,7 +158,7 @@ final class GoalStore {
 
     /// Saves due reviews, evaluating recovery only when a representable increase is possible.
     @discardableResult
-    func adjustIfNeeded(increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
+    public func adjustIfNeeded(increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
         let day = today
         let due = try dueGoals(on: day)
         guard !due.isEmpty else { return false }
@@ -293,14 +293,12 @@ final class GoalStore {
 
     private func activityValues(_ metric: GoalMetric, from first: Date, before end: Date, today: Date) async throws -> [Date: Double] {
         let days = calendar.days(from: first, to: today) + 1
-        var builder = SnapshotBuilder(source: source)
-        builder.calendar = calendar
         let series: [DayValue]
         switch metric {
         case .steps: series = try await source.daily(.steps, days: days)
         case .floors: series = try await source.daily(.floors, days: days)
         case .activeEnergy: series = try await source.daily(.activeEnergy, days: days)
-        case .intensityMinutes: series = try await builder.intensityDays(days)
+        case .intensityMinutes: series = try await IntensityMinutes.byDay(days, source: source, calendar: calendar, now: .now)
         case .workouts:
             let workouts = try await source.workouts(days: days)
             let steps = try await source.daily(.steps, days: days)

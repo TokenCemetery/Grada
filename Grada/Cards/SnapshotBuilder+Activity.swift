@@ -83,27 +83,9 @@ nonisolated extension SnapshotBuilder {
         }
     }
 
-    /// Intensity minutes for each of the last `count` days, oldest first: from heart rate where the day has
-    /// any, otherwise Apple's exercise minutes. Nil on days with neither.
+    /// See `IntensityMinutes.byDay`.
     func intensityDays(_ count: Int) async throws -> [DayValue] {
-        let days = lastDays(count)
-        let heartRate = try await source.heartRate(in: DateInterval(start: days[0], end: max(now, days[count - 1])))
-        let byDay = Dictionary(grouping: heartRate) { calendar.startOfDay(for: $0.date) }
-        let exercise = try await source.daily(.exerciseMinutes, days: count)
-        let restingHeartRate = Baseline.average(try await source.daily(.restingHeartRate, days: baselineDays).compactMap(\.value))
-        let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
-                                                  highestRecorded: try await source.highestHeartRate(days: 365))
-
-        // A highest heart rate barely above resting (little history and no age) would count easy walking as
-        // vigorous; the same guard as Day Intensity's, falling back to Apple's exercise minutes (#172).
-        let usable = restingHeartRate.flatMap { resting in maxHeartRate.map { $0 > resting + 20 } } ?? false
-        return days.indices.map { index in
-            if usable, let values = byDay[days[index]], let restingHeartRate, let maxHeartRate {
-                return DayValue(day: days[index], value: IntensityMinutes.total(
-                    heartRate: values, restingHeartRate: restingHeartRate, maxHeartRate: maxHeartRate))
-            }
-            return DayValue(day: days[index], value: exercise[index].value)
-        }
+        try await IntensityMinutes.byDay(count, source: source, calendar: calendar, now: now, baselineDays: baselineDays)
     }
 
     /// Today's total against the goal, or without a goal, compared with the 7 days before it.

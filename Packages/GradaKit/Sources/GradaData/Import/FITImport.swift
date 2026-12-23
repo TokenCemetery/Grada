@@ -3,16 +3,20 @@ import GradaDomain
 
 /// What FIT files the user picked add to Grada: workouts from activity files, and sleep stages, overnight
 /// HRV and resting heart rate from a watch's daily files. Read on the device; nothing is uploaded.
-nonisolated struct FITImport {
+public nonisolated struct FITImport {
     /// Stored with every value imported from files, so it must never change.
     static let sourceID = "fitFiles"
 
-    struct Failure: Equatable {
-        let file: String
-        let reason: Reason
+    /// The name saved as the origin of a file's data, given the brand of the device that recorded it, or nil if unknown.
+    /// The app words it, in the language of the import.
+    public typealias DeviceLabel = @Sendable (_ brand: String?) -> String
+
+    public struct Failure: Equatable {
+        public let file: String
+        public let reason: Reason
     }
 
-    enum Reason: Equatable {
+    public enum Reason: Equatable {
         /// A zip file, which Grada doesn't open.
         case zipped
         case undecodable(FITError)
@@ -20,15 +24,15 @@ nonisolated struct FITImport {
         case unreadable(String)
     }
 
-    var workouts: [WorkoutSummary] = []
-    var sleepNights: [SleepNight] = []
+    public var workouts: [WorkoutSummary] = []
+    public var sleepNights: [SleepNight] = []
     /// The stage timeline of each night in `sleepNights`.
     var sleepPeriods: [SleepPeriod] = []
-    var overnight: [OvernightVitals] = []
-    var restingHeartRate: [DayValue] = []
+    public var overnight: [OvernightVitals] = []
+    public var restingHeartRate: [DayValue] = []
     var origins: [DataKind: [Date: [String]]] = [:]
-    var filesRead = 0
-    var failures: [Failure] = []
+    public var filesRead = 0
+    public var failures: [Failure] = []
 
     var isEmpty: Bool { workouts.isEmpty && sleepNights.isEmpty && overnight.isEmpty && restingHeartRate.isEmpty }
 
@@ -48,8 +52,9 @@ nonisolated struct FITImport {
 
     /// Reads every FIT file in `urls`, looking inside folders such as an unzipped Garmin export.
     /// The same night, reading or workout found in several files counts once.
-    @concurrent static func read(_ urls: [URL], calendar: Calendar) async -> FITImport {
-        var reader = Reader(calendar: calendar)
+    /// `deviceLabel` names what recorded a file; see `DeviceLabel`.
+    @concurrent static func read(_ urls: [URL], calendar: Calendar, deviceLabel: @escaping DeviceLabel) async -> FITImport {
+        var reader = Reader(calendar: calendar, deviceLabel: deviceLabel)
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -79,6 +84,7 @@ nonisolated struct FITImport {
 
     private struct Reader {
         let calendar: Calendar
+        let deviceLabel: DeviceLabel
         var result = FITImport()
         var workouts: [String: WorkoutSummary] = [:]
         /// Keyed by start, so a night found in two files counts once.
@@ -101,7 +107,7 @@ nonisolated struct FITImport {
             result.filesRead += 1
 
             let manufacturer = messages.first { $0.number == Message.fileID }?.fields[1]
-            let device = FITImport.brand(manufacturer).map { String(localized: "\($0) (imported)") } ?? String(localized: "Imported FIT file")
+            let device = deviceLabel(FITImport.brand(manufacturer))
             var levels: [(time: Date, level: Int64)] = []
             for message in messages {
                 switch message.number {

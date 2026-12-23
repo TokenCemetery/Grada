@@ -2,7 +2,7 @@ import Foundation
 
 /// What screens use of `HealthImporter`, so they depend neither on it nor on its concrete sources (#312).
 /// Injected as `EnvironmentValues.healthImports`; the observable state still drives views through the protocol.
-protocol HealthImports: AnyObject {
+public protocol HealthImports: AnyObject {
     /// False with sample data, where there is nothing to import.
     var canImport: Bool { get }
     /// 0...1 while a history import runs, nil otherwise.
@@ -47,7 +47,7 @@ protocol HealthImports: AnyObject {
 }
 
 /// The state of the direct Garmin Connect connection, for its settings screen.
-protocol GarminConnection: AnyObject {
+public protocol GarminConnection: AnyObject {
     var isConnected: Bool { get }
     var needsReconnect: Bool { get }
     var lastSync: Date? { get }
@@ -57,36 +57,38 @@ protocol GarminConnection: AnyObject {
 }
 
 /// For sample data and previews: nothing to import, and nothing to ask for, so setup goes straight through.
-final class NoHealthImports: HealthImports {
-    var canImport: Bool { false }
-    var historyProgress: Double? { nil }
-    var historySource: String? { nil }
-    var hasHistoryTotal: Bool { false }
-    var importing: [HealthImporter.SourceName] { [] }
-    var revision: Int { 0 }
+public final class NoHealthImports: HealthImports {
+    public init() {}
 
-    func authorize() async -> Set<String> { [] }
-    func checkHealthAccess() async -> HealthAccessCheck { HealthAccessCheck(canRead: true) }
-    func startBackgroundUpdates() async {}
-    func importHistoryIfNeeded() async {}
-    func importRecent(_ reason: RecentImportReason) async {}
-    func importForCalibration(afterAuthorization previousFailures: Set<String>?) async -> CalibrationImportResult {
+    public var canImport: Bool { false }
+    public var historyProgress: Double? { nil }
+    public var historySource: String? { nil }
+    public var hasHistoryTotal: Bool { false }
+    public var importing: [HealthImporter.SourceName] { [] }
+    public var revision: Int { 0 }
+
+    public func authorize() async -> Set<String> { [] }
+    public func checkHealthAccess() async -> HealthAccessCheck { HealthAccessCheck(canRead: true) }
+    public func startBackgroundUpdates() async {}
+    public func importHistoryIfNeeded() async {}
+    public func importRecent(_ reason: RecentImportReason) async {}
+    public func importForCalibration(afterAuthorization previousFailures: Set<String>?) async -> CalibrationImportResult {
         CalibrationImportResult(foundData: true)
     }
-    func importFiles(_ urls: [URL]) async throws -> FITImport { FITImport() }
-    func clearReadCache() {}
+    public func importFiles(_ urls: [URL]) async throws -> FITImport { FITImport() }
+    public func clearReadCache() {}
 
-    func connectionsInUse() -> [HealthImporter.Connection] { [] }
-    func priorityChanged() {}
+    public func connectionsInUse() -> [HealthImporter.Connection] { [] }
+    public func priorityChanged() {}
 
-    var canReimportAppleHealth: Bool { false }
-    func reimportAppleHealth() async -> Bool { false }
+    public var canReimportAppleHealth: Bool { false }
+    public func reimportAppleHealth() async -> Bool { false }
 
-    var garmin: (any GarminConnection)? { nil }
-    func syncGarmin() async {}
-    func disconnectGarmin() {}
+    public var garmin: (any GarminConnection)? { nil }
+    public func syncGarmin() async {}
+    public func disconnectGarmin() {}
 
 #if DEBUG && targetEnvironment(simulator)
-    func reimportHistory() async {}
+    public func reimportHistory() async {}
 #endif
 }

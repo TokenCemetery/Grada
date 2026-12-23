@@ -7,26 +7,29 @@ import os
 /// periods, such as Sleep Score, see the stages (#96). Not a `HealthSource`: the files aren't kept, so there's nothing
 /// to import again on a schedule, and a scheduled import's empty batch would clear the days they filled. Files arrive
 /// through `read(_:)` only, and `HealthImporter` is handed this source separately (#122).
-final class FITFileSource: LiveHealthSource {
-    var id: String { FITImport.sourceID }
+public final class FITFileSource: LiveHealthSource {
+    public var id: String { FITImport.sourceID }
 
     private let timelineURL: URL
     private let calendar: Calendar
+    private let deviceLabel: FITImport.DeviceLabel
     /// Loaded from `timelineURL` on first use.
     private var timeline: [SleepPeriod]?
     private let logger = Logger(subsystem: "Grada", category: "FITFileSource")
 
-    nonisolated static let defaultTimelineURL = URL.applicationSupportDirectory.appending(path: "FIT sleep stages.json")
+    public nonisolated static let defaultTimelineURL = URL.applicationSupportDirectory.appending(path: "FIT sleep stages.json")
 
-    init(timelineURL: URL = defaultTimelineURL, calendar: Calendar = .autoupdatingCurrent) {
+    public init(timelineURL: URL = defaultTimelineURL, calendar: Calendar = .autoupdatingCurrent,
+                deviceLabel: @escaping FITImport.DeviceLabel) {
         self.timelineURL = timelineURL
         self.calendar = calendar
+        self.deviceLabel = deviceLabel
     }
 
     /// Reads the FIT files in `urls` and keeps their nights' stage timelines, replacing what earlier files had for
     /// the same nights.
     func read(_ urls: [URL]) async throws -> FITImport {
-        let files = await FITImport.read(urls, calendar: calendar)
+        let files = await FITImport.read(urls, calendar: calendar, deviceLabel: deviceLabel)
         guard !files.sleepPeriods.isEmpty else { return files }
         let nights = Set(files.sleepPeriods.map(wakeDay))
         let kept = storedTimeline().filter { !nights.contains(wakeDay($0)) }
@@ -37,7 +40,7 @@ final class FITFileSource: LiveHealthSource {
         return files
     }
 
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
+    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         storedTimeline().filter { $0.start < interval.end && $0.end > interval.start }
     }
 

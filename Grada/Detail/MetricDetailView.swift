@@ -1,4 +1,5 @@
 import Charts
+import GradaData
 import GradaDomain
 import SwiftUI
 

@@ -47,10 +47,10 @@ struct GarminKeyStore: GarminKeyStoring {
 
 /// Calls Garmin's Personal API with the user's own key: swaps the key for a 24-hour token, then reads with it.
 /// The key and token are sent only to `host`, never logged, and never follow a redirect elsewhere.
-final class GarminClient {
+public final class GarminClient {
     nonisolated static let host = "personal.connectapi.garmin.com"
 
-    nonisolated enum Failure: Error, Equatable {
+    public nonisolated enum Failure: Error, Equatable {
         case noKey, keyRejected, rateLimited, http(Int), notGarminToken
     }
 

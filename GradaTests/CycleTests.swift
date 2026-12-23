@@ -3,6 +3,7 @@ import HealthKit
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 struct CycleTests {

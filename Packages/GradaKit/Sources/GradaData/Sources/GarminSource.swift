@@ -4,20 +4,20 @@ import Observation
 import os
 
 /// Why an import from Garmin failed, and on which request; `Grada/Text` words it.
-nonisolated struct GarminSyncError {
+public nonisolated struct GarminSyncError {
     /// Raw values are for the log only.
-    enum Request: String, CaseIterable {
+    public enum Request: String, CaseIterable {
         case dailySummaries, sleep, hrv, activities, heartRate
     }
 
-    enum Cause {
+    public enum Cause {
         case garmin(GarminClient.Failure)
         /// Names the field, so a change in Garmin's JSON can be found from a screenshot. `path` is empty at the top level.
         case unexpectedData(path: String, detail: String)
         /// The system's own error, such as no connection.
         case other(any Error)
 
-        init(_ error: any Error) {
+        public init(_ error: any Error) {
             if let failure = error as? GarminClient.Failure {
                 self = .garmin(failure)
                 return
@@ -44,36 +44,36 @@ nonisolated struct GarminSyncError {
         }
     }
 
-    let request: Request
-    let cause: Cause
+    public let request: Request
+    public let cause: Cause
 }
 
 /// Data read straight from Garmin Connect with the user's own Personal API key, for what Garmin's Apple Health
 /// sync leaves out: overnight HRV, resting heart rate, blood oxygen and respiration. Opt-in; works only while a
 /// key is saved. Calls go from this iPhone to Garmin, with no server in between.
 @Observable
-final class GarminSource: HealthSource, GarminConnection {
+public final class GarminSource: HealthSource, GarminConnection {
     /// Stored with every value from this source, so it must never change.
     nonisolated static let sourceID = "garminConnect"
     /// Shown in Settings › Data Source and on each metric's "Data from".
     nonisolated static let originName = "Garmin Connect (direct)"
-    var id: String { Self.sourceID }
-    var name: String { "Garmin Connect" }
+    public var id: String { Self.sourceID }
+    public var name: String { "Garmin Connect" }
 
-    private(set) var isConnected: Bool
+    public private(set) var isConnected: Bool
     /// Garmin refused the key: it expired or was deleted. Imports stop until the user saves a new one.
-    private(set) var needsReconnect: Bool {
+    public private(set) var needsReconnect: Bool {
         didSet { defaults.set(needsReconnect, forKey: Self.needsReconnectKey) }
     }
-    private(set) var lastSync: Date? {
+    public private(set) var lastSync: Date? {
         didSet { defaults.set(lastSync, forKey: Self.lastSyncKey) }
     }
     /// Why the last import from Garmin failed, naming the request; nil once one succeeds.
-    private(set) var lastError: GarminSyncError?
+    public private(set) var lastError: GarminSyncError?
 
-    var isAvailable: Bool { isConnected && !needsReconnect }
+    public var isAvailable: Bool { isConnected && !needsReconnect }
     /// Garmin publishes no rate limits, and Apple Health changes can trigger imports many times an hour.
-    var refreshInterval: TimeInterval { 15 * 60 }
+    public var refreshInterval: TimeInterval { 15 * 60 }
 
     @ObservationIgnored private let keyStore: any GarminKeyStoring
     @ObservationIgnored private let client: GarminClient
@@ -116,8 +116,13 @@ final class GarminSource: HealthSource, GarminConnection {
         lastSync = defaults.object(forKey: Self.lastSyncKey) as? Date
     }
 
+    /// With the key in the Keychain and requests sent to Garmin.
+    public convenience init() {
+        self.init(keyStore: GarminKeyStore())
+    }
+
     /// Saves `key` once Garmin accepts it; a key Garmin refuses, or that can't be checked, isn't kept.
-    func connect(key: String) async throws {
+    public func connect(key: String) async throws {
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         let previous = keyStore.key
         try keyStore.save(key)
@@ -150,10 +155,10 @@ final class GarminSource: HealthSource, GarminConnection {
         sleepDays = [:]
     }
 
-    func requestAuthorization() async throws {}
+    public func requestAuthorization() async throws {}
 
     /// Garmin has no "first day" endpoint: looks back a year at a time until a year has no data.
-    func earliestSampleDate() async throws -> Date? {
+    public func earliestSampleDate() async throws -> Date? {
         var end = calendar.startOfDay(for: .now)
         var earliest: Date?
         for _ in 0..<Self.maxHistoryYears {
@@ -166,7 +171,7 @@ final class GarminSource: HealthSource, GarminConnection {
         return earliest
     }
 
-    func batch(for days: DateInterval) async throws -> HealthBatch {
+    public func batch(for days: DateInterval) async throws -> HealthBatch {
         let first = days.start
         let last = calendar.dayStart(byAdding: -1, to: days.end)
         var dailies: [GarminData.Daily] = [], sleep: [GarminData.Sleep] = [], hrv: [GarminData.HRV] = []
@@ -188,7 +193,7 @@ final class GarminSource: HealthSource, GarminConnection {
     /// Garmin's intraday heart rate as 5-minute averages, one request per day, for days Apple Health has none (#95, #97).
     /// Days Garmin can't return right now are left out, and nothing is fetched while disconnected, so an offline
     /// phone leaves those cards empty instead of failing them.
-    func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
+    public func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         guard isAvailable else { return [] }
         var days: [Task<[TimedValue]?, Never>] = []
         var day = calendar.startOfDay(for: interval.start)
@@ -222,7 +227,7 @@ final class GarminSource: HealthSource, GarminConnection {
 
     /// Each night's bed-to-wake period, without stages: Garmin's API has no stage timeline (#96). Cached and left out
     /// on failure as heart rate is, with one request per `sleepChunk` days of nights not yet cached.
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
+    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         guard isAvailable else { return [] }
         let now = clock()
         // A night that overlaps the interval ends on its first day through the day after its last.
@@ -276,11 +281,11 @@ final class GarminSource: HealthSource, GarminConnection {
 
     // Not read live. Workout detail: `StoredHealthData` uses the heart rate over the workout's time. Hourly totals:
     // Garmin has none yet.
-    func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
-    func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
-    func highestHeartRate(days: Int) async throws -> Double? { nil }
-    func age() -> Int? { nil }
-    func biologicalSex() -> BiologicalSex? { nil }
+    public func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
+    public func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
+    public func highestHeartRate(days: Int) async throws -> Double? { nil }
+    public func age() -> Int? { nil }
+    public func biologicalSex() -> BiologicalSex? { nil }
 
     /// Keeps why `request` failed for Settings, and marks the connection as needing a new key when Garmin refuses this one.
     private func call<T>(_ name: GarminSyncError.Request, _ request: () async throws -> T) async throws -> T {

@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 @MainActor
@@ -18,7 +19,7 @@ struct ImportWindowTests {
         defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         importer = HealthImporter(sources: [source], fitFiles: FITFileSource(timelineURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).json")), container: container, defaults: defaults)
+            .appendingPathComponent("\(UUID().uuidString).json"), deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
     }
 
     private var today: Date { calendar.startOfDay(for: .now) }
@@ -31,7 +32,7 @@ struct ImportWindowTests {
         source.earliest = day(-800)
         let other = ImportSource(id: "secondSource")
         other.earliest = day(-400)
-        let importer = HealthImporter(sources: [source, other], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [source, other], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
         let recent = ImportGate()
         let history = ImportGate()
         source.beforeBatch = { days in
@@ -81,7 +82,7 @@ struct ImportWindowTests {
         #expect(defaults.object(forKey: "historyImportedFrom.\(source.id).v7") as? Date == checkpoint)
 
         source.beforeBatch = nil
-        let relaunched = HealthImporter(sources: [source], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let relaunched = HealthImporter(sources: [source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
         let resumed = await relaunched.importForCalibration()
         #expect(resumed.failedSources.isEmpty)
         #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
@@ -106,7 +107,7 @@ struct ImportWindowTests {
         let health = ImportSource(id: HealthSourceID.appleHealth)
         // Another source's data says nothing about Apple Health.
         source.earliest = day(-10)
-        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
         let empty = await importer.checkHealthAccess()
         #expect(!empty.canRead)
         #expect(empty.failures.isEmpty)
@@ -122,7 +123,7 @@ struct ImportWindowTests {
         let health = ImportSource(id: HealthSourceID.appleHealth)
         health.earliest = day(-10)
         health.failsAuthorization = true
-        let importer = HealthImporter(sources: [health], fitFiles: FITFileSource(), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [health], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
         let failed = await importer.checkHealthAccess()
         #expect(!failed.canRead)
         #expect(failed.failures == [health.name])

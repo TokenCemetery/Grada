@@ -6,18 +6,20 @@ import os
 
 /// Reads raw data from Apple Health for a date range. Garmin, Oura and others arrive here
 /// through their own Apple Health sync.
-final class HealthKitReader: HealthSource {
+public final class HealthKitReader: HealthSource {
     let store = HKHealthStore()
     /// Derived heart rate recovery by workout ID; see `heartRateRecovery(after:)`.
     private var recoveryCache: [String: Double] = [:]
     private let calendar = Calendar.autoupdatingCurrent
     private let logger = Logger(subsystem: "Grada", category: "HealthKitReader")
 
-    var id: String { HealthSourceID.appleHealth }
-    var name: String { "Apple Health" }
+    public init() {}
+
+    public var id: String { HealthSourceID.appleHealth }
+    public var name: String { "Apple Health" }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
-    var isAvailable: Bool { Self.isAvailable }
+    public var isAvailable: Bool { Self.isAvailable }
 
     /// Every type the app reads.
     static let readTypes: [HKSampleType] =
@@ -50,13 +52,13 @@ final class HealthKitReader: HealthSource {
         return [HKQuantityType(.workoutEffortScore), HKQuantityType(.estimatedWorkoutEffortScore)]
     }
 
-    func requestAuthorization() async throws {
+    public func requestAuthorization() async throws {
         try await store.requestAuthorization(toShare: [], read: Self.authorizedTypes)
     }
 
     /// True while any read type hasn't been asked for yet, e.g. after an update adds one. Unknown counts as needing
     /// the sheet, so it's left to the on-screen path.
-    func needsAuthorizationSheet() async -> Bool {
+    public func needsAuthorizationSheet() async -> Bool {
         (try? await store.statusForAuthorizationRequest(toShare: [], read: Self.authorizedTypes)) != .unnecessary
     }
 
@@ -67,7 +69,7 @@ final class HealthKitReader: HealthSource {
     /// Calls `onChange` whenever Apple Health gets new data for any read type, even while the app is
     /// in the background or not running (iOS relaunches it). `onChange` must call its completion
     /// handler when done, or iOS backs off delivery.
-    func observeChanges(_ onChange: @escaping @Sendable (_ completion: @escaping @Sendable () -> Void) -> Void) async throws {
+    public func observeChanges(_ onChange: @escaping @Sendable (_ completion: @escaping @Sendable () -> Void) -> Void) async throws {
         // Heart rate is sampled every few minutes; its changes come with the daily metrics anyway. Workout
         // screen data (ride and swim distance, routes) is read live and arrives with its workout.
         // Mindful sessions, daylight, drinks and caffeine are read live for the Journal and aren't imported either.
@@ -100,7 +102,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Date of the oldest data the app can import.
-    func earliestSampleDate() async throws -> Date? {
+    public func earliestSampleDate() async throws -> Date? {
         let dates = [
             try await earliest(.quantitySample(type: HKQuantityType(.stepCount))),
             try await earliest(.quantitySample(type: HKQuantityType(.flightsClimbed))),
@@ -117,7 +119,7 @@ final class HealthKitReader: HealthSource {
         return dates.compactMap { $0 }.min()
     }
 
-    func batch(for days: DateInterval) async throws -> HealthBatch {
+    public func batch(for days: DateInterval) async throws -> HealthBatch {
         var batch = HealthBatch(days: days)
         for metric in QuantityMetric.allCases {
             (batch.daily[metric], batch.origins[DataKind(metric)]) = try await daily(metric, in: days)
@@ -131,7 +133,7 @@ final class HealthKitReader: HealthSource {
 
     /// Each month's sum of a total, such as steps, or average of a reading, such as weight, across all apps. Sleep and
     /// workouts aren't counted: they take a read of every sample, and their devices usually write these metrics too.
-    func monthlyTotals(before end: Date) async throws -> [Date: [String: Double]] {
+    public func monthlyTotals(before end: Date) async throws -> [Date: [String: Double]] {
         guard let earliest = try await earliestSampleDate() else { return [:] }
         let start = calendar.dateInterval(of: .month, for: earliest)!.start
         guard start < end else { return [:] }
@@ -242,7 +244,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Hourly totals of a cumulative metric in `interval`, oldest first; hours without data are left out.
-    func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] {
+    public func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] {
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(
                 type: HKQuantityType(metric.identifier),
@@ -311,7 +313,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Average heart rate per 5 minutes, oldest first; intervals without data are left out.
-    func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
+    public func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         try await heartRate(in: interval, from: nil)
     }
 
@@ -371,7 +373,7 @@ final class HealthKitReader: HealthSource {
         return (inDays, origins)
     }
 
-    func time(in activity: TimedActivity, during interval: DateInterval) async throws -> TimeInterval? {
+    public func time(in activity: TimedActivity, during interval: DateInterval) async throws -> TimeInterval? {
         let predicate = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
         switch activity {
         case .mindfulness:
@@ -389,7 +391,7 @@ final class HealthKitReader: HealthSource {
         }
     }
 
-    func intake(_ intake: Intake, during interval: DateInterval) async throws -> Double? {
+    public func intake(_ intake: Intake, during interval: DateInterval) async throws -> Double? {
         let (type, unit): (HKQuantityType, HKUnit) = switch intake {
         case .alcoholicDrinks: (HKQuantityType(.numberOfAlcoholicBeverages), .count())
         case .caffeine: (HKQuantityType(.dietaryCaffeine), .gramUnit(with: .milli))
@@ -402,7 +404,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Each day's heaviest logged flow in `interval`, and whether an app marked it as a cycle's start.
-    func menstrualFlow(during interval: DateInterval) async throws -> [FlowDay]? {
+    public func menstrualFlow(during interval: DateInterval) async throws -> [FlowDay]? {
         let samples = try await HKSampleQueryDescriptor(
             predicates: [.categorySample(type: HKCategoryType(.menstrualFlow),
                                          predicate: HKQuery.predicateForSamples(withStart: interval.start, end: interval.end))],
@@ -419,7 +421,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Each day's first basal body temperature, and every ovulation test and cervical mucus entry, in `interval`.
-    func cycleSigns(during interval: DateInterval) async throws -> [CycleSign]? {
+    public func cycleSigns(during interval: DateInterval) async throws -> [CycleSign]? {
         let range = HKQuery.predicateForSamples(withStart: interval.start, end: interval.end)
         let temperatures = try await HKSampleQueryDescriptor(
             predicates: [.quantitySample(type: HKQuantityType(.basalBodyTemperature), predicate: range)],
@@ -450,7 +452,7 @@ final class HealthKitReader: HealthSource {
     }
 
     /// Sleep stages overlapping `interval`, oldest first, from the best source of each night.
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
+    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         let descriptor = HKSampleQueryDescriptor(
             predicates: [.categorySample(
                 type: HKCategoryType(.sleepAnalysis),
@@ -477,7 +479,7 @@ final class HealthKitReader: HealthSource {
 
     /// Nil when no birth date is set or reading it isn't allowed. HealthKit reports both as an error
     /// without details (for privacy it doesn't say which), so the error itself carries no information.
-    func age() -> Int? {
+    public func age() -> Int? {
         guard let components = try? store.dateOfBirthComponents(), components.year != nil,
               let birth = calendar.date(from: components)
         else { return nil }
@@ -486,7 +488,7 @@ final class HealthKitReader: HealthSource {
 
     /// Nil when not set, set to "Other", or reading it isn't allowed; like the birth date, HealthKit
     /// doesn't say which.
-    func biologicalSex() -> BiologicalSex? {
+    public func biologicalSex() -> BiologicalSex? {
         switch try? store.biologicalSex().biologicalSex {
         case .female: .female
         case .male: .male
@@ -494,13 +496,13 @@ final class HealthKitReader: HealthSource {
         }
     }
 
-    func highestHeartRate(days: Int) async throws -> Double? {
+    public func highestHeartRate(days: Int) async throws -> Double? {
         try await highestHeartRate(in: DateInterval(start: calendar.date(byAdding: .day, value: -days, to: .now)!, end: .now))
     }
 
     /// The highest heart rate reached on at least `highestHeartRateDays` days in `interval`, so a single artefact
     /// reading doesn't set the maximum (#241).
-    func highestHeartRate(in interval: DateInterval) async throws -> Double? {
+    public func highestHeartRate(in interval: DateInterval) async throws -> Double? {
         let anchor = calendar.startOfDay(for: interval.start)
         let descriptor = HKStatisticsCollectionQueryDescriptor(
             predicate: .quantitySample(
@@ -558,7 +560,7 @@ final class HealthKitReader: HealthSource {
         return SourceMerge.uniqueWorkouts(workouts)
     }
 
-    func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail {
+    public func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail {
         guard let uuid = UUID(uuidString: summary.id),
               let workout = try await HKSampleQueryDescriptor(
                   predicates: [.workout(HKQuery.predicateForObject(with: uuid))], sortDescriptors: []
@@ -606,7 +608,7 @@ final class HealthKitReader: HealthSource {
     /// Each workout's effort: the user's latest rating, or else Apple's latest estimate. Nothing before iOS 18.
     /// Only the workouts kept after merging duplicates are asked for, so a rating on a duplicate that lost the merge
     /// (say the Apple Watch copy of a workout Strava also wrote) isn't found.
-    func effort(of workouts: [WorkoutSummary]) async throws -> [String: WorkoutEffort] {
+    public func effort(of workouts: [WorkoutSummary]) async throws -> [String: WorkoutEffort] {
         guard #available(iOS 18.0, *),
               let first = workouts.map(\.start).min(), let last = workouts.map({ $0.start.addingTimeInterval($0.duration) }).max()
         else { return [:] }
@@ -632,7 +634,7 @@ final class HealthKitReader: HealthSource {
 
     /// Apple's own one-minute recovery first; otherwise derived from the heart rate readings around each workout's end,
     /// unless another workout starts in that minute. Derived values are cached by workout: once found they don't change.
-    func heartRateRecovery(after workouts: [WorkoutSummary]) async throws -> [String: Double] {
+    public func heartRateRecovery(after workouts: [WorkoutSummary]) async throws -> [String: Double] {
         guard let first = workouts.map(\.start).min(), let lastStart = workouts.map(\.start).max() else { return [:] }
         // Every workout in Apple Health around them, from any app: their real ends (a paused workout's duration
         // leaves the pause out, so start + duration falls inside it) and the starts of workouts that follow.

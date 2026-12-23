@@ -6,7 +6,7 @@ import SwiftData
 
 /// Why recent days are imported, which decides what may skip them. Ordered by how much the caller insists, so
 /// overlapping calls run the pass the most insistent one asked for.
-enum RecentImportReason: Comparable {
+public enum RecentImportReason: Comparable {
     /// The app came back on screen: a backstop for changes the sources didn't report, at most every
     /// `HealthImporter.returnInterval`.
     case appReturned
@@ -16,9 +16,9 @@ enum RecentImportReason: Comparable {
     case userRefresh
 }
 
-struct CalibrationImportResult {
-    var foundData = false
-    var failedSources: Set<String> = []
+public struct CalibrationImportResult {
+    public var foundData = false
+    public var failedSources: Set<String> = []
 
     mutating func merge(_ other: Self) {
         foundData = foundData || other.foundData
@@ -28,31 +28,31 @@ struct CalibrationImportResult {
 
 /// What setup can tell about Apple Health access. HealthKit never says whether reading was allowed: denied access and
 /// an empty Health app both return nothing.
-struct HealthAccessCheck {
-    var canRead: Bool
+public struct HealthAccessCheck {
+    public var canRead: Bool
     /// Names of the sources whose permission request failed, e.g. because the sheet timed out (#128).
-    var failures: Set<String> = []
+    public var failures: Set<String> = []
 }
 
 /// Copies each source's data into the app's store: the whole history on first launch,
 /// then the last few days on every refresh, and once a day any past month whose data changed since.
 @Observable
-final class HealthImporter: HealthImports {
-    var canImport: Bool { true }
+public final class HealthImporter: HealthImports {
+    public var canImport: Bool { true }
     /// 0...1 while the first-launch history import runs, nil otherwise.
-    private(set) var historyProgress: Double?
+    public private(set) var historyProgress: Double?
     /// The `HealthSource.name` whose history is importing now, while `historyProgress` is set.
-    private(set) var historySource: String?
+    public private(set) var historySource: String?
     /// The progress becomes determinate once the source has reported its oldest sample.
-    private(set) var hasHistoryTotal = false
+    public private(set) var hasHistoryTotal = false
     /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
     /// A list, not one name, because a FIT import can overlap a refresh.
-    private(set) var importing: [SourceName] = []
+    public private(set) var importing: [SourceName] = []
     /// Changes whenever new data is saved or live heart rate moved on, so screens know to reload. Bump it only through
     /// `dataChanged()` or `liveDataChanged()`.
-    private(set) var revision = 0
+    public private(set) var revision = 0
     /// Reads every screen shares, dropped on each save before screens hear of it (#258).
-    @ObservationIgnored let readCache = ReadCache()
+    @ObservationIgnored public let readCache = ReadCache()
 
     /// In order of preference, which is also the order cards merge them in.
     @ObservationIgnored let sources: [any HealthSource]
@@ -69,9 +69,9 @@ final class HealthImporter: HealthImports {
     @ObservationIgnored private var pendingRecentImport: RecentImportReason?
     @ObservationIgnored private var didStartBackgroundUpdates = false
     /// Refreshes reports and widgets after health data or goals change.
-    @ObservationIgnored var publishUpdates: (() async -> Void)?
+    @ObservationIgnored public var publishUpdates: (() async -> Void)?
     /// Runs after a recent, historical or file import changed stored data.
-    @ObservationIgnored var onHealthDataChange: (() async -> Void)?
+    @ObservationIgnored public var onHealthDataChange: (() async -> Void)?
     /// When each source's recent days were last imported, for `HealthSource.refreshInterval`.
     @ObservationIgnored private var lastRecentImport: [String: Date] = [:]
     /// Today's heart rate as last checked on a return to the app; it's read live, not imported or observed (#268).
@@ -103,7 +103,7 @@ final class HealthImporter: HealthImports {
     private static let monthsPerReimport = 12
 
     /// What cards read live, in merge order: the importing `sources`, then FIT files.
-    var liveSources: [any LiveHealthSource] { sources + [fitFiles] }
+    public var liveSources: [any LiveHealthSource] { sources + [fitFiles] }
 
     init(sources: [any HealthSource], fitFiles: FITFileSource, container: ModelContainer, defaults: UserDefaults = .standard) {
         self.sources = sources
@@ -116,7 +116,7 @@ final class HealthImporter: HealthImports {
     private var availableSources: [any HealthSource] { sources.filter(\.isAvailable) }
 
     @discardableResult
-    func authorize() async -> Set<String> {
+    public func authorize() async -> Set<String> {
         if authorization == nil {
             authorization = Task {
                 var failures = Set<String>()
@@ -136,7 +136,7 @@ final class HealthImporter: HealthImports {
     }
 
     /// Asks for access if it's still due, then looks for any Apple Health data Grada can read.
-    func checkHealthAccess() async -> HealthAccessCheck {
+    public func checkHealthAccess() async -> HealthAccessCheck {
         let failures = await authorize()
         guard let source = availableSources.first(where: { $0.id == HealthSourceID.appleHealth }),
               !failures.contains(source.name) else { return HealthAccessCheck(canRead: false, failures: failures) }
@@ -150,7 +150,7 @@ final class HealthImporter: HealthImports {
 
     /// Both paths must finish before calibration can be accepted. A stopped attempt can be retried using the
     /// history checkpoints or accepted with the data committed so far.
-    func importForCalibration(afterAuthorization previousFailures: Set<String>? = nil) async -> CalibrationImportResult {
+    public func importForCalibration(afterAuthorization previousFailures: Set<String>? = nil) async -> CalibrationImportResult {
         if let calibrationImport { return await calibrationImport.value }
         let task = Task {
             let failures: Set<String>
@@ -167,7 +167,7 @@ final class HealthImporter: HealthImports {
     }
 
     /// Imports everything each source has, a year at a time, newest first so recent cards fill in quickly.
-    func importHistoryIfNeeded() async {
+    public func importHistoryIfNeeded() async {
         _ = await refreshHistory(authorizationFailures: await authorize())
     }
 
@@ -238,7 +238,7 @@ final class HealthImporter: HealthImports {
     }
 
     /// Re-imports the last few days whenever a source gets new data, including in the background.
-    func startBackgroundUpdates() async {
+    public func startBackgroundUpdates() async {
         guard !availableSources.isEmpty, !didStartBackgroundUpdates else { return }
         // Called at launch, before any window exists, and iOS may launch the app in the background. A permission sheet
         // asked for then can't show: it times out, and the retry's sheet can't present over the stuck one (#177).
@@ -264,7 +264,7 @@ final class HealthImporter: HealthImports {
 
     /// Several data types often change together (a workout brings energy, distance and heart rate),
     /// so overlapping calls share one import, plus one more pass if data changed while it ran.
-    func importRecent(_ reason: RecentImportReason = .newData) async {
+    public func importRecent(_ reason: RecentImportReason = .newData) async {
         _ = await refreshRecent(reason, authorizationFailures: await authorize())
     }
 
@@ -450,23 +450,23 @@ final class HealthImporter: HealthImports {
 
     private var appleHealth: (any HealthSource)? { availableSources.first { $0.id == HealthSourceID.appleHealth } }
 
-    var canReimportAppleHealth: Bool { appleHealth != nil }
+    public var canReimportAppleHealth: Bool { appleHealth != nil }
 
-    func reimportAppleHealth() async -> Bool {
+    public func reimportAppleHealth() async -> Bool {
         guard let appleHealth else { return false }
         return await reimportHistory(of: appleHealth)
     }
 
     private var garminSource: GarminSource? { sources.lazy.compactMap { $0 as? GarminSource }.first }
 
-    var garmin: (any GarminConnection)? { garminSource }
+    public var garmin: (any GarminConnection)? { garminSource }
 
-    func syncGarmin() async {
+    public func syncGarmin() async {
         guard let garminSource else { return }
         await sourceConnected(garminSource)
     }
 
-    func disconnectGarmin() {
+    public func disconnectGarmin() {
         guard let garminSource else { return }
         garminSource.disconnect()
         sourceDisconnected(garminSource)
@@ -480,7 +480,7 @@ final class HealthImporter: HealthImports {
 
 #if DEBUG && targetEnvironment(simulator)
     /// Throws away imported data and imports the whole history again, after seeding sample data.
-    func reimportHistory() async {
+    public func reimportHistory() async {
         do {
             let context = ModelContext(container)
             try context.delete(model: DaySummary.self)
@@ -503,7 +503,7 @@ final class HealthImporter: HealthImports {
     }
 
     /// Reads FIT files the user picked, and adds what they hold to what earlier imports saved.
-    func importFiles(_ urls: [URL]) async throws -> FITImport {
+    public func importFiles(_ urls: [URL]) async throws -> FITImport {
         startImporting(.fitFiles)
         defer { stopImporting(.fitFiles) }
         let files = try await fitFiles.read(urls)
@@ -531,22 +531,22 @@ final class HealthImporter: HealthImports {
     }
 
     /// How a source is named to the user; `Grada/Text` words it.
-    nonisolated enum SourceName: Equatable {
+    public nonisolated enum SourceName: Equatable {
         /// A `HealthSource.name`, such as "Apple Health": the same in every language.
         case named(String)
         case fitFiles
     }
 
     /// A source the user can order in Settings › Data Source › Priority.
-    struct Connection: Identifiable {
-        let id: String
-        let name: SourceName
+    public struct Connection: Identifiable {
+        public let id: String
+        public let name: SourceName
     }
 
     /// Live sources, in their default order, that have stored data (#277). Being connected isn't enough: Apple Health
     /// is available on every iPhone, even when the user never allowed Grada to read it, and a source with nothing
     /// stored has nothing to rank.
-    func connectionsInUse() -> [Connection] {
+    public func connectionsInUse() -> [Connection] {
         let context = ModelContext(container)
         return liveSources.filter { source in
             let id = source.id
@@ -561,12 +561,12 @@ final class HealthImporter: HealthImports {
     }
 
     /// The user reordered sources: stored rows merge differently, so every screen, report and widget reloads.
-    func priorityChanged() {
+    public func priorityChanged() {
         dataChanged()
         Task { await publishUpdates?() }
     }
 
-    func clearReadCache() { readCache.clear() }
+    public func clearReadCache() { readCache.clear() }
 
     /// Drops the shared reads, then tells screens to reload, so none reloads from what was read before.
     private func dataChanged() {

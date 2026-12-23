@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 struct MonthSummaryTests {

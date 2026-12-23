@@ -9,9 +9,11 @@ import HealthKit
 /// Compiled only into Debug simulator builds: the app can never write to Apple Health on a device or in
 /// release. The write-permission text (`NSHealthUpdateUsageDescription`) exists only in that build too.
 /// Exercise minutes, stand hours and wrist temperature can only be written by Apple, so they stay empty.
-final class SimulatorHealthSeeder {
+public final class SimulatorHealthSeeder {
     private let store = HKHealthStore()
     private let calendar = Calendar.current
+
+    public init() {}
 
     private static let quantityTypes: [HKQuantityTypeIdentifier] = [
         .stepCount, .activeEnergyBurned, .distanceWalkingRunning, .flightsClimbed,
@@ -23,7 +25,7 @@ final class SimulatorHealthSeeder {
     }
 
     /// Adds `days` days of data ending today. `progress` gets 0...1.
-    func seed(days: Int, progress: (Double) -> Void) async throws {
+    public func seed(days: Int, progress: (Double) -> Void) async throws {
         try await store.requestAuthorization(toShare: Self.writeTypes, read: Set(HealthKitReader.readTypes))
         let today = calendar.startOfDay(for: .now)
         var pending: [HKObject] = []
@@ -44,7 +46,7 @@ final class SimulatorHealthSeeder {
     }
 
     /// Deletes only what this app wrote; data from other sources is untouched.
-    func removeSampleData() async throws {
+    public func removeSampleData() async throws {
         let ownData = HKQuery.predicateForObjects(from: HKSource.default())
         // Deleting a type without write access throws, which would skip every type after it.
         for type in Self.writeTypes where store.authorizationStatus(for: type) == .sharingAuthorized {

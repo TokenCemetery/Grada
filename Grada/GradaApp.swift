@@ -1,6 +1,6 @@
+import GradaData
 import GradaDomain
 import os
-import SwiftData
 import SwiftUI
 import UserNotifications
 
@@ -17,16 +17,16 @@ struct GradaApp: App {
     private let appDefaults: UserDefaults
 
     init() {
-        let container = Self.makeModelContainer()
-        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(container: container)
+        let stores = Self.makeStores()
+        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(stores: stores)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
         healthRefresh = refresh
         healthImports = imports
         goalStore = goals
-        homeStore = HomeStore(container: container)
-        journalStore = JournalStore(container: container)
+        homeStore = stores.homeStore()
+        journalStore = stores.journalStore()
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -47,16 +47,16 @@ struct GradaApp: App {
         }
     }
 
-    /// See `ModelStores`. If the stores on disk can't be opened, the app still launches with an in-memory store
+    /// See `DataStores`. If the stores on disk can't be opened, the app still launches with an in-memory store
     /// rather than crashing on every launch (#124).
-    private static func makeModelContainer() -> ModelContainer {
+    private static func makeStores() -> DataStores {
         do {
-            if !isTestHost && !isFreshSetupTest { return try ModelStores.makeContainer() }
+            if !isTestHost && !isFreshSetupTest { return try DataStores.open() }
         } catch {
             Logger(subsystem: "Grada", category: "Storage").fault("Stores unavailable, using memory: \(error.localizedDescription)")
         }
         do {
-            return try ModelStores.makeInMemoryContainer()
+            return try DataStores.inMemory()
         } catch {
             preconditionFailure("SwiftData can't create an in-memory store: \(error)")
         }
@@ -65,8 +65,8 @@ struct GradaApp: App {
     /// How far imports got, which must describe the store they went into. An in-memory store starts empty on every
     /// launch, so its progress does too; saved progress would skip the history it no longer has, and progress saved
     /// against it would skip history the disk store never got.
-    private static func importProgressDefaults(container: ModelContainer) -> UserDefaults {
-        guard container.configurations.allSatisfy(\.isStoredInMemoryOnly) else { return .standard }
+    private static func importProgressDefaults(stores: DataStores) -> UserDefaults {
+        guard stores.isInMemory else { return .standard }
         let suite = "Grada.inMemoryImport"
         UserDefaults.standard.removePersistentDomain(forName: suite)
         return UserDefaults(suiteName: suite) ?? .standard
@@ -92,12 +92,12 @@ struct GradaApp: App {
         return defaults
     }
 
-    private static func makeModels(container: ModelContainer)
+    private static func makeModels(stores: DataStores)
         -> (HomeModel, CalendarModel, HealthDataSource, GoalStore, HealthRefresh, any HealthImports) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
-            let goals = GoalStore(container: container, source: source)
+            let goals = stores.goalStore(source: source)
             let refresh = HealthRefresh(importer: nil, goals: goals, source: source)
             return (HomeModel(source: source), CalendarModel(source: source), source, goals, refresh, NoHealthImports())
         }
@@ -105,14 +105,15 @@ struct GradaApp: App {
         let reader = HealthKitReader()
         // The default order, which Settings › Data Source › Priority changes per group (#277). Apple Health first:
         // Garmin direct fills what its Apple Health sync leaves out, such as overnight HRV.
-        let importer = HealthImporter(sources: [reader, GarminSource()], fitFiles: FITFileSource(), container: container,
-                                      defaults: importProgressDefaults(container: container))
+        let importer = stores.healthImporter(sources: [reader, GarminSource()],
+                                             fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel),
+                                             defaults: importProgressDefaults(stores: stores))
         // Started here, not from a view: iOS may relaunch the app in the background with no UI.
         Task { await importer.startBackgroundUpdates() }
         // One cache for every screen, the notifications and the widgets, so each read is made once (#258).
-        let source = CachedHealthSource(base: StoredHealthData(container: container, sources: importer.liveSources),
+        let source = CachedHealthSource(base: stores.healthData(sources: importer.liveSources),
                                         cache: importer.readCache)
-        let goals = GoalStore(container: container, source: source)
+        let goals = stores.goalStore(source: source)
         let notifier = ReportNotifier(source: source, goals: goals)
         let widgets = WidgetPublisher(source: source, goals: goals)
         // Goals settle before the report and widgets show them, with or without a screen (#311).

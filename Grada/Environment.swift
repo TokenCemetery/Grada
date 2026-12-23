@@ -1,3 +1,4 @@
+import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -21,9 +22,9 @@ extension EnvironmentValues {
 extension View {
     /// The stores `GradaApp` creates, empty and in memory, for previews.
     func previewStores() -> some View {
-        let container = try! ModelStores.makeInMemoryContainer()
-        return environment(GoalStore(container: container, source: SampleDataSource()))
-            .environment(HomeStore(container: container))
-            .environment(JournalStore(container: container))
+        let stores = try! DataStores.inMemory()
+        return environment(stores.goalStore(source: SampleDataSource()))
+            .environment(stores.homeStore())
+            .environment(stores.journalStore())
     }
 }

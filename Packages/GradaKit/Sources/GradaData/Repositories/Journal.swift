@@ -37,9 +37,9 @@ final class JournalEntry {
 
 /// Reads and writes the journal. One instance, created in `GradaApp`, serves every screen.
 @Observable
-final class JournalStore {
+public final class JournalStore {
     /// Every logged tag of every day, kept up to date with the store.
-    private(set) var entries: [LoggedTag] = []
+    public private(set) var entries: [LoggedTag] = []
 
     private let container: ModelContainer
     @ObservationIgnored private var changes: AnyCancellable?
@@ -55,7 +55,7 @@ final class JournalStore {
     }
 
     /// The day's entries by tag; the first wins if iCloud delivered duplicates.
-    func entries(on day: Date) -> [JournalTag: LoggedTag] {
+    public func entries(on day: Date) -> [JournalTag: LoggedTag] {
         let key = DayKey.make(day, calendar: calendar)
         var result: [JournalTag: LoggedTag] = [:]
         for entry in entries where entry.dayKey == key {
@@ -65,7 +65,7 @@ final class JournalStore {
     }
 
     /// Marks the tag for the day, or removes it if it's already marked.
-    func toggle(_ tag: JournalTag, on day: Date) {
+    public func toggle(_ tag: JournalTag, on day: Date) {
         if let row = mergedRows(on: day)[tag] {
             context.delete(row)
         } else {
@@ -75,7 +75,7 @@ final class JournalStore {
         refresh()
     }
 
-    func setAmount(_ amount: Double, for tag: JournalTag, on day: Date) {
+    public func setAmount(_ amount: Double, for tag: JournalTag, on day: Date) {
         guard let row = mergedRows(on: day)[tag] else { return }
         row.amount = amount
         row.updatedAt = .now

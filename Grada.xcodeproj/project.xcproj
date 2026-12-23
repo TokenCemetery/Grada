@@ -76,6 +76,10 @@
       "package-product-members": [
         {
           "package": "GradaKit",
+          "product-name": "GradaData",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
           "product-name": "GradaDomain",
           "build-phase": { "build-phase": "frameworks" },
         },

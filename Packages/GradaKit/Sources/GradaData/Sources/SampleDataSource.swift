@@ -3,10 +3,14 @@ import GradaDomain
 
 /// Made-up but realistic data for SwiftUI previews and the simulator, which has no Health data.
 /// Enable in the app with the `-SampleData` launch argument.
-nonisolated struct SampleDataSource: HealthDataSource {
+public nonisolated struct SampleDataSource: HealthDataSource {
     var calendar: Calendar = .current
 
-    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
+    public init(calendar: Calendar = .current) {
+        self.calendar = calendar
+    }
+
+    public func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
         var random = SeededRandom(seed: UInt64(metric.hashSeed))
         let (base, spread): (Double, Double) = switch metric {
         case .restingHeartRate: (54, 2)
@@ -53,7 +57,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
 
     /// Overnight HRV runs a little above the daily average, sleeping heart rate a little below resting.
     /// Bed around 23:00 and up around 07:00, give or take 20 minutes.
-    func overnight(days: Int) async throws -> [OvernightVitals] {
+    public func overnight(days: Int) async throws -> [OvernightVitals] {
         let hrv = try await daily(.hrv, days: days)
         let resting = try await daily(.restingHeartRate, days: days)
         var random = SeededRandom(seed: 13)
@@ -68,13 +72,13 @@ nonisolated struct SampleDataSource: HealthDataSource {
         }
     }
 
-    func standHours(days: Int) async throws -> [DayValue] {
+    public func standHours(days: Int) async throws -> [DayValue] {
         var random = SeededRandom(seed: 7)
         return lastDays(days).map { DayValue(day: $0, value: (10 + 3 * random.nextSigned()).rounded()) }
     }
 
     /// Drawn from last night back, so a night keeps its length however many days are asked for (#220).
-    func sleepNights(days: Int) async throws -> [SleepNight] {
+    public func sleepNights(days: Int) async throws -> [SleepNight] {
         var random = SeededRandom(seed: 11)
         return lastDays(days).reversed().map { day in
             let total = (7.4 + 0.6 * random.nextSigned()) * 3600
@@ -86,7 +90,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
         }.reversed()
     }
 
-    func workouts(days: Int) async throws -> [WorkoutSummary] {
+    public func workouts(days: Int) async throws -> [WorkoutSummary] {
         let pattern: [(String, String, Double)?] = [
             ("Run", "figure.run", 45), nil, ("Strength", "figure.strengthtraining.traditional", 50), nil,
             ("Ride", "figure.outdoor.cycle", 75), ("Run", "figure.run", 32), nil,
@@ -121,7 +125,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
 
     /// Minute by minute: heart rate climbing through a warm-up with a surge every 10 minutes, steady
     /// distance for distance sports, and a loop route sized to the distance.
-    func workoutDetail(_ workout: WorkoutSummary) async throws -> WorkoutDetail {
+    public func workoutDetail(_ workout: WorkoutSummary) async throws -> WorkoutDetail {
         let profile: (heartRate: Double, metersPerSecond: Double?, climb: Double?) = switch workout.sampleType {
         case .running: (150, 2.9, 45)
         case .cycling: (138, 7.5, 160)
@@ -157,7 +161,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// About 50 bpm asleep, 70 awake, and workout effort during the sample workouts: runs at threshold, the rest easy.
-    func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
+    public func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         let asleep = try await sleepPeriods(in: interval)
         let daysBack = calendar.days(from: interval.start, to: .now)
         let workouts = try await workouts(days: max(daysBack + 1, 1))
@@ -183,7 +187,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// 23:00 to 07:00 every night, in 90-minute cycles of core, deep, REM and a short wake.
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
+    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
         let cycle: [(SleepStage, TimeInterval)] = [(.core, 45 * 60), (.deep, 20 * 60), (.rem, 20 * 60), (.awake, 5 * 60)]
         var periods: [SleepPeriod] = []
         // Every night whose wake-up falls in the interval, so long windows (e.g. sleep regularity) have data too.
@@ -207,7 +211,7 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// 40 minutes of daylight a day, and a 10-minute meditation every other day.
-    func time(in activity: TimedActivity, on day: Date) async throws -> TimeInterval? {
+    public func time(in activity: TimedActivity, on day: Date) async throws -> TimeInterval? {
         switch activity {
         case .daylight: 40 * 60
         case .mindfulness: calendar.ordinality(of: .day, in: .era, for: day)!.isMultiple(of: 2) ? 10 * 60 : nil
@@ -215,14 +219,14 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// 20–27 bpm after each day's last workout.
-    func heartRateRecovery(days: Int) async throws -> [DayValue] {
+    public func heartRateRecovery(days: Int) async throws -> [DayValue] {
         let workouts = try await workouts(days: days)
         let values = Dictionary(uniqueKeysWithValues: workouts.map { ($0.id, Double(20 + $0.id.utf8.reduce(0) { $0 + Int($1) } % 8)) })
         return HeartRateRecovery.byDay(values, workouts: workouts, days: lastDays(days), calendar: calendar)
     }
 
     /// Runs rated 6–7 by the user, rides 5 by Apple's estimate, the rest unrated.
-    func workoutEfforts(days: Int) async throws -> [String: WorkoutEffort] {
+    public func workoutEfforts(days: Int) async throws -> [String: WorkoutEffort] {
         Dictionary(uniqueKeysWithValues: try await workouts(days: days).compactMap { workout in
             switch workout.sampleType {
             case .running: (workout.id, WorkoutEffort(score: workout.duration > 40 * 60 ? 7 : 6, isEstimate: false))
@@ -233,20 +237,20 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// Two cups of coffee a day, and two drinks on Saturdays.
-    func intake(_ intake: Intake, on day: Date) async throws -> Double? {
+    public func intake(_ intake: Intake, on day: Date) async throws -> Double? {
         switch intake {
         case .caffeine: 190
         case .alcoholicDrinks: calendar.component(.weekday, from: day) == 7 ? 2 : nil
         }
     }
 
-    func age() async throws -> Int? { 35 }
-    func biologicalSex() async throws -> BiologicalSex? { .male }
+    public func age() async throws -> Int? { 35 }
+    public func biologicalSex() async throws -> BiologicalSex? { .male }
 
-    func highestHeartRate(days: Int) async throws -> Double? { 184 }
+    public func highestHeartRate(days: Int) async throws -> Double? { 184 }
 
     /// Spreads the day's total over waking hours, busiest around lunch and early evening.
-    func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] {
+    public func hourly(_ metric: QuantityMetric, on day: Date) async throws -> [TimedValue] {
         let start = calendar.startOfDay(for: day)
         let daysAgo = calendar.days(from: start, to: .now)
         guard let total = try await daily(metric, days: daysAgo + 1).first?.value else { return [] }
@@ -260,12 +264,12 @@ nonisolated struct SampleDataSource: HealthDataSource {
     }
 
     /// Half a year of history for the calendar.
-    func earliestDay() async throws -> Date? {
+    public func earliestDay() async throws -> Date? {
         lastDays(182).first
     }
 
     /// A watch records everything; the phone also counts steps, distance and floors. Oura last sent HRV a week ago.
-    func origins() async throws -> [DataKind: [DataOrigin]] {
+    public func origins() async throws -> [DataKind: [DataOrigin]] {
         let today = calendar.startOfDay(for: .now)
         var origins = Dictionary(uniqueKeysWithValues: DataKind.allCases.map { ($0, [DataOrigin(name: "Apple Watch", lastDay: today)]) })
         for kind in [DataKind.steps, .distance, .floors] { origins[kind]!.append(DataOrigin(name: "iPhone", lastDay: today)) }

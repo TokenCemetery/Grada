@@ -1,4 +1,5 @@
 import Foundation
+import GradaData
 
 nonisolated extension HealthImporter.SourceName {
     var text: String {

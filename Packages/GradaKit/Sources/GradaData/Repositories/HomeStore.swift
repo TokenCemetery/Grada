@@ -41,12 +41,12 @@ final class HomeCard {
 /// Reads and writes the Home layout: the saved cards and their positions. One instance, created in `GradaApp`, serves
 /// every screen. Only `seed` saves at once; the other changes are left to the main context's autosave.
 @Observable
-final class HomeStore {
+public final class HomeStore {
     /// The saved cards this version knows, in Home's order. Retired kinds, and kinds from a newer version, are left
     /// out but stay stored (#167). iCloud can deliver a card twice, see `removeDuplicates`.
-    private(set) var cards: [CardID] = []
+    public private(set) var cards: [CardID] = []
     /// Whether nothing is stored, not even a card this version doesn't know.
-    private(set) var isEmpty = true
+    public private(set) var isEmpty = true
 
     private let container: ModelContainer
     @ObservationIgnored private var changes: AnyCancellable?
@@ -60,12 +60,12 @@ final class HomeStore {
     }
 
     /// Reads the store itself, so cards that arrived a moment ago count.
-    func hasSavedCards() throws -> Bool {
+    public func hasSavedCards() throws -> Bool {
         try context.fetchCount(FetchDescriptor<HomeCard>()) > 0
     }
 
     /// Saves the persona's cards as a fresh Home. On failure they're undone, so another try doesn't add a second set.
-    func seed(_ persona: CardPersona) throws {
+    public func seed(_ persona: CardPersona) throws {
         defer { refresh() }
         for (position, card) in persona.cards.enumerated() {
             context.insert(HomeCard(card, position: position))
@@ -79,14 +79,14 @@ final class HomeStore {
     }
 
     /// Adds `card` after every saved card.
-    func add(_ card: CardID) {
+    public func add(_ card: CardID) {
         guard let rows = savedRows() else { return }
         context.insert(HomeCard(card, position: (rows.last?.position ?? -1) + 1))
         refresh()
     }
 
     /// Deletes `removed` and numbers the cards that remain in their order.
-    func delete(_ removed: [CardID]) {
+    public func delete(_ removed: [CardID]) {
         guard let rows = savedRows() else { return }
         for row in rows {
             if let card = row.cardID, removed.contains(card) { context.delete(row) }
@@ -95,7 +95,7 @@ final class HomeStore {
     }
 
     /// Numbers `ordered` from 0 in their order.
-    func reorder(_ ordered: [CardID]) {
+    public func reorder(_ ordered: [CardID]) {
         guard var rows = savedRows() else { return }
         for (position, card) in ordered.enumerated() {
             // Taken out once numbered, so a card stored twice gets both its rows numbered.
@@ -108,7 +108,7 @@ final class HomeStore {
 
     /// A second device can pick its starting cards before iCloud delivers the existing ones, so the same card can
     /// arrive twice. Keeps the first of each kind and variant.
-    func removeDuplicates() {
+    public func removeDuplicates() {
         guard let rows = savedRows() else { return }
         var seen = Set<CardID>()
         for row in rows {

@@ -3,6 +3,7 @@ import HealthKit
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
 @testable import GradaDomain
 
 /// Sample data as a Garmin user's looks: nightly HRV only, since Garmin writes no HRV to Apple Health.
@@ -239,7 +240,7 @@ struct GarminTests {
         let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline), container: container)
+        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container)
 
         // 30 steady nights at 50–51 bpm, then 55 last night: above the mean plus the 3 bpm SD floor.
         let offsets = Array(-30...0)

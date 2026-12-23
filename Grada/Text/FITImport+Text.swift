@@ -1,4 +1,5 @@
 import Foundation
+import GradaData
 
 nonisolated extension FITImport.Reason {
     var text: String {
@@ -9,5 +10,12 @@ nonisolated extension FITImport.Reason {
         case .undecodable(.badChecksum), .undecodable(.undefinedMessage): String(localized: "The file is damaged.")
         case .unreadable(let description): description
         }
+    }
+}
+
+nonisolated extension FITImport {
+    /// Saved with the imported data as its origin, so it stays in the language of the import.
+    static func deviceLabel(brand: String?) -> String {
+        brand.map { String(localized: "\($0) (imported)") } ?? String(localized: "Imported FIT file")
     }
 }
