@@ -79,6 +79,8 @@ Home and Calendar then fill with the sample days.
 
 To skip Apple Health entirely, add the `-SampleData` launch argument to the scheme (Debug builds only); the app then uses built-in sample data.
 
+**Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
+
 ### Run the tests
 
 The unit tests check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:

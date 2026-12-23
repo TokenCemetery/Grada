@@ -6,6 +6,14 @@ struct SettingsView: View {
     /// The same URL as the privacy policy in App Store Connect (#108).
     static let privacyPolicy = URL(string: "https://github.com/TokenCemetery/Grada/blob/main/PRIVACY.md")!
 
+    /// "1.3.0 (05d4d4d)": the "Stamp Git Commit" build phase writes the commit, because a build number allows only digits and periods (#307).
+    static let version: String = {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–"
+        guard let file = Bundle.main.url(forResource: "GitCommit", withExtension: "txt"),
+              let commit = try? String(contentsOf: file, encoding: .utf8), !commit.isEmpty else { return version }
+        return "\(version) (\(commit))"
+    }()
+
     var body: some View {
         NavigationStack {
             Form {
@@ -25,7 +33,8 @@ struct SettingsView: View {
                 } footer: {
                     VStack(spacing: 16) {
                         Text(MedicalNotice.text)
-                        Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")")
+                        Text("Version \(Self.version)")
+                            .textSelection(.enabled)
                             .frame(maxWidth: .infinity)
                     }
                     .padding(.top)
