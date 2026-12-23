@@ -174,7 +174,7 @@ struct TrendBuilder {
             let minutes = minutesPerDay(try await source.workouts(days: days + Self.cardWeek - 1), days: days + Self.cardWeek - 1)
             return rollingWeek(minutes.map { DayValue(day: $0.day, value: $0.value.map { $0 / 60 }) }, period, total: true,
                                unit: "", format: .hours, title: String(localized: "7-day total"))
-        case .lastWorkout, .last30Days:
+        case .lastWorkout, .sports, .last30Days:
             let workouts = try await source.workouts(days: withLead)
             let minutes = minutesPerDay(workouts, days: withLead)
             return make(minutes, period, style: .bars, unit: "", format: .hours, title: String(localized: "Workout time"),

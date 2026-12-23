@@ -210,6 +210,16 @@ nonisolated extension SnapshotBuilder {
         return values.map { total += $0; return total }
     }
 
+    func sports(days: Int) async throws -> CardSnapshot {
+        let period = String(localized: "Last \(days) days")
+        let workouts = try await source.workouts(days: days)
+        guard !workouts.isEmpty else { return .noData(period: period) }
+        // The total sits in the period line, so the split gets the card's height; the value isn't drawn.
+        let total = DurationText.hoursMinutes(workouts.reduce(0) { $0 + $1.duration })
+        return CardSnapshot(period: String(localized: "\(period) · \(total)"), value: total,
+                            detail: .sports(WorkoutDay.sportTotals(workouts, limit: 4)))
+    }
+
     func last30Days() async throws -> CardSnapshot {
         let workouts = try await source.workouts(days: 30)
         // The count sits in the period line, so the calendar gets the card's height; the value isn't drawn.

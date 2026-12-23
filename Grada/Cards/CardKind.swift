@@ -90,7 +90,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
     case sleepDuration, sleepStages, sleepNeed, sleepConsistency, sleepScore
     case heartRate, restingHeartRate, hrv, hrvStatus, oxygenSaturation, respiratoryRate, wristTemperature
     case steps, activeEnergy, exerciseMinutes, intensityMinutes, distance, floors, standHours, dayIntensity
-    case lastWorkout, weeklyTraining, strain, recoveryTime, vo2Max, racePredictor, trainingReadiness, loadFocus
+    case lastWorkout, weeklyTraining, sports, strain, recoveryTime, vo2Max, racePredictor, trainingReadiness, loadFocus
     case heartRateRecovery
     case weight
     case bloodPressure
@@ -124,7 +124,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
             [.current, .week]
         case .sleepDuration, .recovery, .dayIntensity:
             [.week]
-        case .weeklyTraining:
+        case .weeklyTraining, .sports:
             [.week, .fourWeeks]
         default:
             [.current]
@@ -135,7 +135,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
     var defaultVariant: CardVariant {
         switch self {
         case .exerciseMinutes, .distance, .standHours, .sleepDuration, .wristTemperature, .recovery, .hrvStatus, .dayIntensity,
-             .weeklyTraining:
+             .weeklyTraining, .sports:
             .week
         default:
             .current
@@ -172,6 +172,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
         case .dayIntensity: String(localized: "Day Intensity")
         case .lastWorkout: String(localized: "Last Workout")
         case .weeklyTraining: String(localized: "Training Volume")
+        case .sports: String(localized: "Sports", comment: "Card title: workout time per sport")
         case .strain: String(localized: "Load", comment: "Card title: the day's training load")
         case .recoveryTime: String(localized: "Recovery Time")
         case .vo2Max: String(localized: "VO₂ Max")
@@ -213,6 +214,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
         case .dayIntensity: "figure.walk.motion"
         case .lastWorkout: "stopwatch"
         case .weeklyTraining: "chart.bar"
+        case .sports: "chart.pie"
         case .strain: "bolt.horizontal.circle"
         case .recoveryTime: "timer"
         case .vo2Max: "bolt.heart"
@@ -230,7 +232,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
         case .sleepDuration, .sleepStages, .sleepNeed, .sleepConsistency, .sleepScore: .sleep
         case .heartRate, .restingHeartRate, .hrv, .hrvStatus, .oxygenSaturation, .respiratoryRate, .wristTemperature: .heart
         case .steps, .activeEnergy, .exerciseMinutes, .intensityMinutes, .distance, .floors, .standHours, .dayIntensity: .activity
-        case .lastWorkout, .weeklyTraining, .strain, .recoveryTime, .vo2Max, .racePredictor, .trainingReadiness, .loadFocus,
+        case .lastWorkout, .weeklyTraining, .sports, .strain, .recoveryTime, .vo2Max, .racePredictor, .trainingReadiness, .loadFocus,
              .heartRateRecovery: .training
         case .weight: .body
         case .bloodPressure: .heart
@@ -257,7 +259,7 @@ nonisolated enum CardKind: String, CaseIterable, Identifiable {
 
     var size: CardSize {
         switch self {
-        case .healthStatus, .sleepStages, .lastWorkout, .racePredictor, .loadFocus: .wide
+        case .healthStatus, .sleepStages, .lastWorkout, .racePredictor, .loadFocus, .sports: .wide
         case .last30Days: .big
         default: .square
         }

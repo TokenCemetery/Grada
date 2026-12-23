@@ -52,11 +52,21 @@ nonisolated struct CardSnapshot {
         case workout(WorkoutSummary)
         /// Workouts per day for the last 30 days, oldest first.
         case days([WorkoutDay])
+        /// Workout time per sport, in the order shown.
+        case sports([WorkoutDay.Sport])
         case vitals([VitalStatus])
         /// A row of small labelled values, e.g. race times.
         case stats([(value: String, label: String)])
         /// A short list of labelled values, each colored by its rating, e.g. health age contributors.
         case rows([(label: String, value: String, rating: DayRating?)])
+
+        /// The value is already in the period line, so the detail takes its space.
+        var replacesValue: Bool {
+            switch self {
+            case .days, .sports: true
+            case .none, .sleepStages, .workout, .vitals, .stats, .rows: false
+            }
+        }
     }
 
     var period: String
@@ -141,6 +151,19 @@ nonisolated struct WorkoutDay: Equatable {
             result[day]?.sports.sort { $0.minutes > $1.minutes }
         }
         return result
+    }
+
+    /// Every sport's minutes over all the workouts, longest first and then by name. With more than `limit` sports, the
+    /// last row is Other: every sport after the ones above it, whatever its size.
+    static func sportTotals(_ workouts: [WorkoutSummary], limit: Int) -> [Sport] {
+        let sports = Dictionary(grouping: workouts, by: \.name).map { name, workouts -> Sport in
+            let seconds = workouts.reduce(0) { $0 + $1.duration }
+            return Sport(name: name, symbol: workouts[0].symbol, minutes: seconds / 60)
+        }.sorted { $0.minutes != $1.minutes ? $0.minutes > $1.minutes : $0.name < $1.name }
+        guard sports.count > limit else { return sports }
+        let other = Sport(name: String(localized: "Other", comment: "Sports card: the sports after the top three, together"),
+                          symbol: "ellipsis", minutes: sports.dropFirst(limit - 1).reduce(0) { $0 + $1.minutes })
+        return sports.prefix(limit - 1) + [other]
     }
 
     /// Up to `limit` sports by the days they appear on, most first.

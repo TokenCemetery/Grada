@@ -21,7 +21,7 @@ extension CardKind {
         case .heartRate, .restingHeartRate, .hrv, .oxygenSaturation, .respiratoryRate, .wristTemperature, .vo2Max,
              .heartRateRecovery, .weight, .bloodPressure, .mobility: .vital
         case .sleepDuration, .sleepStages, .sleepNeed, .sleepConsistency, .sleepScore: .sleep
-        case .lastWorkout, .weeklyTraining, .strain, .recoveryTime, .racePredictor, .trainingReadiness, .loadFocus: .training
+        case .lastWorkout, .weeklyTraining, .sports, .strain, .recoveryTime, .racePredictor, .trainingReadiness, .loadFocus: .training
         case .healthStatus, .recovery, .resources, .healthAge, .hrvStatus: .score
         }
     }
@@ -49,7 +49,7 @@ extension CardKind {
 
     /// The calendar type this metric belongs to.
     var calendarMetric: CalendarMetric {
-        if self == .lastWorkout || self == .last30Days { return .workouts }
+        if self == .lastWorkout || self == .sports || self == .last30Days { return .workouts }
         return switch category {
         case .heart: .health
         case .sleep: .recovery
@@ -100,7 +100,7 @@ extension CardKind {
         case .heartRate: []
         case .sleepDuration, .sleepStages, .sleepNeed, .sleepConsistency: [.sleep]
         case .standHours: [.standHours]
-        case .lastWorkout, .weeklyTraining, .heartRateRecovery: [.workouts]
+        case .lastWorkout, .weeklyTraining, .sports, .heartRateRecovery: [.workouts]
         case .weight: [.bodyMass, .bodyFat, .leanBodyMass, .height]
         case .bloodPressure: [.bloodPressureSystolic, .bloodPressureDiastolic]
         case .mobility: [.walkingSpeed, .walkingSteadiness, .walkingStepLength, .walkingAsymmetry]
@@ -180,6 +180,8 @@ extension CardKind {
             String(localized: "Hours in which you stood and moved for at least a minute. Breaking up long sitting helps your health.")
         case .lastWorkout, .weeklyTraining:
             String(localized: "Time spent in recorded workouts. Steady weekly volume builds fitness; sudden jumps raise the risk of injury.")
+        case .sports:
+            String(localized: "How your workout time splits between sports, longest first. With more than four sports, the ones after the top three count together as Other.")
         case .strain:
             String(localized: "Today's training load: minutes with your heart rate in each zone (50–60% of max counts 1 per minute, up to 90% and above counting 5), Edwards' TRIMP, over the whole day, so workouts and busy days both count. The ratio compares your average daily load over the 7 days to yesterday with the 28 days to yesterday, so a day still under way doesn't pull it down; its colour marks the ratio line, not today's number. In studies of athletes, injuries were least common at ratios of 0.8–1.3 (green) and most common from 1.5 (red); below 0.8 or between 1.3 and 1.5 is yellow. Those studies were of team sports and the link is debated, so read the ratio as how fast your load is changing. Needs 21 of the last 28 days with heart rate. Below the trend, training monotony is your average daily load over the last 7 days divided by how much it varied, and training strain is the week's total load times monotony (Foster). Athletes' illnesses mostly came after weeks of high strain, and monotony above 2 is the usual warning sign: the same load every day, without easy days to recover. Both need a load on all 7 days; today's week ends yesterday. With at least \(SessionRPE.minimumRatedWorkouts) workouts you rated for effort in Apple Health (iOS 18 and later) that have heart rate, two more charts compare those workouts' effort load, your rating times minutes (session RPE), with their heart rate load. Apple's own effort estimates are left out, as they come partly from heart rate. In one study (Foster et al. 2001) the two rose and fell together, so when effort load climbs while heart rate load doesn't, training felt harder than your heart rate shows.")
         case .recoveryTime:

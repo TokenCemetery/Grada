@@ -36,7 +36,7 @@ struct CardView: View {
             } else if case .workout(let workout)? = snapshot?.detail, let snapshot {
                 // The sport leads the title row, like Suunto's Latest activity; the stats run underneath.
                 HStack(alignment: .top, spacing: 10) {
-                    WorkoutSport(workout: workout)
+                    SportIcon(symbol: workout.symbol)
                     // The sport name takes the title's place; the icon and stats already say it's a workout.
                     VStack(alignment: .leading, spacing: 2) {
                         Text(workout.name).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
@@ -96,8 +96,7 @@ struct CardView: View {
             MiniChart(chart: snapshot.chart, color: chartColor(snapshot))
             CardDetailView(detail: snapshot.detail, color: color, day: day)
         case .wide, .big:
-            if case .days = snapshot.detail {
-                // The workout count is already the period line; the calendar takes the space.
+            if snapshot.detail.replacesValue {
                 EmptyView()
             } else if snapshot.chart.isBars {
                 HStack(alignment: .bottom, spacing: 16) {
@@ -232,6 +231,8 @@ private struct CardDetailView: View {
             WorkoutStats(workout: workout, color: color)
         case .days(let days):
             DaysGrid(days: days)
+        case .sports(let sports):
+            SportBars(sports: sports)
         case .rows(let rows):
             VStack(spacing: 2) {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
@@ -347,18 +348,82 @@ private struct SleepStagesBar: View {
     }
 }
 
-/// The workout's sport icon in its color, like Suunto's Latest activity; it leads the card's title row.
-private struct WorkoutSport: View {
-    let workout: WorkoutSummary
+/// A sport's icon in its color, like Suunto's Latest activity; it leads Last Workout's title row and the Sports rows.
+private struct SportIcon: View {
+    let symbol: String
+    var font: Font = .body
+    var diameter: CGFloat = 36
 
     var body: some View {
-        let sportColor = WorkoutColors.color(symbol: workout.symbol)
-        Image(systemName: workout.symbol)
-            .font(.body)
+        let sportColor = WorkoutColors.color(symbol: symbol)
+        Image(systemName: symbol)
+            .font(font)
             .foregroundStyle(sportColor)
-            .frame(width: 36, height: 36)
+            .frame(width: diameter, height: diameter)
             .background(sportColor.opacity(0.15), in: Circle())
             .accessibilityHidden(true)
+    }
+}
+
+/// A row per sport: icon, name, a bar against the longest row, and time. The bars have no track, which would suggest
+/// a goal. At accessibility sizes the bar moves below the text, so names and times keep the card's width.
+private struct SportBars: View {
+    let sports: [WorkoutDay.Sport]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @ScaledMetric(relativeTo: .caption) private var iconSize: CGFloat = 24
+
+    var body: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(sports, id: \.name) { sport in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            icon(sport)
+                            name(sport)
+                            Spacer(minLength: 4)
+                            time(sport)
+                        }
+                        bar(sport)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        } else {
+            Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 6) {
+                ForEach(sports, id: \.name) { sport in
+                    GridRow {
+                        icon(sport)
+                        // A long name takes room from the bars rather than ending in "…".
+                        name(sport).lineLimit(1).layoutPriority(1)
+                        bar(sport).frame(minWidth: 40)
+                        time(sport).gridColumnAlignment(.trailing)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+    }
+
+    private func icon(_ sport: WorkoutDay.Sport) -> some View {
+        SportIcon(symbol: sport.symbol, font: .caption, diameter: iconSize)
+    }
+
+    private func name(_ sport: WorkoutDay.Sport) -> some View {
+        Text(sport.name).font(.caption)
+    }
+
+    private func time(_ sport: WorkoutDay.Sport) -> some View {
+        Text(DurationText.hoursMinutes(sport.minutes * 60)).font(.caption.weight(.semibold)).monospacedDigit().fixedSize()
+    }
+
+    private func bar(_ sport: WorkoutDay.Sport) -> some View {
+        let longest = max(sports.map(\.minutes).max() ?? 0, .leastNonzeroMagnitude)
+        return GeometryReader { proxy in
+            Capsule().fill(WorkoutColors.color(symbol: sport.symbol))
+                // Never narrower than a dot, so a short sport still shows its color.
+                .frame(width: max(proxy.size.width * sport.minutes / longest, 8))
+        }
+        .frame(height: 8)
     }
 }
 

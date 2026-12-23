@@ -66,7 +66,7 @@ enum Breakdown {
             let vitals = try await source.overnight(days: 2).last { $0.wakeDay == shown.night.wakeDay }
             return .sleep(shown.night, title: shown.title, bedtime: vitals?.bedtime, wakeTime: vitals?.wakeTime, debt: debt)
         case .training:
-            guard kind == .lastWorkout || kind == .weeklyTraining else { return nil }
+            guard [.lastWorkout, .weeklyTraining, .sports].contains(kind) else { return nil }
             let workouts = try await source.workouts(days: period.days)
             return workouts.isEmpty ? nil : .workouts(workouts)
         case .score:

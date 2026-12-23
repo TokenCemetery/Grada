@@ -9705,6 +9705,164 @@
         }
       }
     },
+    "Sports" : {
+      "comment" : "Card title: workout time per sport",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sportarten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deportes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sports"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "खेल"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sport"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esportes"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Виды спорта"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运动项目"
+          }
+        }
+      }
+    },
+    "Other" : {
+      "comment" : "Sports card: the sports after the top three, together",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Andere"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otros"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अन्य"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outros"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другие"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
+    "How your workout time splits between sports, longest first. With more than four sports, the ones after the top three count together as Other." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie sich deine Workout-Zeit auf die Sportarten verteilt, die längste zuerst. Bei mehr als vier Sportarten zählen alle nach den ersten drei zusammen als „Andere“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cómo se reparte tu tiempo de entrenamiento entre deportes, de mayor a menor. Con más de cuatro deportes, los que siguen a los tres primeros se suman en «Otros»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comment votre temps d’entraînement se répartit entre les sports, du plus long au plus court. Au-delà de quatre sports, ceux qui suivent les trois premiers sont regroupés dans « Autres »."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "आपका वर्कआउट समय खेलों में कैसे बँटा है, सबसे ज़्यादा समय वाला पहले। चार से ज़्यादा खेल होने पर पहले तीन के बाद वाले “अन्य” में एक साथ गिने जाते हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Come si distribuisce il tempo di allenamento tra gli sport, dal più lungo al più breve. Con più di quattro sport, quelli dopo i primi tre sono sommati in “Altro”."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como o seu tempo de treino se divide entre os esportes, do maior para o menor. Com mais de quatro esportes, os que vêm depois dos três primeiros são somados em “Outros”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Как время ваших тренировок распределяется по видам спорта, начиная с самого долгого. Если видов больше четырёх, все после первых трёх считаются вместе как «Другие»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的训练时间在各运动项目间的分布，时间最长的排在最前。超过四个项目时，前三个之后的合并为“其他”。"
+          }
+        }
+      }
+    },
     "%@ less than the 28 days before" : {
       "comment" : "Training Volume card: the change in workout time, e.g. 1h 42m less than the 28 days before",
       "localizations" : {

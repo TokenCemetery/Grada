@@ -48,6 +48,7 @@ nonisolated struct SnapshotBuilder {
         case .standHours: totals(try await source.standHours(days: 8), decimals: 0, unit: String(localized: "h", comment: "Unit: hours"), variant: variant)
         case .lastWorkout: try await lastWorkout()
         case .weeklyTraining: variant == .fourWeeks ? try await fourWeekTraining() : try await weeklyTraining()
+        case .sports: try await sports(days: variant == .fourWeeks ? 28 : 7)
         case .strain: try await strain()
         case .recoveryTime: try await recoveryTime()
         case .vo2Max: try await vo2Max()
