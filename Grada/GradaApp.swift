@@ -15,6 +15,9 @@ struct GradaApp: App {
     private let homeStore: HomeStore
     private let journalStore: JournalStore
     private let appDefaults: UserDefaults
+#if DEBUG && targetEnvironment(simulator)
+    private let healthSeeder = SimulatorHealthSeeder()
+#endif
 
     init() {
         let stores = Self.makeStores()
@@ -39,12 +42,15 @@ struct GradaApp: App {
                 .defaultAppStorage(appDefaults)
                 .environment(homeModel)
                 .environment(calendarModel)
-                .environment(goalStore)
-                .environment(homeStore)
-                .environment(journalStore)
+                .environment(\.goals, goalStore)
+                .environment(\.homeCards, homeStore)
+                .environment(\.journal, journalStore)
                 .environment(\.healthSource, healthSource)
                 .environment(\.healthRefresh, healthRefresh)
                 .environment(\.healthImports, healthImports)
+#if DEBUG && targetEnvironment(simulator)
+                .environment(\.healthSeeder, healthSeeder)
+#endif
         }
     }
 
@@ -129,14 +135,20 @@ struct GradaApp: App {
     }
 }
 
+extension EnvironmentValues {
+    /// Imports and what follows them; set once in `GradaApp`. Nil in previews, which have nothing to refresh.
+    @Entry var healthRefresh: HealthRefresh?
+}
+
 struct RootView: View {
     @AppStorage(SettingsKey.appearance) private var appearance: Appearance = .system
     @AppStorage(SettingsKey.calendarMetric) private var calendarMetric: CalendarMetric = .health
+    @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
     @Environment(\.healthImports) private var imports
     @Environment(\.healthRefresh) private var healthRefresh
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(GoalStore.self) private var goals
-    @Environment(HomeStore.self) private var home
+    @Environment(\.goals) private var goals
+    @Environment(\.homeCards) private var home
     @AppStorage(SettingsKey.didSeedHomeCards) private var didSeedHomeCards = false
     @AppStorage("didStartCalibration") private var didStartCalibration = false
     @State private var tab = Tab.home
@@ -173,7 +185,9 @@ struct RootView: View {
             if let metric { calendarMetric = metric }
             tab = .calendar
         })
+        .environment(\.journalRequests, NotificationRouter.shared.journalRequests)
         .preferredColorScheme(appearance.colorScheme)
+        .onChange(of: colorBlind) { WidgetPublisher.setColorBlind(colorBlind) }
         // Imports publish after calibration. Setup, edits and weekly reviews can also change targets on their own.
         .onChange(of: goals.history) { previous, current in
             guard previous.isEmpty || GoalMetric.allCases.contains(where: { metric in

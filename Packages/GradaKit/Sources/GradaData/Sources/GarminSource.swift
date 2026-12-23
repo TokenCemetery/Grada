@@ -3,49 +3,17 @@ import GradaDomain
 import Observation
 import os
 
-/// Why an import from Garmin failed, and on which request; `Grada/Text` words it.
-public nonisolated struct GarminSyncError {
-    /// Raw values are for the log only.
-    public enum Request: String, CaseIterable {
-        case dailySummaries, sleep, hrv, activities, heartRate
-    }
-
-    public enum Cause {
-        case garmin(GarminClient.Failure)
-        /// Names the field, so a change in Garmin's JSON can be found from a screenshot. `path` is empty at the top level.
-        case unexpectedData(path: String, detail: String)
-        /// The system's own error, such as no connection.
-        case other(any Error)
-
-        public init(_ error: any Error) {
-            if let failure = error as? GarminClient.Failure {
-                self = .garmin(failure)
-                return
-            }
-            let context: DecodingError.Context
-            switch error as? DecodingError {
-            case .typeMismatch(_, let found), .valueNotFound(_, let found), .keyNotFound(_, let found), .dataCorrupted(let found): context = found
-            case nil: self = .other(error); return
-            @unknown default: self = .other(error); return
-            }
-            let path = context.codingPath.map { $0.intValue.map { "[\($0)]" } ?? $0.stringValue }.joined(separator: ".")
-            self = .unexpectedData(path: path, detail: context.debugDescription)
-        }
-
-        /// The same in every language, and without a system error's details, which can hold the request's URL.
-        var logDescription: String {
-            switch self {
-            case .garmin(let failure): return "\(failure)"
-            case .unexpectedData(let path, let detail): return "unexpected data at \(path.isEmpty ? "top level" : path): \(detail)"
-            case .other(let error):
-                let error = error as NSError
-                return "\(error.domain) \(error.code)"
-            }
+nonisolated extension GarminSyncError.Cause {
+    /// The same in every language, and without a system error's details, which can hold the request's URL.
+    var logDescription: String {
+        switch self {
+        case .garmin(let failure): return "\(failure)"
+        case .unexpectedData(let path, let detail): return "unexpected data at \(path.isEmpty ? "top level" : path): \(detail)"
+        case .other(let error):
+            let error = error as NSError
+            return "\(error.domain) \(error.code)"
         }
     }
-
-    public let request: Request
-    public let cause: Cause
 }
 
 /// Data read straight from Garmin Connect with the user's own Personal API key, for what Garmin's Apple Health

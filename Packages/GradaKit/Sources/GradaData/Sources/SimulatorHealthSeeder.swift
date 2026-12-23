@@ -9,7 +9,7 @@ import HealthKit
 /// Compiled only into Debug simulator builds: the app can never write to Apple Health on a device or in
 /// release. The write-permission text (`NSHealthUpdateUsageDescription`) exists only in that build too.
 /// Exercise minutes, stand hours and wrist temperature can only be written by Apple, so they stay empty.
-public final class SimulatorHealthSeeder {
+public final class SimulatorHealthSeeder: HealthSeeding {
     private let store = HKHealthStore()
     private let calendar = Calendar.current
 

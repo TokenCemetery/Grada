@@ -1,5 +1,5 @@
 import Foundation
-import GradaData
+import GradaDomain
 
 nonisolated extension FITImport.Reason {
     var text: String {

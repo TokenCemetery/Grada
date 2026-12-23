@@ -1,38 +1,14 @@
 import Foundation
 import GradaDomain
 
-/// What FIT files the user picked add to Grada: workouts from activity files, and sleep stages, overnight
-/// HRV and resting heart rate from a watch's daily files. Read on the device; nothing is uploaded.
-public nonisolated struct FITImport {
+/// Reads the files, and turns what they hold into a batch to store.
+nonisolated extension FITImport {
     /// Stored with every value imported from files, so it must never change.
     static let sourceID = "fitFiles"
 
     /// The name saved as the origin of a file's data, given the brand of the device that recorded it, or nil if unknown.
     /// The app words it, in the language of the import.
     public typealias DeviceLabel = @Sendable (_ brand: String?) -> String
-
-    public struct Failure: Equatable {
-        public let file: String
-        public let reason: Reason
-    }
-
-    public enum Reason: Equatable {
-        /// A zip file, which Grada doesn't open.
-        case zipped
-        case undecodable(FITError)
-        /// The file couldn't be opened, in the system's own words.
-        case unreadable(String)
-    }
-
-    public var workouts: [WorkoutSummary] = []
-    public var sleepNights: [SleepNight] = []
-    /// The stage timeline of each night in `sleepNights`.
-    var sleepPeriods: [SleepPeriod] = []
-    public var overnight: [OvernightVitals] = []
-    public var restingHeartRate: [DayValue] = []
-    var origins: [DataKind: [Date: [String]]] = [:]
-    public var filesRead = 0
-    public var failures: [Failure] = []
 
     var isEmpty: Bool { workouts.isEmpty && sleepNights.isEmpty && overnight.isEmpty && restingHeartRate.isEmpty }
 

@@ -37,7 +37,7 @@ final class JournalEntry {
 
 /// Reads and writes the journal. One instance, created in `GradaApp`, serves every screen.
 @Observable
-public final class JournalStore {
+public final class JournalStore: JournalEntriesStore {
     /// Every logged tag of every day, kept up to date with the store.
     public private(set) var entries: [LoggedTag] = []
 

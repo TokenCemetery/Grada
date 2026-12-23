@@ -1,4 +1,4 @@
-import GradaData
+import GradaDomain
 import SwiftUI
 
 /// Connects Garmin Connect with the user's own Personal API key, for data Garmin's Apple Health sync leaves out.

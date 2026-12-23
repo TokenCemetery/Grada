@@ -1,5 +1,4 @@
 import Foundation
-import GradaData
 import GradaDomain
 import Observation
 import os
@@ -19,10 +18,10 @@ final class HomeModel {
     var isRefreshing: Bool { refreshes > 0 }
 
     private let source: HealthDataSource
-    private let home: HomeStore
-    private let goals: GoalStore
+    private let home: any HomeCardsStore
+    private let goals: any GoalsStore
     private let imports: any HealthImports
-    private let healthRefresh: HealthRefresh
+    private let healthRefresh: any HealthRefreshing
     /// The longest history any card reads (VO₂ max), so one fetch of stored rows serves every card (#121).
     static let cardDays = 90
     private let logger = Logger(subsystem: "Grada", category: "HomeModel")
@@ -37,12 +36,19 @@ final class HomeModel {
     /// Whether Home has built its cards since launch. Home's first-load task runs again whenever its tab appears.
     @ObservationIgnored private var didFirstLoad = false
 
-    init(source: HealthDataSource, home: HomeStore, goals: GoalStore, imports: any HealthImports, healthRefresh: HealthRefresh) {
+    init(source: HealthDataSource, home: any HomeCardsStore, goals: any GoalsStore, imports: any HealthImports,
+         healthRefresh: any HealthRefreshing) {
         self.source = source
         self.home = home
         self.goals = goals
         self.imports = imports
         self.healthRefresh = healthRefresh
+    }
+
+    /// With no stored goals or cards and nothing to import, for previews and tests.
+    convenience init(source: HealthDataSource) {
+        self.init(source: source, home: NoHomeCards(), goals: NoGoals(), imports: NoHealthImports(),
+                  healthRefresh: NoHealthRefresh())
     }
 
     /// Every card Home shows or draws from: the top cards', then the grid's.

@@ -1,5 +1,4 @@
 import Foundation
-import GradaData
 import GradaDomain
 import Observation
 import os
@@ -33,14 +32,14 @@ final class JournalViewModel {
     @ObservationIgnored private var suggestedAfterAlcohol = false
 
     private let source: HealthDataSource
-    private let goals: GoalStore
-    private let journal: JournalStore
+    private let goals: any GoalsStore
+    private let journal: any JournalEntriesStore
     private let imports: any HealthImports
     private let calendar: Calendar
     private let reportCache = ReportCache()
     private let logger = Logger(subsystem: "Grada", category: "JournalViewModel")
 
-    init(source: HealthDataSource, goals: GoalStore, journal: JournalStore, imports: any HealthImports,
+    init(source: HealthDataSource, goals: any GoalsStore, journal: any JournalEntriesStore, imports: any HealthImports,
          calendar: Calendar = .autoupdatingCurrent) {
         self.source = source
         self.goals = goals

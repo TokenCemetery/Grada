@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 import Security
 
 /// Where the Garmin key is kept; tests use memory, since unsigned test builds can't use the Keychain.
@@ -47,12 +48,10 @@ struct GarminKeyStore: GarminKeyStoring {
 
 /// Calls Garmin's Personal API with the user's own key: swaps the key for a 24-hour token, then reads with it.
 /// The key and token are sent only to `host`, never logged, and never follow a redirect elsewhere.
-public final class GarminClient {
+final class GarminClient {
     nonisolated static let host = "personal.connectapi.garmin.com"
 
-    public nonisolated enum Failure: Error, Equatable {
-        case noKey, keyRejected, rateLimited, http(Int), notGarminToken
-    }
+    typealias Failure = GarminFailure
 
     /// Sends a request and returns the body and HTTP response; replaced in tests.
     typealias Transport = (URLRequest) async throws -> (Data, HTTPURLResponse)

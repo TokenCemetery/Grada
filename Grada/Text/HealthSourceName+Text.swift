@@ -1,7 +1,7 @@
 import Foundation
-import GradaData
+import GradaDomain
 
-nonisolated extension HealthImporter.SourceName {
+nonisolated extension HealthSourceName {
     var text: String {
         switch self {
         case .named(let name): name

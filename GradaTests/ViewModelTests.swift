@@ -289,7 +289,7 @@ private final class FakeImports: HealthImports {
     var historyProgress: Double?
     var historySource: String?
     var hasHistoryTotal = false
-    let importing: [HealthImporter.SourceName] = []
+    let importing: [HealthSourceName] = []
     let revision = 0
 
     func authorize() async -> Set<String> { [] }
@@ -307,7 +307,7 @@ private final class FakeImports: HealthImports {
     }
     func importFiles(_ urls: [URL]) async throws -> FITImport { FITImport() }
     func clearReadCache() { cacheClears += 1 }
-    func connectionsInUse() -> [HealthImporter.Connection] { [] }
+    func connectionsInUse() -> [HealthSourceConnection] { [] }
     func priorityChanged() {}
     let canReimportAppleHealth = false
     func reimportAppleHealth() async -> Bool { false }

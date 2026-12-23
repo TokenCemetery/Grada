@@ -1,12 +1,11 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 
 struct HomeView: View {
     @Environment(HomeModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(HomeStore.self) private var home
-    @Environment(GoalStore.self) private var goals
+    @Environment(\.homeCards) private var home
+    @Environment(\.goals) private var goals
     @Environment(\.healthImports) private var imports
     @AppStorage(EnteredProfile.birthDateKey) private var enteredBirthDate: Double = 0
     @AppStorage(EnteredProfile.sexKey) private var enteredSex = ""
@@ -266,5 +265,4 @@ private struct ImportActivityView: View {
 #Preview {
     HomeView()
         .environment(HomeModel(source: SampleDataSource()))
-        .previewStores()
 }

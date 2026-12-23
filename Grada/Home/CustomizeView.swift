@@ -1,4 +1,3 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -8,9 +7,9 @@ struct CustomizeView: View {
     static let symbol = "slider.horizontal.3"
 
     @Environment(HomeModel.self) private var model
-    @Environment(HomeStore.self) private var home
+    @Environment(\.homeCards) private var home
     @Environment(\.dismiss) private var dismiss
-    @Environment(GoalStore.self) private var goals
+    @Environment(\.goals) private var goals
     @AppStorage(SettingsKey.topCards) private var topCards = TopCards.initial
 
     var body: some View {
@@ -136,5 +135,4 @@ private struct CardRow: View {
 #Preview {
     CustomizeView()
         .environment(HomeModel(source: SampleDataSource()))
-        .previewStores()
 }

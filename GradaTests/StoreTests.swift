@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import SwiftUI
 import Testing
 import UIKit
 @testable import Grada
@@ -175,6 +176,70 @@ struct StoreTests {
         other.delete(entry)
         try other.save()
         #expect(await eventually { store.entries.isEmpty })
+    }
+
+    // MARK: Through the environment
+
+    /// Views read the stores as protocols from the environment; a write must still draw them again.
+    @Test func viewsRedrawForWritesThroughTheProtocols() async throws {
+        let goals = GoalStore(container: container, source: SampleDataSource())
+        let home = HomeStore(container: container)
+        let journal = JournalStore(container: container)
+        let drawn = Drawn()
+        let host = UIHostingController(rootView: StoreProbe(drawn: drawn)
+            .environment(\.goals, goals).environment(\.homeCards, home).environment(\.journal, journal))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 100, height: 100))
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+
+        #expect(await eventually { drawn.goal == .some(nil) && drawn.cards == [] && drawn.tags == 0 })
+        try goals.edit(.steps, to: 8_000)
+        #expect(await eventually { drawn.goal == 8_000 })
+        home.add(steps)
+        #expect(await eventually { drawn.cards == [steps] })
+        journal.toggle(.alcohol, on: today)
+        #expect(await eventually { drawn.tags == 1 })
+    }
+
+    /// What `StoreProbe`'s bodies last read, one view per store so no write draws another's.
+    private final class Drawn {
+        var goal: Double??
+        var cards: [CardID]?
+        var tags: Int?
+    }
+
+    private struct StoreProbe: View {
+        let drawn: Drawn
+        var body: some View { VStack { GoalProbe(drawn: drawn); HomeProbe(drawn: drawn); JournalProbe(drawn: drawn) } }
+    }
+
+    private struct GoalProbe: View {
+        let drawn: Drawn
+        @Environment(\.goals) private var goals
+        var body: some View {
+            let value = goals.history.value(.steps, on: .now)
+            drawn.goal = .some(value)
+            return Text(verbatim: "\(value ?? 0)")
+        }
+    }
+
+    private struct HomeProbe: View {
+        let drawn: Drawn
+        @Environment(\.homeCards) private var home
+        var body: some View {
+            drawn.cards = home.cards
+            return Text(verbatim: "\(home.cards.count)")
+        }
+    }
+
+    private struct JournalProbe: View {
+        let drawn: Drawn
+        @Environment(\.journal) private var journal
+        var body: some View {
+            drawn.tags = journal.entries.count
+            return Text(verbatim: "\(journal.entries.count)")
+        }
     }
 
     // MARK: Outside the container

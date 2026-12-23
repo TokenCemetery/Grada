@@ -97,3 +97,31 @@ nonisolated extension CardKind {
         }
     }
 }
+
+/// How Overall Status and Day Progress name and mark their metrics.
+nonisolated extension CardKind {
+    var statusTitle: String {
+        switch self {
+        case .sleepScore: String(localized: "Sleep")
+        default: title
+        }
+    }
+
+    var statusSymbol: String {
+        switch self {
+        case .strain: "figure.run"
+        case .resources: "bolt.fill"
+        case .sleepScore: "moon.fill"
+        default: symbol
+        }
+    }
+
+    /// Fixed names for UI tests, whatever the language.
+    var statusIdentifier: String {
+        switch self {
+        case .strain: "Strain"
+        case .resources: "Resources"
+        default: "Sleep"
+        }
+    }
+}

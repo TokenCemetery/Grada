@@ -1,4 +1,3 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 import UniformTypeIdentifiers
@@ -112,7 +111,6 @@ private struct AppearanceView: View {
             }
         }
         .navigationTitle("Appearance")
-        .onChange(of: colorBlind) { WidgetPublisher.setColorBlind(colorBlind) }
     }
 }
 
@@ -175,7 +173,7 @@ struct DataSourceView: View {
     @Environment(\.healthSource) private var source
     @Environment(\.healthImports) private var imports
     @State private var origins: [DataKind: [DataOrigin]]?
-    @State private var connections: [HealthImporter.Connection] = []
+    @State private var connections: [HealthSourceConnection] = []
 
     var body: some View {
         Form {
@@ -241,7 +239,7 @@ struct DataSourceView: View {
 /// The order of sources per `SourceGroup` (#277). The first source with data for a day is used; the ones below fill
 /// the days it lacks.
 private struct SourcePriorityView: View {
-    let connections: [HealthImporter.Connection]
+    let connections: [HealthSourceConnection]
     @Environment(\.healthImports) private var imports
     @State private var orders: [SourceGroup: [String]] = [:]
 
@@ -552,16 +550,15 @@ private struct ProfileView: View {
 #Preview {
     SettingsView()
         .environment(HomeModel(source: SampleDataSource()))
-        .previewStores()
 }
 
 #if DEBUG && targetEnvironment(simulator)
 /// Fills the simulator's Apple Health with sample data. Not in device or release builds.
 private struct SimulatorDataView: View {
     @Environment(\.healthImports) private var imports
+    @Environment(\.healthSeeder) private var seeder
     @State private var status: String?
     @State private var isWorking = false
-    private let seeder = SimulatorHealthSeeder()
 
     var body: some View {
         Form {
@@ -572,7 +569,7 @@ private struct SimulatorDataView: View {
                 Button("Remove Sample Data", role: .destructive) {
                     run {
                         status = "Removing…"
-                        try await seeder.removeSampleData()
+                        try await seeder?.removeSampleData()
                         await reimport()
                     }
                 }
@@ -590,7 +587,7 @@ private struct SimulatorDataView: View {
     private func seed(days: Int) async throws {
         let clock = ContinuousClock()
         let seeding = try await clock.measure {
-            try await seeder.seed(days: days) { status = "Adding sample data… \(Int($0 * 100))%" }
+            try await seeder?.seed(days: days) { status = "Adding sample data… \(Int($0 * 100))%" }
         }
         await reimport(after: "Added in \(Self.seconds(seeding)).")
     }

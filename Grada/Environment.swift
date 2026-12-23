@@ -1,4 +1,3 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -11,30 +10,18 @@ struct OpenCalendarAction {
 
 extension EnvironmentValues {
     @Entry var openCalendar = OpenCalendarAction { _ in }
-    /// The same data source the Home cards use; set once in `RootView`.
+    /// Grows with each tapped report notification; set in `RootView`.
+    @Entry var journalRequests = 0
+    /// The same data source the Home cards use; set once in `GradaApp`.
     @Entry var healthSource: HealthDataSource = SampleDataSource()
-    /// Imports and what follows them; set once in `GradaApp`. Nil in previews, which have nothing to refresh.
-    @Entry var healthRefresh: HealthRefresh?
     /// Import state and actions for screens; set once in `GradaApp`. Does nothing in previews and with sample data (#312).
     @Entry var healthImports: any HealthImports = NoHealthImports()
-}
-
-extension HomeModel {
-    /// With empty stores in memory and nothing to import, for previews and tests.
-    convenience init(source: HealthDataSource) {
-        let stores = try! DataStores.inMemory()
-        let goals = stores.goalStore(source: source)
-        self.init(source: source, home: stores.homeStore(), goals: goals, imports: NoHealthImports(),
-                  healthRefresh: HealthRefresh(importer: nil, goals: goals, source: source))
-    }
-}
-
-extension View {
-    /// The stores `GradaApp` creates, empty and in memory, for previews.
-    func previewStores() -> some View {
-        let stores = try! DataStores.inMemory()
-        return environment(stores.goalStore(source: SampleDataSource()))
-            .environment(stores.homeStore())
-            .environment(stores.journalStore())
-    }
+    /// The stores `GradaApp` creates; empty in previews.
+    @Entry var goals: any GoalsStore = NoGoals()
+    @Entry var homeCards: any HomeCardsStore = NoHomeCards()
+    @Entry var journal: any JournalEntriesStore = NoJournal()
+#if DEBUG && targetEnvironment(simulator)
+    /// Nil in previews.
+    @Entry var healthSeeder: (any HealthSeeding)?
+#endif
 }

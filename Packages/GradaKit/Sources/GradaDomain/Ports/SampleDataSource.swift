@@ -1,5 +1,4 @@
 import Foundation
-import GradaDomain
 
 /// Made-up but realistic data for SwiftUI previews and the simulator, which has no Health data.
 /// Enable in the app with the `-SampleData` launch argument.
@@ -283,13 +282,13 @@ public nonisolated struct SampleDataSource: HealthDataSource {
 }
 
 /// Deterministic generator so previews look the same every time.
-nonisolated struct SeededRandom {
+public nonisolated struct SeededRandom {
     private var state: UInt64
 
-    init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }
+    public init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }
 
     /// A value in -1...1.
-    mutating func nextSigned() -> Double {
+    public mutating func nextSigned() -> Double {
         state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
         return Double(state >> 11) / Double(1 << 53) * 2 - 1
     }

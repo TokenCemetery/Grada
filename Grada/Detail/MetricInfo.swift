@@ -1,5 +1,5 @@
+import Foundation
 import GradaDomain
-import SwiftUI
 
 /// Which blocks a metric's detail screen shows.
 enum DetailFamily {

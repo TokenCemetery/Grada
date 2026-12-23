@@ -407,15 +407,6 @@ extension SleepStage {
     /// Bottom to top in sleep bars, left to right in the stage legend.
     static let chartOrder: [SleepStage] = [.deep, .core, .rem, .awake]
 
-    var title: String {
-        switch self {
-        case .deep: String(localized: "Deep", comment: "Deep sleep stage")
-        case .core: String(localized: "Core", comment: "Core sleep stage")
-        case .rem: String(localized: "REM", comment: "REM sleep stage")
-        case .awake: String(localized: "Awake", comment: "Awake time during sleep")
-        }
-    }
-
     /// The Apple Health stage palette, so stages read the same as in the Health app.
     var color: Color {
         switch self {

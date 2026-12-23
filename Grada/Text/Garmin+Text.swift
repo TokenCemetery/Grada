@@ -1,7 +1,7 @@
 import Foundation
-import GradaData
+import GradaDomain
 
-nonisolated extension GarminClient.Failure {
+nonisolated extension GarminFailure {
     var text: String {
         switch self {
         case .noKey: String(localized: "No Garmin key is saved.")

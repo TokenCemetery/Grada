@@ -1,5 +1,4 @@
 import Foundation
-import GradaData
 import GradaDomain
 import Observation
 import os
@@ -29,7 +28,7 @@ final class MetricDetailViewModel {
     }
 
     private let baseSource: HealthDataSource
-    private let goals: GoalStore
+    private let goals: any GoalsStore
     private let homeModel: HomeModel
     private let calendar: Calendar
     private let logger = Logger(subsystem: "Grada", category: "MetricDetailViewModel")
@@ -39,7 +38,7 @@ final class MetricDetailViewModel {
     /// Cards comparing last night's HRV with the nights before it (#286).
     private static let showsHRVSources: Set<CardKind> = [.healthStatus, .recovery]
 
-    init(route: MetricRoute, source: HealthDataSource, goals: GoalStore, homeModel: HomeModel,
+    init(route: MetricRoute, source: HealthDataSource, goals: any GoalsStore, homeModel: HomeModel,
          calendar: Calendar = .autoupdatingCurrent) {
         self.route = route
         baseSource = source

@@ -6,7 +6,7 @@ import os
 /// What follows new health data, in order: learning goals calibrate, due weekly reviews are saved, then the morning
 /// report and the widgets update. Owned here rather than by a screen, so an import that iOS runs in the background,
 /// with no screen, reviews goals before it publishes them (#311).
-final class HealthRefresh {
+final class HealthRefresh: HealthRefreshing {
     /// Nil in sample-data mode, where there is nothing to import.
     let importer: HealthImporter?
     private let goals: GoalStore

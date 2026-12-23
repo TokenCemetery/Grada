@@ -8,11 +8,6 @@ import UserNotifications
 /// Sends the morning and evening reports and the afternoon check-in as local notifications. Runs after each
 /// import of new Health data, including in the background, so each pending notification carries the latest numbers.
 final class ReportNotifier {
-    static let morningID = "morningReport"
-    static let eveningID = "eveningReport"
-    /// The day the latest morning report was scheduled for, in seconds since 1970.
-    static let morningScheduledDayKey = "morningReport.scheduledDay"
-
     enum Action: Equatable {
         case skip
         case now
@@ -47,13 +42,6 @@ final class ReportNotifier {
         max(date.timeIntervalSince(now), 1)
     }
 
-    /// Withdraws a pending report. The morning one also forgets it was scheduled today, so turning it back on
-    /// later that day sends it.
-    static func withdraw(_ id: String, defaults: UserDefaults = .standard) {
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id])
-        if id == morningID { defaults.removeObject(forKey: morningScheduledDayKey) }
-    }
-
     func update() async {
         let morning = defaults.bool(forKey: SleepSchedule.morningReportKey)
         let evening = defaults.bool(forKey: SleepSchedule.eveningReportKey)
@@ -71,11 +59,11 @@ final class ReportNotifier {
             if morning, report.hasData {
                 let usual = try await builder.bedtimePlan(need: SleepNeed.baseline, wakeDay: today)?.wake
                 let wake = SleepSchedule.wake(on: today, usual: usual, defaults: defaults, calendar: calendar)
-                let scheduled = (defaults.object(forKey: Self.morningScheduledDayKey) as? Double)
+                let scheduled = (defaults.object(forKey: ReportNotification.morningScheduledDayKey) as? Double)
                     .map(Date.init(timeIntervalSince1970:))
                 let action = Self.morningAction(now: now, wake: wake, today: today, scheduledDay: scheduled)
-                if try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: Self.morningID, action: action) {
-                    defaults.set(today.timeIntervalSince1970, forKey: Self.morningScheduledDayKey)
+                if try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: ReportNotification.morningID, action: action) {
+                    defaults.set(today.timeIntervalSince1970, forKey: ReportNotification.morningScheduledDayKey)
                 }
             }
             guard evening || checkIn else { return }
@@ -85,10 +73,10 @@ final class ReportNotifier {
                 let action = Self.eveningAction(now: now, at: bedtime.addingTimeInterval(-SleepSchedule.windDown(defaults)))
                 if action == .skip {
                     // The time has passed, or moved earlier than now: nothing should still wait for tonight.
-                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [Self.eveningID])
+                    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [ReportNotification.eveningID])
                 } else {
                     let report = try await DailyReport.load(.evening, builder, defaults: defaults, forNotification: true)
-                    _ = try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: Self.eveningID, action: action)
+                    _ = try await send(report.notificationBody(name: EnteredProfile.name(defaults: defaults)), id: ReportNotification.eveningID, action: action)
                 }
             } else {
                 // Saves tonight's bedtime for tomorrow's follow-up, which the evening report does when it's sent.

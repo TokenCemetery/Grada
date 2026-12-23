@@ -237,7 +237,7 @@ struct CoreTypeTextTests {
     }
 
     @Test func sourceNames() {
-        #expect(HealthImporter.SourceName.fitFiles.text == "FIT Files")
-        #expect(HealthImporter.SourceName.named("Apple Health").text == "Apple Health")
+        #expect(HealthSourceName.fitFiles.text == "FIT Files")
+        #expect(HealthSourceName.named("Apple Health").text == "Apple Health")
     }
 }

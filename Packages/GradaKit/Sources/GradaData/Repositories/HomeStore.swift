@@ -41,7 +41,7 @@ final class HomeCard {
 /// Reads and writes the Home layout: the saved cards and their positions. One instance, created in `GradaApp`, serves
 /// every screen. Only `seed` saves at once; the other changes are left to the main context's autosave.
 @Observable
-public final class HomeStore {
+public final class HomeStore: HomeCardsStore {
     /// The saved cards this version knows, in Home's order. Retired kinds, and kinds from a newer version, are left
     /// out but stay stored (#167). iCloud can deliver a card twice, see `removeDuplicates`.
     public private(set) var cards: [CardID] = []

@@ -1,5 +1,4 @@
 import Charts
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -7,7 +6,7 @@ import SwiftUI
 struct MetricDetailView: View {
     let route: MetricRoute
     @Environment(\.healthSource) private var source
-    @Environment(GoalStore.self) private var goals
+    @Environment(\.goals) private var goals
     @Environment(HomeModel.self) private var homeModel
 
     var body: some View {

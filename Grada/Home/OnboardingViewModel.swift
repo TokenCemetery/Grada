@@ -1,5 +1,4 @@
 import Foundation
-import GradaData
 import GradaDomain
 import Observation
 import os
@@ -50,14 +49,14 @@ final class OnboardingViewModel {
     /// Sources whose permission request failed; nil when setup starts at calibration, which then asks itself.
     @ObservationIgnored private var authorizationFailures: Set<String>?
     private let source: HealthDataSource
-    private let goalStore: GoalStore
-    private let home: HomeStore
+    private let goalStore: any GoalsStore
+    private let home: any HomeCardsStore
     private let imports: any HealthImports
     private let startCalibration: () -> Void
     private let logger = Logger(subsystem: "Grada", category: "OnboardingViewModel")
 
     /// `startCalibration` is called once Apple Health has been asked for access.
-    init(first: Step, source: HealthDataSource, goals: GoalStore, home: HomeStore, imports: any HealthImports,
+    init(first: Step, source: HealthDataSource, goals: any GoalsStore, home: any HomeCardsStore, imports: any HealthImports,
          startCalibration: @escaping () -> Void) {
         self.first = first
         self.source = source

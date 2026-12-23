@@ -67,7 +67,7 @@ extension GoalHistory {
 /// Reads and writes goals, and runs the weekly adjustment. One instance, created in `GradaApp`, serves every screen,
 /// the imports, the notifications and the widgets.
 @Observable
-public final class GoalStore {
+public final class GoalStore: GoalsStore {
     private typealias GoalUpdate = (change: GoalChange?, entry: GoalEntry)
 
     /// Every stored goal change, kept up to date with the store.

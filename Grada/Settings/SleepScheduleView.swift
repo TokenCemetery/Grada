@@ -1,4 +1,3 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 import UserNotifications
@@ -42,9 +41,9 @@ struct SleepScheduleView: View {
                 Text("Your usual times are the medians of the last \(Bedtime.nights) nights, weekdays and weekends apart. Until there are \(Bedtime.minimumNights) nights, \(time(minutes: SleepSchedule.defaultBedtimeMinutes))–\(time(minutes: SleepSchedule.defaultWakeMinutes)) is used.")
             }
             Section {
-                Toggle("Morning Report", isOn: enabling($morningReport, id: ReportNotifier.morningID))
+                Toggle("Morning Report", isOn: enabling($morningReport, id: ReportNotification.morningID))
                 Toggle("Afternoon Check-In", isOn: enabling($checkIn, id: CheckIn.id))
-                Toggle("Evening Report", isOn: enabling($eveningReport, id: ReportNotifier.eveningID))
+                Toggle("Evening Report", isOn: enabling($eveningReport, id: ReportNotification.eveningID))
                 if eveningReport {
                     Picker("Before Bedtime", selection: $windDownMinutes) {
                         ForEach([30, 60, 90, 120], id: \.self) { Text(DurationText.hoursMinutes(Double($0) * 60)).tag($0) }
@@ -105,7 +104,7 @@ struct SleepScheduleView: View {
             let center = UNUserNotificationCenter.current()
             guard enabled else {
                 setting.wrappedValue = false
-                ReportNotifier.withdraw(id)
+                ReportNotification.withdraw(id)
                 return
             }
             Task {

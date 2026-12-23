@@ -1,5 +1,4 @@
 import Foundation
-import GradaData
 import GradaDomain
 
 /// Turns raw Apple Health data into card snapshots. All calculations run on the device.

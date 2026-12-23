@@ -1,4 +1,3 @@
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -10,8 +9,8 @@ struct OnboardingView: View {
     let startCalibration: () -> Void
     @Environment(\.healthSource) private var source
     @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var goals
-    @Environment(HomeStore.self) private var home
+    @Environment(\.goals) private var goals
+    @Environment(\.homeCards) private var home
 
     var body: some View {
         OnboardingContent(model: OnboardingViewModel(first: choosesGoals ? (welcomes ? .welcome : .calibration) : .cards,

@@ -1,4 +1,5 @@
 import Foundation
+import GradaDomain
 
 /// One decoded FIT message: its global message number and its integer fields, already free of the
 /// "invalid" placeholder values. Strings, floats and array fields are left out; Grada doesn't use them.
@@ -14,10 +15,6 @@ nonisolated struct FITMessage: Equatable {
     }
 
     var timestamp: Date? { date(253) }
-}
-
-public nonisolated enum FITError: Error, Equatable {
-    case notFIT, truncated, badChecksum, undefinedMessage
 }
 
 /// Reads the binary FIT format (Garmin's FIT SDK "Protocol" document): a header, definition messages

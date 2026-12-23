@@ -1,21 +1,10 @@
-import GradaData
 import GradaDomain
 import SwiftUI
-
-extension GoalMetric {
-    func learningText(_ count: Int) -> String {
-        switch self {
-        case .sleep: String(localized: "Learning · \(count) of \(minimumObservations) weekend nights")
-        case .intensityMinutes, .workouts: String(localized: "Learning · \(count) of \(minimumObservations) weeks")
-        default: String(localized: "Learning · \(count) of \(minimumObservations) days")
-        }
-    }
-}
 
 /// Settings › Goals: each goal, its latest change, edit, and re-pick a preset.
 struct GoalsView: View {
     @Environment(\.healthSource) private var healthSource
-    @Environment(GoalStore.self) private var goals
+    @Environment(\.goals) private var goals
     @State private var sleepNeed = SleepNeed.baseline
     @State private var editing: GoalMetric?
     @State private var saveFailed = false

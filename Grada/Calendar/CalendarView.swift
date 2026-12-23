@@ -1,5 +1,4 @@
 import Charts
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -8,7 +7,7 @@ import SwiftUI
 struct CalendarView: View {
     @Environment(CalendarModel.self) private var model
     @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var goals
+    @Environment(\.goals) private var goals
     @AppStorage(SettingsKey.calendarMetric) private var metric: CalendarMetric = .health
     @AppStorage(SettingsKey.colorBlindPalette) private var colorBlind = false
     @State private var selectedDay: Date?
@@ -541,9 +540,9 @@ private struct WorkoutsDayCell: View {
 /// Fully expanded, this sheet is the day view.
 private struct DaySheet: View {
     @Environment(CalendarModel.self) private var model
-    @Environment(HomeStore.self) private var home
-    @Environment(GoalStore.self) private var goals
-    @Environment(JournalStore.self) private var journal
+    @Environment(\.homeCards) private var home
+    @Environment(\.goals) private var goals
+    @Environment(\.journal) private var journal
     let day: Date
     let metric: CalendarMetric
     @State private var snapshots: [CardKind: CardSnapshot] = [:]
@@ -675,5 +674,4 @@ private struct DaySheet: View {
     CalendarView()
         .environment(CalendarModel(source: SampleDataSource()))
         .environment(\.healthSource, SampleDataSource())
-        .previewStores()
 }

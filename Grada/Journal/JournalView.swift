@@ -1,5 +1,4 @@
 import Combine
-import GradaData
 import GradaDomain
 import SwiftUI
 
@@ -7,8 +6,8 @@ import SwiftUI
 struct JournalView: View {
     @Environment(\.healthSource) private var source
     @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var goals
-    @Environment(JournalStore.self) private var journal
+    @Environment(\.goals) private var goals
+    @Environment(\.journal) private var journal
 
     var body: some View {
         JournalContent(model: JournalViewModel(source: source, goals: goals, journal: journal, imports: imports))
@@ -19,8 +18,9 @@ struct JournalView: View {
 private struct JournalContent: View {
     @State private var model: JournalViewModel
     @Environment(\.healthImports) private var imports
-    @Environment(GoalStore.self) private var goals
-    @Environment(JournalStore.self) private var journal
+    @Environment(\.goals) private var goals
+    @Environment(\.journal) private var journal
+    @Environment(\.journalRequests) private var journalRequests
     /// A report row's detail screen.
     @State private var openedRoute: MetricRoute?
     /// Changes on every save, for the haptic and the checkmark bounce.
@@ -131,7 +131,7 @@ private struct JournalContent: View {
                 .onChange(of: goals.history) { model.goalsChanged() }
                 .onChange(of: journal.entries) { model.journalChanged() }
                 // A tapped report notification opens today's.
-                .onChange(of: NotificationRouter.shared.journalRequests) { model.showToday() }
+                .onChange(of: journalRequests) { model.showToday() }
                 // Posted at midnight, or on wake if the phone slept through it.
                 .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in
                     model.calendarDayChanged()
@@ -341,5 +341,4 @@ private struct FlowLayout: Layout {
     JournalView()
         .environment(HomeModel(source: SampleDataSource()))
         .environment(\.healthSource, SampleDataSource())
-        .previewStores()
 }

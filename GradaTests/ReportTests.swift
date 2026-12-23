@@ -55,11 +55,11 @@ struct ReportTests {
 
     @Test func turningTheMorningReportOffForgetsTodaysSchedule() throws {
         let defaults = try freshDefaults()
-        defaults.set(today.timeIntervalSince1970, forKey: ReportNotifier.morningScheduledDayKey)
-        ReportNotifier.withdraw(ReportNotifier.eveningID, defaults: defaults)
-        #expect(defaults.object(forKey: ReportNotifier.morningScheduledDayKey) != nil, "The evening report leaves it")
-        ReportNotifier.withdraw(ReportNotifier.morningID, defaults: defaults)
-        #expect(defaults.object(forKey: ReportNotifier.morningScheduledDayKey) == nil)
+        defaults.set(today.timeIntervalSince1970, forKey: ReportNotification.morningScheduledDayKey)
+        ReportNotification.withdraw(ReportNotification.eveningID, defaults: defaults)
+        #expect(defaults.object(forKey: ReportNotification.morningScheduledDayKey) != nil, "The evening report leaves it")
+        ReportNotification.withdraw(ReportNotification.morningID, defaults: defaults)
+        #expect(defaults.object(forKey: ReportNotification.morningScheduledDayKey) == nil)
     }
 
     @Test func morningNotificationGreetsThenSaysHowTheNightWentAndTodaysFocus() {

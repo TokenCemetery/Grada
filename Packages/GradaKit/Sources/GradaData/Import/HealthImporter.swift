@@ -4,34 +4,11 @@ import Observation
 import os
 import SwiftData
 
-/// Why recent days are imported, which decides what may skip them. Ordered by how much the caller insists, so
-/// overlapping calls run the pass the most insistent one asked for.
-public enum RecentImportReason: Comparable {
-    /// The app came back on screen: a backstop for changes the sources didn't report, at most every
-    /// `HealthImporter.returnInterval`.
-    case appReturned
-    /// A source reported new data, or a screen needs it now.
-    case newData
-    /// Pull to refresh.
-    case userRefresh
-}
-
-public struct CalibrationImportResult {
-    public var foundData = false
-    public var failedSources: Set<String> = []
-
+private extension CalibrationImportResult {
     mutating func merge(_ other: Self) {
         foundData = foundData || other.foundData
         failedSources.formUnion(other.failedSources)
     }
-}
-
-/// What setup can tell about Apple Health access. HealthKit never says whether reading was allowed: denied access and
-/// an empty Health app both return nothing.
-public struct HealthAccessCheck {
-    public var canRead: Bool
-    /// Names of the sources whose permission request failed, e.g. because the sheet timed out (#128).
-    public var failures: Set<String> = []
 }
 
 /// Copies each source's data into the app's store: the whole history on first launch,
@@ -47,7 +24,7 @@ public final class HealthImporter: HealthImports {
     public private(set) var hasHistoryTotal = false
     /// Names of the sources whose other imports run now (recent days, changed months, FIT files), oldest first.
     /// A list, not one name, because a FIT import can overlap a refresh.
-    public private(set) var importing: [SourceName] = []
+    public private(set) var importing: [HealthSourceName] = []
     /// Changes whenever new data is saved or live heart rate moved on, so screens know to reload. Bump it only through
     /// `dataChanged()` or `liveDataChanged()`.
     public private(set) var revision = 0
@@ -524,29 +501,16 @@ public final class HealthImporter: HealthImports {
         return changed
     }
 
-    private func startImporting(_ name: SourceName) { importing.append(name) }
+    private func startImporting(_ name: HealthSourceName) { importing.append(name) }
 
-    private func stopImporting(_ name: SourceName) {
+    private func stopImporting(_ name: HealthSourceName) {
         if let index = importing.firstIndex(of: name) { importing.remove(at: index) }
-    }
-
-    /// How a source is named to the user; `Grada/Text` words it.
-    public nonisolated enum SourceName: Equatable {
-        /// A `HealthSource.name`, such as "Apple Health": the same in every language.
-        case named(String)
-        case fitFiles
-    }
-
-    /// A source the user can order in Settings › Data Source › Priority.
-    public struct Connection: Identifiable {
-        public let id: String
-        public let name: SourceName
     }
 
     /// Live sources, in their default order, that have stored data (#277). Being connected isn't enough: Apple Health
     /// is available on every iPhone, even when the user never allowed Grada to read it, and a source with nothing
     /// stored has nothing to rank.
-    public func connectionsInUse() -> [Connection] {
+    public func connectionsInUse() -> [HealthSourceConnection] {
         let context = ModelContext(container)
         return liveSources.filter { source in
             let id = source.id
@@ -556,7 +520,7 @@ public final class HealthImporter: HealthImports {
             workouts.fetchLimit = 1
             return ((try? context.fetchCount(days)) ?? 0) + ((try? context.fetchCount(workouts)) ?? 0) > 0
         }.map { source in
-            Connection(id: source.id, name: (source as? any HealthSource).map { .named($0.name) } ?? .fitFiles)
+            HealthSourceConnection(id: source.id, name: (source as? any HealthSource).map { .named($0.name) } ?? .fitFiles)
         }
     }
 

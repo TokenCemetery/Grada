@@ -22,6 +22,14 @@ nonisolated extension GoalMetric {
         case .workouts: String(localized: "\(value.formatted(.number.precision(.fractionLength(0)))) a week", comment: "Workouts per week, e.g. 3 a week")
         }
     }
+
+    func learningText(_ count: Int) -> String {
+        switch self {
+        case .sleep: String(localized: "Learning · \(count) of \(minimumObservations) weekend nights")
+        case .intensityMinutes, .workouts: String(localized: "Learning · \(count) of \(minimumObservations) weeks")
+        default: String(localized: "Learning · \(count) of \(minimumObservations) days")
+        }
+    }
 }
 
 nonisolated extension GoalPreset {
