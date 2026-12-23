@@ -252,6 +252,30 @@ struct ImportWindowTests {
         #expect(source.batches.count == 4)
     }
 
+    /// An import with no screen behind it still closes due weekly reviews, and does so before the report and the
+    /// widgets read the goals (#311). Sample steps are about 9,000 a day, so a 30,000 goal is lowered.
+    @Test func importsReviewGoalsBeforePublishing() async throws {
+        let sample = SampleDataSource()
+        let goals = GoalStore(context: container.mainContext, source: sample)
+        let weeksAgo = calendar.dayStart(byAdding: -14, to: Goals.weekStart(on: .now, calendar: calendar))
+        container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 30_000, effectiveFrom: weeksAgo, reason: .edit)))
+        try container.mainContext.save()
+        var published: [Double] = []
+        let refresh = HealthRefresh(importer: importer, goals: goals, source: sample) {
+            published.append(goals.history().value(.steps, on: .now) ?? 0)
+        }
+        await importer.importRecent()
+        #expect(published.isEmpty)
+
+        source.steps = 4000
+        await importer.importRecent()
+        let goal = try #require(published.first)
+        #expect(published.count == 1)
+        #expect(goal > 0 && goal < 30_000)
+        // The importer's hooks hold it weakly.
+        withExtendedLifetime(refresh) {}
+    }
+
     /// Screens, widgets and notifications rebuild only when an import changed something (#268).
     @Test func importsThatChangeNothingDontRebuild() async {
         var hooks = 0

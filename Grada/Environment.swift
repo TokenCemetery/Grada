@@ -11,4 +11,6 @@ extension EnvironmentValues {
     @Entry var openCalendar = OpenCalendarAction { _ in }
     /// The same data source the Home cards use; set once in `RootView`.
     @Entry var healthSource: HealthDataSource = SampleDataSource()
+    /// Imports and what follows them; set once in `GradaApp`. Nil in previews, which have nothing to refresh.
+    @Entry var healthRefresh: HealthRefresh?
 }

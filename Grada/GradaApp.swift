@@ -9,15 +9,17 @@ struct GradaApp: App {
     @State private var homeModel: HomeModel
     @State private var calendarModel: CalendarModel
     private let healthSource: HealthDataSource
+    private let healthRefresh: HealthRefresh
     private let appDefaults: UserDefaults
 
     init() {
         let container = Self.makeModelContainer()
         modelContainer = container
-        let (home, calendar, source) = Self.makeModels(container: container)
+        let (home, calendar, source, refresh) = Self.makeModels(container: container)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
+        healthRefresh = refresh
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -30,6 +32,7 @@ struct GradaApp: App {
                 .environment(homeModel)
                 .environment(calendarModel)
                 .environment(\.healthSource, healthSource)
+                .environment(\.healthRefresh, healthRefresh)
         }
         .modelContainer(modelContainer)
     }
@@ -79,11 +82,13 @@ struct GradaApp: App {
         return defaults
     }
 
-    private static func makeModels(container: ModelContainer) -> (HomeModel, CalendarModel, HealthDataSource) {
+    private static func makeModels(container: ModelContainer) -> (HomeModel, CalendarModel, HealthDataSource, HealthRefresh) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
             let source = SampleDataSource()
-            return (HomeModel(source: source), CalendarModel(source: source), source)
+            let refresh = HealthRefresh(importer: nil, goals: GoalStore(context: container.mainContext, source: source),
+                                        source: source)
+            return (HomeModel(source: source), CalendarModel(source: source), source, refresh)
         }
 #endif
         let reader = HealthKitReader()
@@ -98,19 +103,14 @@ struct GradaApp: App {
                                         cache: importer.readCache)
         let notifier = ReportNotifier(source: source, context: container.mainContext)
         let widgets = WidgetPublisher(source: source, context: container.mainContext)
-        let goals = GoalStore(context: container.mainContext, source: source)
-        importer.onHealthDataChange = {
-            do { _ = try await goals.recalibrateIfNeeded() } catch {
-                Logger(subsystem: "Grada", category: "Goals").error("Calibrating goals failed: \(error.localizedDescription)")
-            }
-        }
-        importer.publishUpdates = {
-            // The first import runs before the user accepts their starting goals.
-            guard !goals.history().isEmpty else { return }
+        // Goals settle before the report and widgets show them, with or without a screen (#311).
+        let refresh = HealthRefresh(importer: importer, goals: GoalStore(context: container.mainContext, source: source),
+                                    source: source) {
             await notifier.update()
             await widgets.update()
         }
-        return (HomeModel(source: source, importer: importer), CalendarModel(source: source, importer: importer), source)
+        return (HomeModel(source: source, importer: importer), CalendarModel(source: source, importer: importer), source,
+                refresh)
     }
 }
 
@@ -118,6 +118,7 @@ struct RootView: View {
     @AppStorage(SettingsKey.appearance) private var appearance: Appearance = .system
     @AppStorage(SettingsKey.calendarMetric) private var calendarMetric: CalendarMetric = .health
     @Environment(HomeModel.self) private var homeModel
+    @Environment(\.healthRefresh) private var healthRefresh
     @Environment(\.scenePhase) private var scenePhase
     @Query private var goalChanges: [GoalChange]
     @Query private var homeCards: [HomeCard]
@@ -165,7 +166,7 @@ struct RootView: View {
                       latest.reason != .learning, latest.reason != .calibrated else { return false }
                 return previous.latestChange(metric)?.entry != latest
             }) else { return }
-            Task { await homeModel.importer?.publishUpdates?() }
+            Task { await healthRefresh?.publish() }
         }
         // Cards that iCloud brings from another device count as chosen.
         .onChange(of: homeCards.isEmpty, initial: true) { _, isEmpty in
