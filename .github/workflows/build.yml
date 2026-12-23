@@ -28,6 +28,9 @@ jobs:
       - name: Check that GradaPresentation reads its own string catalog
         run: .github/scripts/check-localized-bundle.sh
 
+      - name: Check that GradaUI reads its own string catalog
+        run: .github/scripts/check-ui-localized-bundle.py
+
       # The package's own tests need no simulator
       - name: Test GradaKit
         run: swift test --package-path Packages/GradaKit

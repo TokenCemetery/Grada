@@ -7,6 +7,7 @@ import UIKit
 @testable import Grada
 @testable import GradaData
 @testable import GradaDomain
+@testable import GradaUI
 
 /// The stores screens read in place of `@Query`: each write shows at once, and so does a save made elsewhere.
 @MainActor

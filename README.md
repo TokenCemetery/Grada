@@ -81,7 +81,33 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 **Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
 
-The scores, goals and other calculations are in `GradaDomain`, a target of the local Swift package `Packages/GradaKit` that imports only Foundation. It also declares the protocols through which screens and view models reach stored and imported data. The app and the widgets link it. Reading Apple Health, Garmin and FIT files, and storing what they bring along with goals, Home cards and the journal, is in `GradaData`, which only the app links. View models, and everything that turns data into the text and values a screen or widget shows, are in `GradaPresentation`; it imports no SwiftUI and has its own string catalog, so its lookups pass `bundle: .module`. The app and the widgets link it. The SwiftUI views are in `Grada`.
+### Module layout
+
+The code is in targets of the local Swift package `Packages/GradaKit`, plus the app and the widgets, which put them together. Of the package targets, each may import only those listed, and none of the frameworks it rules out:
+
+| Target | Holds | Imports |
+|---|---|---|
+| `GradaDomain` | Entities, scores, goals and other calculations, and the protocols through which screens and view models reach data | Foundation only |
+| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards and the journal | `GradaDomain`, HealthKit, SwiftData |
+| `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`; no SwiftUI, SwiftData or HealthKit |
+| `GradaDesign` | Colors that the app and the widgets share | `GradaDomain`, SwiftUI, UIKit |
+| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit; no `GradaData`, SwiftData or HealthKit |
+| `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | All of the above |
+| `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign` and `GradaDomain`, which keep the extension small |
+
+`GradaDesign` and `GradaUI` are iOS only. Each of their files is inside `#if os(iOS)`, because `swift test` builds every target for the Mac.
+
+`GradaPresentation`, `GradaUI`, the app and the widgets each have a `Localizable.xcstrings`; a string used in two of them is in both. A lookup in a package target must name its bundle, or it searches the app's catalog and shows English without any error:
+
+- `Text("…", bundle: .module)` wherever a `Text` is accepted, including titles, accessibility labels and chart values
+- `String(localized: "…", bundle: .module)` where only a string is, such as a `Button` or `Toggle` title
+
+CI checks this for each target. Run the same checks from the repository root; they print the lines at fault, or nothing:
+
+```bash
+.github/scripts/check-localized-bundle.sh
+.github/scripts/check-ui-localized-bundle.py
+```
 
 ### Run the tests
 

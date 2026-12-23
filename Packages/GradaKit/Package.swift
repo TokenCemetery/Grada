@@ -2,8 +2,8 @@
 import PackageDescription
 
 /// The language features the app target builds with: the five `SWIFT_APPROACHABLE_CONCURRENCY` stands for, and
-/// `MemberImportVisibility`. Default isolation stays nonisolated, except in `GradaData` and `GradaPresentation`: their
-/// files came from the app, where it is `MainActor`.
+/// `MemberImportVisibility`. Default isolation stays nonisolated, except in `GradaData`, `GradaPresentation`, `GradaDesign`
+/// and `GradaUI`: their files came from the app, where it is `MainActor`.
 let swiftSettings: [SwiftSetting] = [
     .enableUpcomingFeature("DisableOutwardActorInference"),
     .enableUpcomingFeature("GlobalActorIsolatedTypesUsability"),
@@ -23,12 +23,21 @@ let package = Package(
         .library(name: "GradaDomain", targets: ["GradaDomain"]),
         .library(name: "GradaData", targets: ["GradaData"]),
         .library(name: "GradaPresentation", targets: ["GradaPresentation"]),
+        .library(name: "GradaDesign", targets: ["GradaDesign"]),
+        .library(name: "GradaUI", targets: ["GradaUI"]),
     ],
     targets: [
         .target(name: "GradaDomain", swiftSettings: swiftSettings),
         .target(name: "GradaData", dependencies: ["GradaDomain"],
                 swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]),
         .target(name: "GradaPresentation", dependencies: ["GradaDomain"],
+                resources: [.process("Localizable.xcstrings")],
+                swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]),
+        // UIKit colors and iOS views. `swift test` builds every target for the Mac, so each file in these two is inside
+        // `#if os(iOS)`.
+        .target(name: "GradaDesign", dependencies: ["GradaDomain"],
+                swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]),
+        .target(name: "GradaUI", dependencies: ["GradaDesign", "GradaPresentation", "GradaDomain"],
                 resources: [.process("Localizable.xcstrings")],
                 swiftSettings: swiftSettings + [.defaultIsolation(MainActor.self)]),
         .testTarget(name: "GradaDomainTests", dependencies: ["GradaDomain"], swiftSettings: swiftSettings),

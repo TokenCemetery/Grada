@@ -29,7 +29,6 @@
     { "kind": "folder", "path": "GradaTests", "target-membership": [ "GradaTests" ] },
     { "kind": "folder", "path": "GradaUITests", "target-membership": [ "GradaUITests" ] },
     { "kind": "folder", "path": "GradaWidgets", "target-membership": [ "GradaWidgets" ] },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "Grada", "GradaWidgets" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -85,6 +84,10 @@
         }, {
           "package": "GradaKit",
           "product-name": "GradaPresentation",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaUI",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],
@@ -224,11 +227,11 @@
       "package-product-members": [
         {
           "package": "GradaKit",
-          "product-name": "GradaDomain",
+          "product-name": "GradaDesign",
           "build-phase": { "build-phase": "frameworks" },
         }, {
           "package": "GradaKit",
-          "product-name": "GradaPresentation",
+          "product-name": "GradaDomain",
           "build-phase": { "build-phase": "frameworks" },
         },
       ],

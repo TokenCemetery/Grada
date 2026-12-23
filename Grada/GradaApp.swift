@@ -1,6 +1,7 @@
 import GradaData
 import GradaDomain
 import GradaPresentation
+import GradaUI
 import os
 import SwiftUI
 import UserNotifications

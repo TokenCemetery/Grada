@@ -1,7 +1,7 @@
 import Foundation
 
 /// How good a day was for one metric; drives the calendar's day colours. Shared with the widgets, which only
-/// need the value colors; the calendar's colors are in `Grada/Calendar/DayRating+Color.swift`.
+/// need the value colors; the calendar's colors are in `GradaUI`.
 public nonisolated enum DayRating: String, CaseIterable, Codable {
     case good, fair, poor
 }

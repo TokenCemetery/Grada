@@ -5,6 +5,7 @@ import Testing
 @testable import GradaData
 @testable import GradaDomain
 @testable import GradaPresentation
+@testable import GradaUI
 
 @MainActor
 struct CardVariantTests {
