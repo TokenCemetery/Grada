@@ -237,15 +237,15 @@ struct RatingTests {
         let series = [DayValue(day: day(-4), value: 9_000), DayValue(day: day(-3), value: nil),
                       DayValue(day: day(-2), value: 6_000), DayValue(day: day(-1), value: 4_000),
                       DayValue(day: today, value: 3_000)]
-        let ratings = DayRatings.rateSteps(series, goals: goals, today: today)
+        let ratings = DayRatings.rateActivity(steps: series, activeEnergy: [], goals: goals, today: today)
         #expect(ratings[day(-4)] == .good, "Before the first goal, that goal")
-        let unset = DayRatings.rateSteps([DayValue(day: day(-4), value: 9_000)], goals: GoalHistory(), today: today)
+        let unset = DayRatings.rateActivity(steps: [DayValue(day: day(-4), value: 9_000)], activeEnergy: [], goals: GoalHistory(), today: today)
         #expect(unset[day(-4)] == .fair, "Without any goal, 10,000 steps")
         #expect(ratings[day(-3)] == nil, "No steps, no rating")
         #expect(ratings[day(-2)] == .good)
         #expect(ratings[day(-1)] == .poor)
         #expect(ratings[today] == nil, "Today isn't over")
-        let reached = DayRatings.rateSteps([DayValue(day: today, value: 6_500)], goals: goals, today: today)
+        let reached = DayRatings.rateActivity(steps: [DayValue(day: today, value: 6_500)], activeEnergy: [], goals: goals, today: today)
         #expect(reached[today] == .good)
     }
 
@@ -258,8 +258,43 @@ struct RatingTests {
             GoalEntry(metric: .steps, value: 5_000, effectiveFrom: days[3], reason: .calibrated),
         ])
         let values = zip(days, [0.0, 6_000, 7_500, 3_000, 4_000]).map { DayValue(day: $0, value: $1) }
-        let ratings = DayRatings.rateSteps(values, goals: history, today: today)
+        let ratings = DayRatings.rateActivity(steps: values, activeEnergy: [], goals: history, today: today)
         #expect(ratings == [days[2]: .good, days[3]: .poor])
+    }
+
+    /// A ride adds few steps, so a day takes the better of steps and active energy (#306).
+    @Test func activityDaysTakeTheBetterOfStepsAndEnergy() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today)!
+        func rating(_ steps: Double?, _ energy: Double?, on day: Date? = nil, stepsReason: GoalEntry.Reason = .calibrated,
+                    energyReason: GoalEntry.Reason? = .calibrated) -> DayRating? {
+            let day = day ?? yesterday
+            var entries = [GoalEntry(metric: .steps, value: 10_000, effectiveFrom: yesterday, reason: stepsReason)]
+            if let energyReason {
+                entries.append(GoalEntry(metric: .activeEnergy, value: 400, effectiveFrom: yesterday, reason: energyReason))
+            }
+            return DayRatings.rateActivity(steps: [DayValue(day: day, value: steps)],
+                                           activeEnergy: [DayValue(day: day, value: energy)],
+                                           goals: GoalHistory(entries), today: today)[day]
+        }
+        #expect(rating(5_000, 400) == .good)
+        #expect(rating(5_000, 300) == .fair)
+        #expect(rating(5_000, 100) == .poor)
+        #expect(rating(10_000, 100) == .good, "Low energy doesn't lower a day")
+        #expect(rating(8_000, 100) == .fair)
+        #expect(rating(5_000, nil) == .poor)
+        #expect(rating(5_000, 400, energyReason: nil) == .poor, "No Active Energy goal")
+        #expect(rating(nil, 400) == nil, "No steps, no rating")
+
+        #expect(rating(5_000, 300, on: today) == nil, "Today isn't over")
+        #expect(rating(5_000, 400, on: today) == .good)
+
+        #expect(rating(5_000, 100, stepsReason: .learning) == nil, "A learning goal has no misses")
+        #expect(rating(5_000, 300, stepsReason: .learning) == nil)
+        #expect(rating(5_000, 400, stepsReason: .learning) == .good)
+        #expect(rating(5_000, 300, energyReason: .learning) == .poor)
+        #expect(rating(5_000, 400, energyReason: .learning) == .good)
     }
 
     @Test func vo2MaxZonesFollowFRIENDPercentiles() {

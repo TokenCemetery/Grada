@@ -36,7 +36,7 @@ nonisolated enum CalendarMetric: String, CaseIterable, Identifiable {
     case health
     /// The recovery score, which already covers sleep.
     case recovery
-    /// Steps against the day's Steps goal (#192).
+    /// The better of steps and active energy against the day's goals (#192, #306).
     case activity
     /// Each day's sports, like the Workouts Calendar card (#195); not rated.
     case workouts

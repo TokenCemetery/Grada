@@ -120,8 +120,9 @@ final class CalendarModel {
         // Rating reads the same days once per metric, plus the baseline before them.
         let source = metric.isRated ? try await source.withDaysLoaded(days + baselineDays) : source
         let steps = metric == .activity ? try await source.daily(.steps, days: days) : []
+        let activeEnergy = metric == .activity ? try await source.daily(.activeEnergy, days: days) : []
         let ratings = metric == .activity
-            ? DayRatings.rateSteps(steps, goals: goals, today: today)
+            ? DayRatings.rateActivity(steps: steps, activeEnergy: activeEnergy, goals: goals, today: today)
             : try await healthRatings(metric, days: days, goals: goals, source: source, calendar: calendar, baselineDays: baselineDays)
         let workouts = try await source.workouts(days: days)
         var loaded = Loaded(earliest: earliest, start: start, ratings: ratings, workouts: workouts,

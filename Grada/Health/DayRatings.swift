@@ -18,15 +18,26 @@ nonisolated enum DayRatings {
         return isLearning && rating != .good ? nil : rating
     }
 
-    /// Activity days: steps against the Steps goal in effect that day, or `stepsGoal` without one. Days without steps
-    /// get no rating, and neither does `today` until its goal is reached, so a day under way doesn't read as poor.
-    static func rateSteps(_ series: [DayValue], goals: GoalHistory, today: Date) -> [Date: DayRating] {
+    /// Activity days: the better of steps and active energy, each against its goal in effect that day, so a ride
+    /// counts though it adds few steps (#306). Steps count against `stepsGoal` without a goal; energy without one
+    /// doesn't count. Days without steps get no rating, and neither does `today` until a goal is reached, so a day
+    /// under way doesn't read as poor. A miss while the Steps goal is learning isn't rated by energy either.
+    static func rateActivity(steps: [DayValue], activeEnergy: [DayValue], goals: GoalHistory, today: Date) -> [Date: DayRating] {
+        let energyByDay = Dictionary(activeEnergy.map { ($0.day, $0.value) }, uniquingKeysWith: { first, _ in first })
         var ratings: [Date: DayRating] = [:]
-        for entry in series {
+        for entry in steps {
             guard let steps = entry.value else { continue }
-            guard let rating = goalProgress(steps, goal: goals.value(.steps, on: entry.day) ?? stepsGoal,
-                                            isLearning: goals.isLearning(.steps, on: entry.day)) else { continue }
-            if entry.day < today || rating == .good { ratings[entry.day] = rating }
+            let day = entry.day
+            let bySteps = goalProgress(steps, goal: goals.value(.steps, on: day) ?? stepsGoal,
+                                       isLearning: goals.isLearning(.steps, on: day))
+            var byEnergy: DayRating?
+            if let energy = energyByDay[day] ?? nil, let goal = goals.value(.activeEnergy, on: day) {
+                byEnergy = goalProgress(energy, goal: goal, isLearning: goals.isLearning(.activeEnergy, on: day))
+            }
+            let rating: DayRating? = if bySteps == .good || byEnergy == .good { .good }
+                else if bySteps == .poor, byEnergy == .fair { .fair }
+                else { bySteps }
+            if let rating, day < today || rating == .good { ratings[day] = rating }
         }
         return ratings
     }
