@@ -3,6 +3,11 @@ import UIKit
 
 /// Smoke test of the home screen using sample data (the simulator has no Health data).
 final class GradaUITests: XCTestCase {
+    /// Enough for the first Health request on a new simulator (#310).
+    private let healthTimeout: TimeInterval = 60
+    /// Set only by `tapUnlessGone`.
+    private var toleratesFailedTap = false
+
     override func setUpWithError() throws {
         continueAfterFailure = false
     }
@@ -47,7 +52,7 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(cards.waitForExistence(timeout: 5))
         chooseHealthCards(app)
 
-        app.tabBars.buttons["Settings"].tap()
+        openTab("Settings", in: app)
         app.buttons["Goals"].tap()
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Intensity minutes")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Long-term guidance · 150 min a week"].waitForExistence(timeout: 5))
@@ -173,7 +178,7 @@ final class GradaUITests: XCTestCase {
         toggle("Health Status")
         XCTAssertTrue(app.staticTexts["Health Status"].waitForExistence(timeout: 5))
 
-        app.tabBars.buttons["Journal"].tap()
+        openTab("Journal", in: app)
         XCTAssertTrue(app.navigationBars["Journal"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["Today"].exists)
         // The loaded reports push the tags below the fold, out of the lazy list, so wait for them and scroll (#185).
@@ -222,17 +227,13 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Health Status"].exists)
         XCTAssertFalse(app.staticTexts["My Day"].exists)
         attachScreenshot("Home empty")
-        checkAccess.tap()
-        XCTAssertTrue(app.navigationBars["Data Source"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        app.buttons["Import Data"].tap()
-        XCTAssertTrue(app.navigationBars["Import"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(checkAccess.waitForExistence(timeout: 5))
+        for (link, title) in [(checkAccess, "Data Source"), (app.buttons["Import Data"], "Import")] {
+            let bar = app.navigationBars[title]
+            tap(link, until: "\(title) opens") { bar.exists }
+            tap(bar.buttons.firstMatch, until: "\(title) closes") { !bar.exists && link.isHittable }
+        }
         for tab in ["Calendar", "Journal", "Settings"] {
-            let button = app.tabBars.buttons[tab]
-            button.tap()
-            XCTAssertTrue(button.wait(for: \.isSelected, toEqual: true, timeout: 5), "\(tab) didn't open")
+            openTab(tab, in: app)
             attachScreenshot("\(tab) empty")
             if tab == "Journal" { checkEmptyJournal(app) }
         }
@@ -251,9 +252,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app, timeout: 10) { denyHealthAccess(app) }
 
-        let journal = app.tabBars.buttons["Journal"]
-        XCTAssertTrue(journal.waitForExistence(timeout: 10))
-        journal.tap()
+        openTab("Journal", in: app)
         checkEmptyJournal(app, textSize: .accessibilityLarge)
     }
 
@@ -267,7 +266,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app)
 
-        app.tabBars.buttons["Journal"].tap()
+        openTab("Journal", in: app)
         // Both reports' card names: the morning's, then the evening's.
         let titles = ["Sleep Score", "Sleep", "Recovery", "Health Status", "Training Readiness",
                       "Steps", "Active Energy", "Intensity Minutes", "Training Volume", "Load"]
@@ -317,11 +316,18 @@ final class GradaUITests: XCTestCase {
     private func denyHealthAccess(_ app: XCUIApplication) {
         // By identifier: the sheet follows the simulator's language, not the app's -AppleLanguages.
         let dontAllow = app.buttons["UIA.Health.AuthSheet.CancelButton"]
-        guard dontAllow.waitForExistence(timeout: 10) else { return }
+        // The first request on a new simulator can take far longer than later ones (#310). Without a sheet, as when
+        // Health was asked before, the access step's own result ends the wait.
+        let withoutData = app.buttons["Continue Without Data"]
+        let calibration = app.navigationBars["Calibration"]
+        let answered = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            dontAllow.exists || withoutData.exists || calibration.exists
+        }, object: nil)
+        guard XCTWaiter.wait(for: [answered], timeout: healthTimeout) == .completed, dontAllow.exists else { return }
         attachScreenshot("Health access")
         // A tap while the sheet is still sliding in can be lost, so tap until it's gone.
-        for _ in 0..<3 where dontAllow.exists {
-            dontAllow.tap()
+        for _ in 0..<5 where dontAllow.exists {
+            if dontAllow.isHittable { tapUnlessGone(dontAllow) }
             _ = dontAllow.waitForNonExistence(timeout: 3)
         }
         // Health confirms that categories can be turned on later, usually in an alert whose one button has no
@@ -336,6 +342,23 @@ final class GradaUITests: XCTestCase {
             return
         }
         if alertButton.exists { alertButton.tap() } else if ok.exists { ok.tap() }
+    }
+
+    /// On a new simulator the Health sheet can close by itself, even during a tap, which would fail the test. That fails
+    /// the request instead, and the access step offers to retry (#310). The sheet is another process's view, so its
+    /// snapshot has no screen position to tap instead.
+    @MainActor
+    private func tapUnlessGone(_ element: XCUIElement) {
+        // With `XCTExpectFailure` the test would end here and count as passed.
+        continueAfterFailure = true
+        toleratesFailedTap = true
+        defer { (continueAfterFailure, toleratesFailedTap) = (false, false) }
+        element.tap()
+    }
+
+    override func record(_ issue: XCTIssue) {
+        if toleratesFailedTap, issue.compactDescription.contains("Failed to") { return }
+        super.record(issue)
     }
 
     /// Overall Status and My Day show all their metrics in dark mode with the color-blind palette, in a longer language
@@ -437,7 +460,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app)
 
-        app.tabBars.buttons["Calendar"].tap()
+        openTab("Calendar", in: app)
         app.buttons["Activity"].tap()
         XCTAssertTrue(app.staticTexts["Good"].waitForExistence(timeout: 10))
         attachScreenshot("Calendar Activity")
@@ -461,7 +484,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app)
 
-        app.tabBars.buttons["Journal"].tap()
+        openTab("Journal", in: app)
         // Hidden from VoiceOver while loading or dimmed, so it exists only once the shown day's is in.
         let steps = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Steps'")).firstMatch
         XCTAssertTrue(steps.waitForExistence(timeout: 15))
@@ -486,7 +509,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app)
 
-        app.tabBars.buttons["Journal"].tap()
+        openTab("Journal", in: app)
         // The tags are far below the loaded reports, out of the lazy list.
         let report = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Sleep Score,")).firstMatch
         XCTAssertTrue(report.waitForExistence(timeout: 15))
@@ -519,7 +542,7 @@ final class GradaUITests: XCTestCase {
         app.launch()
         completeOnboarding(app)
 
-        app.tabBars.buttons["Settings"].tap()
+        openTab("Settings", in: app)
         app.buttons["Appearance"].tap()
         let matchSystem = app.switches["Match System"]
         XCTAssertTrue(matchSystem.waitForExistence(timeout: 5))
@@ -529,17 +552,15 @@ final class GradaUITests: XCTestCase {
         XCTAssertFalse(app.buttons["Dark"].exists)
         attachScreenshot("Appearance")
 
-        matchSystem.switches.firstMatch.tap()
         let dark = app.buttons["Dark"]
-        XCTAssertTrue(dark.waitForExistence(timeout: 5))
+        tap(matchSystem.switches.firstMatch, until: "Match System turns off") { dark.exists }
         XCTAssertTrue(app.buttons["Light"].exists)
         dark.tap()
         XCTAssertTrue(dark.isSelected)
         attachScreenshot("Appearance dark")
 
         // Leaves the simulator following the system again.
-        matchSystem.switches.firstMatch.tap()
-        XCTAssertTrue(dark.waitForNonExistence(timeout: 5))
+        tap(matchSystem.switches.firstMatch, until: "Match System turns on") { !dark.exists }
     }
 
     /// Walks first-launch setup if it shows and chooses the Health cards. `askedForHealth` answers the Apple Health
@@ -575,19 +596,19 @@ final class GradaUITests: XCTestCase {
         if welcome.exists || app.navigationBars["Apple Health access"].exists {
             // Nothing readable keeps setup on the access step until the user goes on without it.
             let withoutData = app.buttons["Continue Without Data"]
-            let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-                withoutData.exists || calibration.exists
-            }, object: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [checked], timeout: 10), .completed, "The Health access check didn't finish")
-            // On a simulator that hasn't shown the Health sheet yet, the request can time out before the sheet appears.
-            if app.staticTexts["Grada couldn’t ask for Apple Health access. Try again, or continue without it."].exists {
-                shot("Health access request failed")
-                app.buttons["Retry"].tap()
-                askedForHealth()
-                let rechecked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            // On a simulator that hasn't shown the Health sheet yet, the request can fail before the sheet is answered.
+            let failed = app.staticTexts["Grada couldn’t ask for Apple Health access. Try again, or continue without it."]
+            for attempt in 1...3 {
+                let checked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
                     withoutData.exists || calibration.exists
                 }, object: nil)
-                XCTAssertEqual(XCTWaiter.wait(for: [rechecked], timeout: 10), .completed, "The Health access retry didn't finish")
+                XCTAssertEqual(XCTWaiter.wait(for: [checked], timeout: healthTimeout), .completed,
+                               "The Health access check didn't finish, attempt \(attempt)")
+                guard failed.exists, attempt < 3 else { break }
+                shot("Health access request failed")
+                let retry = app.buttons["Retry"]
+                tap(retry, until: "Health is asked again") { !retry.exists }
+                askedForHealth()
             }
             if withoutData.exists {
                 shot("Health access without data")
@@ -624,6 +645,25 @@ final class GradaUITests: XCTestCase {
             _ = home.waitForExistence(timeout: 10)
         }
         XCTAssertTrue(home.exists, "Choosing cards didn't open Home")
+    }
+
+    /// Taps can be lost while the simulator settles or the screen reloads (#310).
+    @MainActor
+    private func openTab(_ name: String, in app: XCUIApplication) {
+        let tab = app.tabBars.buttons[name]
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "There is no \(name) tab")
+        tap(tab, until: "\(name) opens") { tab.isSelected }
+    }
+
+    /// Taps again while `isDone` stays false, as a tap can be lost. An element that has gone took the tap.
+    @MainActor
+    private func tap(_ element: XCUIElement, until what: String, isDone: @escaping () -> Bool) {
+        for _ in 0..<3 where !isDone() {
+            if element.exists, element.isHittable { element.tap() }
+            let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in isDone() }, object: nil)
+            _ = XCTWaiter.wait(for: [done], timeout: 5)
+        }
+        XCTAssertTrue(isDone(), "Tapping didn't work: \(what)")
     }
 
     @MainActor
