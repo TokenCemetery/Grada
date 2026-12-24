@@ -18,8 +18,7 @@ BANNED = re.compile(r"\b(LocalizedStringKey|LocalizedStringResource|Localization
 # Arguments and calls that take a name, not text.
 NAME_LABELS = {"systemImage", "systemName", "icon", "symbol", "verbatim", "separator", "string", "forResource",
                "withExtension", "forInfoDictionaryKey", "filenameExtension"}
-# Map pins (`Annotation`) have no translations.
-NAME_CALLS = {".accessibilityIdentifier", "Image", "#Preview", "Annotation"}
+NAME_CALLS = {".accessibilityIdentifier", "Image", "#Preview"}
 # Product names, a settings key and language codes. Still checked when passed on their own to a call, as a title is.
 NOT_TEXT = {"Apple Health", "Garmin", "COROS", "Polar", "Suunto", "AppleLanguages", "Base", "en"}
 

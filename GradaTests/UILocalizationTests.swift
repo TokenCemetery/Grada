@@ -26,6 +26,14 @@ struct UILocalizationTests {
         #expect(String(localized: "Welcome to Grada", bundle: try bundle(language), locale: Locale(identifier: language)) == expected)
     }
 
+    /// The route map's pins, which read the same in every language before (#319).
+    @Test(arguments: [("de", "Start", "Ziel"), ("ru", "Старт", "Финиш")])
+    func routePins(language: String, start: String, finish: String) throws {
+        let (bundle, locale) = (try bundle(language), Locale(identifier: language))
+        #expect(String(localized: "Start", bundle: bundle, locale: locale) == start)
+        #expect(String(localized: "Finish", bundle: bundle, locale: locale) == finish)
+    }
+
     @Test(arguments: [("de", "Zyklustag 5"), ("ru", "День цикла 5")])
     func interpolatedText(language: String, expected: String) throws {
         #expect(String(localized: "Cycle day \(5)", bundle: try bundle(language), locale: Locale(identifier: language)) == expected)

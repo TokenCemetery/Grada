@@ -328,13 +328,17 @@ private struct RouteMap: View {
         Map(initialPosition: .automatic, interactionModes: []) {
             MapPolyline(coordinates: coordinates).stroke(color, lineWidth: 4)
             if let first = coordinates.first {
-                Annotation("Start", coordinate: first) {
+                Annotation(coordinate: first) {
                     Circle().fill(.green).stroke(.white, lineWidth: 2).frame(width: 12, height: 12)
+                } label: {
+                    Text("Start", bundle: .module)
                 }
             }
             if let last = coordinates.last {
-                Annotation("Finish", coordinate: last) {
+                Annotation(coordinate: last) {
                     Circle().fill(.red).stroke(.white, lineWidth: 2).frame(width: 12, height: 12)
+                } label: {
+                    Text("Finish", bundle: .module)
                 }
             }
         }
