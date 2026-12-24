@@ -73,7 +73,7 @@ struct TrendBuilderTests {
         let builder = TrendBuilder(source: SampleDataSource())
         let month = try #require(try await builder.trend(for: .recovery, period: .month))
         // Sample data is seeded from the oldest day asked for, so compare the same 30 days.
-        let days = try await SnapshotBuilder(source: SampleDataSource()).recoveryDays(TrendPeriod.month.days)
+        let days = try await SnapshotBuilder(source: SampleDataSource()).scores.recoveryDays(TrendPeriod.month.days)
         #expect(month.points.map(\.rating) == days.map { $0.result?.rating })
         #expect(month.points.contains { $0.rating != nil })
         let year = try #require(try await builder.trend(for: .recovery, period: .year))
@@ -123,13 +123,6 @@ struct TrendBuilderTests {
         let outOfRange = statuses.filter { $0.state == .outOfRange }.count
         try #require(statuses.contains { $0.state == .inRange || $0.state == .outOfRange })
         #expect(snapshot.rating == DayRatings.healthStatus(outOfRange: outOfRange))
-    }
-
-    /// While today is under way, the Strain ratio is this morning's: the one ending yesterday (#204).
-    @Test func strainRatioEndsYesterdayWhileTodayIsUnderWay() async throws {
-        let days = try #require(try await SnapshotBuilder(source: SampleDataSource()).strainDays(7))
-        let yesterday = try #require(days[5].ratio)
-        #expect(days[6].ratio == yesterday)
     }
 
     /// Trends whose card covers the last 7 days plot that rolling window, so the last point is the card's (#201).

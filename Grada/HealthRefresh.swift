@@ -1,7 +1,6 @@
 import Foundation
 import GradaData
 import GradaDomain
-import GradaPresentation
 import os
 
 /// What follows new health data, in order: learning goals calibrate, due weekly reviews are saved, then the morning
@@ -82,7 +81,7 @@ final class HealthRefresh: HealthRefreshing {
     private func adjustGoals() async {
         do {
             try await goals.adjustIfNeeded { [source] in
-                try await SnapshotBuilder(source: source).shouldHoldGoalIncreases()
+                try await DailyScores(source: source, now: .now).shouldHoldGoalIncreases()
             }
         } catch {
             logger.error("Adjusting goals failed: \(error.localizedDescription)")

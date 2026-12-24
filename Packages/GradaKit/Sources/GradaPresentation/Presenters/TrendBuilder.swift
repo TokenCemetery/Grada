@@ -167,7 +167,7 @@ public struct TrendBuilder {
         case .sleepConsistency:
             return try await sleepConsistency(period)
         case .sleepScore:
-            let nights = try await cardBuilder.sleepScoreDays(days)
+            let nights = try await cardBuilder.scores.sleepScoreDays(days)
             let scores = nights.map { DayValue(day: $0.day, value: $0.result.map { Double($0.score) }) }
             return make(scores, period, style: .bars, unit: "", format: .number(decimals: 0), ratings: nights.map { $0.result?.rating })
         case .weeklyTraining:
@@ -185,7 +185,7 @@ public struct TrendBuilder {
         case .strain:
             return try await strain(period)
         case .recovery:
-            let recovery = try await cardBuilder.recoveryDays(days)
+            let recovery = try await cardBuilder.scores.recoveryDays(days)
             let inRange = recovery.map { DayValue(day: $0.day, value: $0.result.map { Self.share($0.inRange, of: $0.measured) }) }
             return make(inRange, period, style: .bars, unit: "%", format: .number(decimals: 0), title: String(localized: "Inputs in range", bundle: .module),
                         ratings: recovery.map { $0.result?.rating })
@@ -205,7 +205,7 @@ public struct TrendBuilder {
         case .recoveryTime:
             return nil
         case .trainingReadiness:
-            let readiness = try await cardBuilder.readinessDays(days)
+            let readiness = try await cardBuilder.scores.readinessDays(days)
             let inRange = readiness.map { DayValue(day: $0.day, value: $0.result.map { Self.share($0.inRange, of: $0.measured) }) }
             return make(inRange, period, style: .bars, unit: "%", format: .number(decimals: 0), title: String(localized: "Inputs in range", bundle: .module),
                         ratings: readiness.map { $0.result?.rating })
@@ -280,7 +280,7 @@ public struct TrendBuilder {
     }
 
     private func sleepConsistency(_ period: TrendPeriod) async throws -> Trend {
-        let indexes = try await cardBuilder.sleepRegularity(period.days + period.movingAverageDays - 1).map { DayValue(day: $0.day, value: $0.index) }
+        let indexes = try await cardBuilder.scores.sleepRegularity(period.days + period.movingAverageDays - 1).map { DayValue(day: $0.day, value: $0.index) }
         var trend = make(indexes, period, style: .line, unit: "", format: .number(decimals: 0), title: String(localized: "Sleep Regularity Index", bundle: .module),
                          movingAverage: true)
         trend.zones = Self.zones([SleepConsistency.populationLowerQuartile, SleepConsistency.populationMedian], [.poor, .fair, .good], trend)
@@ -304,7 +304,7 @@ public struct TrendBuilder {
     /// Each day's acute:chronic ratio over the zones the explanation names. A band in TRIMP would have to use one day's
     /// 28-day load for every day, so past days couldn't be read against it (#212).
     private func strain(_ period: TrendPeriod) async throws -> Trend? {
-        guard let days = try await cardBuilder.strainDays(period.days) else { return nil }
+        guard let days = try await cardBuilder.scores.strainDays(period.days) else { return nil }
         var trend = make(days.map { DayValue(day: $0.day, value: $0.ratio?.value) }, period, style: .line, unit: "",
                          format: .number(decimals: 2), title: String(localized: "7-day load against 28-day", bundle: .module))
         let top = max(2, trend.high ?? 0)
@@ -447,7 +447,7 @@ public struct TrendBuilder {
     /// Each day's 7-day monotony, titled High when the shown day's week is above Foster's warning, and training strain.
     /// Today's week ends yesterday, so today has no point of its own.
     private func monotonyAndStrain(_ period: TrendPeriod) async throws -> [Trend] {
-        guard var days = try await cardBuilder.strainDays(period.days),
+        guard var days = try await cardBuilder.scores.strainDays(period.days),
               days.contains(where: { $0.week != nil })
         else { return [] }
         let shownWeek = days.last?.week

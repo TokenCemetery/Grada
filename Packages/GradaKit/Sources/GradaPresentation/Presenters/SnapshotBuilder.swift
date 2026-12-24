@@ -25,8 +25,11 @@ public nonisolated struct SnapshotBuilder {
     }
 
     /// History used for personal normal ranges.
-    static let baselineNights = 30
+    static let baselineNights = DailyScores.baselineNights
     let baselineDays = SnapshotBuilder.baselineNights
+
+    /// The scores behind the cards, sharing the builder's memo.
+    var scores: DailyScores { DailyScores(source: source, calendar: calendar, now: now, goals: goals, memo: memo) }
 
     /// Cards with a single variant ignore `variant`. `@concurrent`, so reading and scoring never run on the main actor.
     @concurrent public func snapshot(for kind: CardKind, variant: CardVariant = .current) async throws -> CardSnapshot {
@@ -76,11 +79,11 @@ public nonisolated struct SnapshotBuilder {
 
     /// Start of each of the last `count` days, oldest first, ending today.
     func lastDays(_ count: Int) -> [Date] {
-        calendar.dayStarts(count, endingOn: now)
+        scores.lastDays(count)
     }
 
     /// False when building a past day's cards for the calendar, where "Today" would be wrong.
-    var isToday: Bool { calendar.isDateInToday(now) }
+    var isToday: Bool { scores.isToday }
     var todayLabel: String { isToday ? String(localized: "Today", bundle: .module) : String(localized: "That day", bundle: .module) }
     var tonightLabel: String { isToday ? String(localized: "Tonight", bundle: .module) : String(localized: "That night", bundle: .module) }
     var lastNightLabel: String { isToday ? String(localized: "Last night", bundle: .module) : String(localized: "Night before", bundle: .module) }

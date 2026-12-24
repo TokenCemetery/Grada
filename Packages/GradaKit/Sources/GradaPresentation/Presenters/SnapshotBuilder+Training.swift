@@ -26,7 +26,7 @@ nonisolated extension SnapshotBuilder {
     /// Today's load so far, with the 7-day against 28-day ratio and the last 7 days' loads. The ratio ends yesterday
     /// (#204), so its rating colours only its own line, never today's number (#279).
     func strain() async throws -> CardSnapshot {
-        guard let days = try await strainDays(7) else {
+        guard let days = try await scores.strainDays(7) else {
             return CardSnapshot(period: todayLabel, value: String(localized: "Calibrating", bundle: .module),
                                 comparison: String(localized: "Needs your age or max heart rate", bundle: .module))
         }
@@ -53,37 +53,9 @@ nonisolated extension SnapshotBuilder {
         return snapshot
     }
 
-    /// Each of the last `count` days' load (nil without heart rate), its acute:chronic ratio and its 7-day
-    /// monotony and strain, oldest first. Nil altogether without a max heart rate to set the zones. Today's week and
-    /// ratio end yesterday: a day under way would read as an easy day, hide a monotonous week and sag the ratio (#204).
-    /// `share` is the day's load against the average of the 28 days before it, so the first day needs all of those.
-    func strainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?,
-                                                       share: Strain.DayShare?)]? {
-        try await memo.value("strainDays|\(count)") { try await computeStrainDays(count) }
-    }
-
-    private func computeStrainDays(_ count: Int) async throws -> [(day: Date, load: Double?, ratio: Strain.Ratio?, week: Strain.Week?,
-                                                       share: Strain.DayShare?)]? {
-        guard let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
-                                                        highestRecorded: try await source.highestHeartRate(days: 365))
-        else { return nil }
-        let days = lastDays(count + Strain.chronicDays)
-        let heartRate = try await source.heartRate(in: DateInterval(start: days[0], end: max(now, days[0])))
-        let byDay = Dictionary(grouping: heartRate) { calendar.startOfDay(for: $0.date) }
-        let loads = days.map { day in
-            byDay[day].map { Strain.load(heartRate: $0, end: min(now, calendar.dayStart(byAdding: 1, to: day)),
-                                         maxHeartRate: maxHeartRate) }
-        }
-        return (days.count - count..<days.count).map {
-            let end = calendar.isDateInToday(days[$0]) ? $0 - 1 : $0
-            return (days[$0], loads[$0], Strain.ratio(loads: loads, endingAt: end), Strain.week(loads: loads, endingAt: end),
-                    Strain.dayShare(loads: loads, at: $0))
-        }
-    }
-
     /// Hours left until recovered from the last few days' workouts, counting down with the clock.
     func recoveryTime() async throws -> CardSnapshot {
-        guard let status = try await recoveryTimeStatus() else {
+        guard let status = try await scores.recoveryTimeStatus() else {
             return CardSnapshot(period: nowLabel, value: String(localized: "Calibrating", bundle: .module),
                                 comparison: String(localized: "Needs your age or max heart rate", bundle: .module))
         }
@@ -107,36 +79,6 @@ nonisolated extension SnapshotBuilder {
             rating: .fair,
             chart: .progress(value: total - left, goal: total)
         )
-    }
-
-    /// When recovery from the last 3 days' workouts ends (nil once recovered) and when the latest workout ended
-    /// (nil without workouts). Nil altogether without a max heart rate to set the zones.
-    func recoveryTimeStatus() async throws -> (recoveredAt: Date?, lastWorkoutEnd: Date?)? {
-        guard let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
-                                                        highestRecorded: try await source.highestHeartRate(days: 365))
-        else { return nil }
-        let summaries = try await source.workouts(days: 4).filter { $0.start.addingTimeInterval($0.duration) <= now }
-        guard let lastEnd = summaries.map({ $0.start.addingTimeInterval($0.duration) }).max() else { return (nil, nil) }
-        let workouts = try await recoveryWorkouts(summaries, maxHeartRate: maxHeartRate)
-        let today = calendar.startOfDay(for: now)
-        let wake = try await source.overnight(days: 1).last.flatMap { $0.wakeDay == today ? $0.wakeTime : nil }
-        let morning = try await recoveryDays(1).last?.result?.rating
-        return (RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: maxHeartRate, now: now,
-                                         wake: wake, morningRecovery: morning), lastEnd)
-    }
-
-    /// `summaries` for Recovery Time, with time in zones from each one's heart rate timeline when it has one.
-    /// The timeline is read live, so a failed read (a locked phone, no network) falls back to the average.
-    func recoveryWorkouts(_ summaries: [WorkoutSummary], maxHeartRate: Double) async throws -> [RecoveryTime.Workout] {
-        var workouts: [RecoveryTime.Workout] = []
-        for summary in summaries {
-            let end = summary.start.addingTimeInterval(summary.duration)
-            let heartRate = (try? await source.workoutDetail(summary).heartRate) ?? []
-            workouts.append(RecoveryTime.Workout(
-                end: end, duration: summary.duration, averageHeartRate: summary.averageHeartRate,
-                zoneSeconds: heartRate.isEmpty ? nil : IntensityZones.time(heartRate, end: end, maxHeartRate: maxHeartRate)))
-        }
-        return workouts
     }
 
     func lastWorkout() async throws -> CardSnapshot {
@@ -256,32 +198,18 @@ nonisolated extension SnapshotBuilder {
     func trainingSuggestion(warning: Recommendation?) async throws -> TrainingPlan.Suggestion {
         let week = try await weekTraining()
         var input = TrainingPlan.Input()
-        input.readiness = try await readinessDays(7).last?.result
+        input.readiness = try await scores.readinessDays(7).last?.result
         input.bodyWarning = warning
-        input.loadRatio = try await strainDays(1)?.last?.ratio?.value
-        input.recoveredAt = try await recoveryTimeStatus()?.recoveredAt
+        input.loadRatio = try await scores.strainDays(1)?.last?.ratio?.value
+        input.recoveredAt = try await scores.recoveryTimeStatus()?.recoveredAt
         (input.workouts, input.workoutsGoal) = (week.workouts, week.workoutsGoal)
         (input.intensityMinutes, input.intensityGoal) = (week.intensityMinutes, week.intensityGoal)
         return TrainingPlan.suggest(input)
     }
 
-    private func bodyWarning() async throws -> Recommendation? {
-        var warning = try await vital(.restingHeartRate, .current).recommendation
-        if warning == nil { warning = try await hrvStatus(.current).recommendation }
-        return warning
-    }
-
-    public func shouldHoldGoalIncreases() async throws -> Bool {
-        var input = TrainingPlan.Input()
-        input.bodyWarning = try await bodyWarning()
-        input.readiness = try await readinessDays(7).last?.result
-        input.loadRatio = try await strainDays(1)?.last?.ratio?.value
-        return input.shouldHoldGoalIncreases
-    }
-
     /// Training Readiness's advice: the session the morning report would suggest now, with the same warnings it takes.
     func trainingRecommendation() async throws -> Recommendation {
-        let suggestion = try await trainingSuggestion(warning: bodyWarning())
+        let suggestion = try await trainingSuggestion(warning: scores.bodyWarning())
         return TrainingPlan.recommendation(suggestion.level, reason: suggestion.reason)
     }
 

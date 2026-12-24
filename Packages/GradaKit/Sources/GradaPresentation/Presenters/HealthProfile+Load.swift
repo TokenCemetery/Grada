@@ -14,7 +14,7 @@ nonisolated extension HealthProfile {
             maxHeartRate: maxHeartRate,
             maxHeartRateSource: maxHeartRate == nil ? nil : (maxHeartRate == fromFormula ? .age : .highestRecorded),
             restingHeartRate: Baseline.average(try await source.daily(.restingHeartRate, days: 8).compactMap(\.value)),
-            sleepNeed: try await SnapshotBuilder(source: source).personalSleepNeed()
+            sleepNeed: try await DailyScores(source: source, now: .now).personalSleepNeed()
         )
     }
 }

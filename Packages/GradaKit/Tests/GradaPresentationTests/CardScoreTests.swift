@@ -156,12 +156,12 @@ struct StrainTests {
         let calendar = Calendar.current
         var builder = SnapshotBuilder(source: AlternatingLoadSource())
         builder.now = calendar.date(bySettingHour: 20, minute: 0, second: 0, of: .now)!
-        let days = try #require(try await builder.strainDays(2))
+        let days = try #require(try await builder.scores.strainDays(2))
         #expect(days[1].week != nil)
         #expect(days[1].week == days[0].week)
 
         builder.now = calendar.date(byAdding: .day, value: -1, to: builder.now)!
-        let past = try #require(try await builder.strainDays(2))
+        let past = try #require(try await builder.scores.strainDays(2))
         #expect(past[1].week == days[0].week, "Yesterday's week ends yesterday when shown as a past day")
         #expect(past[1].week != past[0].week)
     }
@@ -194,7 +194,7 @@ struct StrainTests {
     @Test func detailChartsLoadRatioOverZones() async throws {
         let source = AlternatingLoadSource()
         let trend = try #require(try await TrendBuilder(source: source).trend(for: .strain, period: .month))
-        let days = try #require(try await SnapshotBuilder(source: source).strainDays(TrendPeriod.month.days))
+        let days = try #require(try await SnapshotBuilder(source: source).scores.strainDays(TrendPeriod.month.days))
         #expect(trend.points.map(\.value) == days.map { $0.ratio?.value }, "Each day plots its own ratio (#212)")
         #expect(trend.normalRange == nil)
         #expect(trend.zones.map(\.rating) == [.fair, .good, .fair, .poor])

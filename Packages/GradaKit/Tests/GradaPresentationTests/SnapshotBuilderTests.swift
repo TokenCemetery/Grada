@@ -184,7 +184,7 @@ struct SleepNeedTests {
     @Test func cardShowsNeedDebtAndAWeekOfShortfalls() async throws {
         let builder = SnapshotBuilder(source: SampleDataSource())
         let snapshot = try await builder.snapshot(for: .sleepNeed)
-        let need = try await builder.personalSleepNeed()
+        let need = try await builder.scores.personalSleepNeed()
         #expect(SleepNeed.range(age: nil).contains(need) && need > SleepNeed.baseline, "Learned from the sample's weekend nights")
         #expect(snapshot.value == DurationText.hoursMinutes(need))
         guard case .bars(let shortfalls, _, _) = snapshot.chart else { Issue.record("\(snapshot.chart)"); return }

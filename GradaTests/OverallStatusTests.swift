@@ -49,7 +49,7 @@ struct DayShareTests {
 
     /// The first day asked for has all 28 days before it too.
     @Test func everyStrainDayHasAFullWindow() async throws {
-        let days = try #require(try await SnapshotBuilder(source: SteadyLoadSource(age: 30)).strainDays(3))
+        let days = try #require(try await SnapshotBuilder(source: SteadyLoadSource(age: 30)).scores.strainDays(3))
         for day in days.dropLast() { #expect(day.share == .share(1, days: 28)) }
     }
 }

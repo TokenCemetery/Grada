@@ -259,7 +259,7 @@ struct HRVExplanationTests {
         let recovery = try await builder.snapshot(for: .recovery)
         let reason = try #require(recovery.comparison)
         #expect(reason.hasPrefix("HRV below baseline"), "Not \"below normal\", which Health Status contradicts")
-        let checks = try #require(try await builder.recoveryDays(1).last?.checks)
+        let checks = try #require(try await builder.scores.recoveryDays(1).last?.checks)
         let hrv = try #require(checks.first { $0.kind == .hrv })
         #expect(hrv.isOff && hrv.reason == "HRV below baseline")
         #expect(abs(hrv.limit - 60 * exp(-0.05)) < 0.01)

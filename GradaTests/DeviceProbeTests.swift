@@ -66,7 +66,7 @@ struct DeviceOvernightProbeTests {
         let app = try await stored.overnight(days: 120).filter { $0.hrv != nil || $0.heartRate != nil || $0.bedtime != nil }
         print("DEVICE app import took \(took); stored overnight: \(counts(app))")
         let builder = SnapshotBuilder(source: stored)
-        let recoveries = try await builder.recoveryDays(30)
+        let recoveries = try await builder.scores.recoveryDays(30)
         print("DEVICE Recovery last 30 days after app import: rated \(recoveries.filter { $0.result != nil }.count)")
 
         #expect(hrvDiff == 0 && hrDiff == 0)

@@ -21,7 +21,7 @@ nonisolated extension SnapshotBuilder {
         }
 
         let goalIndex = shown.night.wakeDay == today ? 1 : 0
-        let goal = try await sleepGoals(2)[goalIndex].value ?? SleepNeed.baseline
+        let goal = try await scores.sleepGoals(2)[goalIndex].value ?? SleepNeed.baseline
         let isLearning = goals.isLearning(.sleep, on: shown.night.wakeDay)
         let comparison = isLearning
             ? Self.learningProgress(DurationText.hoursMinutes(shown.night.asleep), of: DurationText.hoursMinutes(goal))
@@ -38,20 +38,6 @@ nonisolated extension SnapshotBuilder {
         )
     }
 
-    /// The sleep need for each night ending on the last `count` days, oldest first: the user's edited goal
-    /// while it holds, otherwise today's personal need.
-    func sleepGoals(_ count: Int) async throws -> [DayValue] {
-        let personal = try await personalSleepNeed()
-        return lastDays(count).map { DayValue(day: $0, value: goals.value(.sleep, on: $0) ?? personal) }
-    }
-
-    /// Sleep need without a goal, from the free nights of the last `SleepNeed.learningDays` days.
-    public func personalSleepNeed(fallback: TimeInterval = SleepNeed.baseline) async throws -> TimeInterval {
-        let free = try await source.sleepNights(days: SleepNeed.learningDays)
-            .filter { calendar.isDateInWeekend($0.wakeDay) && $0.asleep > 0 }
-        return SleepNeed.personal(freeNights: free.map(\.asleep), age: try await source.age(), fallback: fallback)
-    }
-
     /// Each established night's shortfall below its need and the resulting sleep debt, oldest first.
     /// Provisional nights contribute no shortfall to coaching. Nil without sleep records.
     func sleepDebt(_ count: Int) async throws -> [(shortfall: TimeInterval, debt: TimeInterval)]? {
@@ -63,7 +49,7 @@ nonisolated extension SnapshotBuilder {
             goals.isLearning(.sleep, on: day) ? nil : asleep[day].flatMap { $0 > 0 ? $0 : nil }
         }
         let shortfalls = SleepNeed.shortfalls(asleep: measured,
-                                              need: try await sleepGoals(days.count).map { $0.value ?? SleepNeed.baseline })
+                                              need: try await scores.sleepGoals(days.count).map { $0.value ?? SleepNeed.baseline })
         return Array(zip(shortfalls, SleepNeed.debt(shortfalls: shortfalls)).suffix(count))
             .map { (shortfall: $0.0, debt: $0.1) }
     }
@@ -95,7 +81,7 @@ nonisolated extension SnapshotBuilder {
     /// Tonight's sleep need: the user's own goal, else the personal need.
     func tonightsNeed() async throws -> TimeInterval {
         if let goal = goals.value(.sleep, on: calendar.startOfDay(for: now)) { return goal }
-        return try await personalSleepNeed()
+        return try await scores.personalSleepNeed()
     }
 
     /// The bedtime for a wake-up on `wakeDay` (tomorrow by default), from the last `Bedtime.nights` nights, paying
@@ -116,7 +102,7 @@ nonisolated extension SnapshotBuilder {
     /// The Sleep Regularity Index over the last week, rated against UK Biobank adults, with the last 7 days.
     func sleepConsistency() async throws -> CardSnapshot {
         let period = String(localized: "Last \(SleepConsistency.days) days", bundle: .module)
-        let days = try await sleepRegularity(7)
+        let days = try await scores.sleepRegularity(7)
         guard days.contains(where: { $0.hasData }) else { return .noData(period: period) }
         guard let shown = days.last?.index ?? days.dropLast().last?.index else {
             return CardSnapshot(period: period, value: String(localized: "Calibrating", bundle: .module),
@@ -135,23 +121,9 @@ nonisolated extension SnapshotBuilder {
         )
     }
 
-    /// The Sleep Regularity Index for the week ending at noon on each of the last `count` days, oldest first.
-    /// Today's week ends now. `hasData` is false without any sleep record in that week.
-    func sleepRegularity(_ count: Int) async throws -> [(day: Date, hasData: Bool, index: Double?)] {
-        let days = lastDays(count)
-        let noon = { (day: Date) in self.calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)! }
-        let first = calendar.date(byAdding: .day, value: -SleepConsistency.days, to: noon(days[0]))!
-        let sleep = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))
-        return days.map { day in
-            let start = calendar.date(byAdding: .day, value: -SleepConsistency.days, to: noon(day))!
-            let hasData = sleep.contains { $0.stage != .awake && $0.end > start && $0.start < noon(day) }
-            return (day, hasData, SleepConsistency.index(sleep: sleep, start: start, until: min(now, noon(day))))
-        }
-    }
-
     /// Last night's score; until last night is recorded, the night before's. Bars show the last 7 nights.
     func sleepScore() async throws -> CardSnapshot {
-        let days = try await sleepScoreDays(7)
+        let days = try await scores.sleepScoreDays(7)
         let last = days.count - 1
         let shownIndex = days[last].hasData ? last : last - 1
         guard days[shownIndex].hasData else { return .noData(period: lastNightLabel) }
@@ -168,33 +140,5 @@ nonisolated extension SnapshotBuilder {
             rating: shown.rating,
             chart: .bars(days.map { $0.result.map { Double($0.score) } }, target: 100, ratings: days.map { $0.result?.rating })
         )
-    }
-
-    /// The sleep score of the night ending on each of the last `count` days, oldest first. `hasData` is false
-    /// without any sleep that night; `result` is also nil while the regularity index calibrates or without stages,
-    /// from either a timeline or totals.
-    func sleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
-        try await memo.value("sleepScoreDays|\(count)") { try await computeSleepScoreDays(count) }
-    }
-
-    private func computeSleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
-        let days = lastDays(count)
-        let first = calendar.dayStart(byAdding: -1, to: days[0])
-        let periods = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))
-        let byNight = Dictionary(grouping: periods) { SleepNight.wakeDay(forEnd: $0.end, calendar: calendar) }
-            .mapValues { SleepNight.mainSleep($0, start: \.start, end: \.end) }
-        // Stage totals stand in for nights without a stage timeline, such as Garmin's (#100).
-        let totals = Dictionary(try await source.sleepNights(days: count).map { ($0.wakeDay, $0) }) { first, _ in first }
-        let regularity = try await sleepRegularity(count)
-        let needs = try await sleepGoals(count)
-        let age = try await source.age()
-        return days.indices.map { index in
-            let night = byNight[days[index]] ?? []
-            let hasData = night.contains { $0.stage != .awake }
-            let quality = SleepScore.quality(night) ?? totals[days[index]].flatMap(SleepScore.quality)
-            let result = SleepScore.score(quality: quality, need: needs[index].value ?? SleepNeed.baseline,
-                                          regularity: regularity[index].index, age: age)
-            return (days[index], hasData, result)
-        }
     }
 }

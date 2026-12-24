@@ -219,7 +219,7 @@ public final class CalendarModel {
             var builder = SnapshotBuilder(source: source)
             builder.calendar = calendar
             builder.goals = goals
-            return Dictionary(try await builder.recoveryDays(days).compactMap { day in
+            return Dictionary(try await builder.scores.recoveryDays(days).compactMap { day in
                 day.result.map { (day.day, $0.rating) }
             }, uniquingKeysWith: { first, _ in first })
         case .activity, .workouts, .cycle:

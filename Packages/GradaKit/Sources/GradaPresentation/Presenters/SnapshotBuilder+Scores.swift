@@ -6,7 +6,7 @@ nonisolated extension SnapshotBuilder {
 
     /// This morning's recovery. Until last night's vitals arrive, yesterday's, like Health status.
     func recovery(_ variant: CardVariant) async throws -> CardSnapshot {
-        let days = try await recoveryDays(7)
+        let days = try await scores.recoveryDays(7)
         let last = days.count - 1
         let hasToday = days[last].hasData
         let shownIndex = hasToday ? last : last - 1
@@ -32,7 +32,7 @@ nonisolated extension SnapshotBuilder {
     func showsPreviousNight(_ kind: CardKind) async throws -> Bool {
         switch kind {
         case .recovery:
-            return try await recoveryDays(1).last?.hasData != true
+            return try await scores.recoveryDays(1).last?.hasData != true
         case .healthStatus:
             for (metric, _) in Self.vitals {
                 if try await Self.vitalSeries(metric, days: 1, source: source).last?.value != nil { return false }
@@ -48,36 +48,6 @@ nonisolated extension SnapshotBuilder {
         case .good: .good
         case .fair: .neutral
         case .poor: .warning
-        }
-    }
-
-    /// Recovery for each of the last `count` days, oldest first, with each input's check. `hasData` is false
-    /// without overnight HRV or heart rate; `result` is also nil while calibrating, and `checks` empty.
-    func recoveryDays(_ count: Int) async throws
-        -> [(day: Date, hasData: Bool, result: Recovery.Result?, checks: [Recovery.Check])] {
-        try await memo.value("recoveryDays|\(count)") { try await computeRecoveryDays(count) }
-    }
-
-    private func computeRecoveryDays(_ count: Int) async throws
-        -> [(day: Date, hasData: Bool, result: Recovery.Result?, checks: [Recovery.Check])] {
-        let overnight = try await source.overnight(days: baselineDays + count)
-        let breathing = try await source.daily(.respiratoryRate, days: overnight.count)
-        let nights = try await source.sleepNights(days: overnight.count)
-        let asleep = Dictionary(nights.map { ($0.wakeDay, $0.asleep) }, uniquingKeysWith: { first, _ in first })
-
-        return (overnight.count - count..<overnight.count).map { index in
-            let history = (index - baselineDays)..<index
-            let input = Recovery.Input(
-                hrv: overnight[index].hrv,
-                hrvHistory: overnight[history].compactMap(\.hrv),
-                restingHeartRate: overnight[index].heartRate,
-                restingHeartRateHistory: overnight[history].compactMap(\.heartRate),
-                asleep: asleep[overnight[index].wakeDay],
-                respiratoryRate: breathing[index].value,
-                respiratoryRateHistory: breathing[history].compactMap(\.value)
-            )
-            let hasData = overnight[index].hrv != nil || overnight[index].heartRate != nil
-            return (overnight[index].wakeDay, hasData, Recovery.status(input), Recovery.checks(input) ?? [])
         }
     }
 
@@ -118,7 +88,7 @@ nonisolated extension SnapshotBuilder {
 
     /// Today's readiness and the share of inputs in range on each of the last 7 days.
     func trainingReadiness() async throws -> CardSnapshot {
-        let days = try await readinessDays(7)
+        let days = try await scores.readinessDays(7)
         guard let shown = days.last?.result else {
             return CardSnapshot(period: todayLabel, value: String(localized: "Calibrating", bundle: .module),
                                 comparison: String(localized: "Needs \(TrainingReadiness.minimumInputs) inputs, like sleep and HRV", bundle: .module))
@@ -133,51 +103,6 @@ nonisolated extension SnapshotBuilder {
                          ratings: days.map { $0.result?.rating }),
             recommendation: isToday ? try await trainingRecommendation() : nil
         )
-    }
-
-    /// Training readiness on each of the last `count` days, oldest first: today as of now, earlier days as of
-    /// their end. Nil while fewer than `TrainingReadiness.minimumInputs` inputs are measured.
-    func readinessDays(_ count: Int) async throws -> [(day: Date, result: TrainingReadiness.Result?)] {
-        try await memo.value("readinessDays|\(count)") { try await computeReadinessDays(count) }
-    }
-
-    private func computeReadinessDays(_ count: Int) async throws -> [(day: Date, result: TrainingReadiness.Result?)] {
-        let days = lastDays(count)
-        let history = TrainingReadiness.historyDays
-        let sleepScores = try await sleepScoreDays(count)
-        let strain = try await strainDays(count)
-        let recovery = try await recoveryDays(count)
-        let overnight = try await source.overnight(days: HRVStatus.baselineNights + HRVStatus.window + count - 1)
-        let hrv = overnight.map(\.hrv)
-        let nights = try await source.sleepNights(days: count + history - 1)
-        let asleep = Dictionary(nights.map { ($0.wakeDay, $0.asleep) }, uniquingKeysWith: { first, _ in first })
-        let needs = try await sleepGoals(count + history - 1)
-        let maxHeartRate = Resources.maxHeartRate(age: try await source.age(),
-                                                  highestRecorded: try await source.highestHeartRate(days: 365))
-        var workouts: [RecoveryTime.Workout] = []
-        if let maxHeartRate {
-            workouts = try await recoveryWorkouts(try await source.workouts(days: count + 3), maxHeartRate: maxHeartRate)
-        }
-
-        return days.indices.map { index in
-            let at = min(now, calendar.dayStart(byAdding: 1, to: days[index]))
-            let night = overnight.count - count + index
-            var input = TrainingReadiness.Input()
-            input.sleepScore = sleepScores[index].result?.rating
-            if let maxHeartRate {
-                let wake = overnight[night].wakeTime.flatMap { $0 <= at ? $0 : nil }
-                input.recovering = RecoveryTime.recoveredAt(workouts: workouts, maxHeartRate: maxHeartRate, now: at,
-                                                            wake: wake, morningRecovery: recovery[index].result?.rating) != nil
-            }
-            input.hrvStatus = HRVStatus.status(nights: hrv, endingAt: night)?.state
-            input.loadRatio = strain?[index].ratio?.value
-            // The 3 nights ending on this one; the history arrays start `history - 1` days earlier.
-            let window = index...(index + history - 1)
-            let slept = window.compactMap { asleep[needs[$0].day].flatMap { $0 > 0 ? $0 : nil } }
-            input.recentSleep = slept.count == history ? Baseline.average(slept) : nil
-            input.recentNeed = Baseline.average(window.compactMap { needs[$0].value }) ?? SleepNeed.baseline
-            return (days[index], TrainingReadiness.status(input))
-        }
     }
 
     /// The Resources simulation over `interval`, and the sleep it used. Nil until resting and max heart rate are known.
@@ -355,13 +280,11 @@ nonisolated extension SnapshotBuilder {
         let resting = try await source.daily(.restingHeartRate, days: baselineDays + 1)
         var comparison = String(localized: "Avg \(format(average, 0)) bpm", bundle: .module)
         var rating: DayRating?
-        var recommendation: Recommendation?
         if let todayResting = resting.last?.value {
             comparison = String(localized: "Avg \(format(average, 0)) · Resting \(format(todayResting, 0))", bundle: .module)
             let history = resting.dropLast().compactMap(\.value)
             if let normal = Baseline.normalRange(history: history, minimumHalfWidth: QuantityMetric.restingHeartRate.minimumHalfWidth) {
                 rating = DayRatings.range(todayResting, normal: normal, higherIsBetter: false)
-                recommendation = isToday ? Recommendations.restingHeartRate(todayResting, normal: normal) : nil
             }
         }
         return CardSnapshot(
@@ -371,7 +294,7 @@ nonisolated extension SnapshotBuilder {
             comparison: comparison,
             rating: rating,
             chart: .intraday(values.map { (hour: $0.date.timeIntervalSince(today) / 3600, value: $0.value) }, domain: nil),
-            recommendation: recommendation
+            recommendation: scores.restingHeartRateWarning(resting)
         )
     }
 }

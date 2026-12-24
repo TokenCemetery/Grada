@@ -293,7 +293,7 @@ struct HealthImporterTests {
 
         var builder = SnapshotBuilder(source: stored)
         builder.now = day(-1) + 12 * hour
-        let result = try #require(try await builder.sleepScoreDays(1).first?.result)
+        let result = try #require(try await builder.scores.sleepScoreDays(1).first?.result)
         #expect(result.missed == [.awakenings])
     }
 

@@ -99,7 +99,6 @@ nonisolated extension SnapshotBuilder {
         } ?? String(localized: "Calibrating", bundle: .module)
         // Low blood oxygen or HRV is the worry; for the others, a high reading is.
         let higherIsBetter = metric == .oxygenSaturation || metric == .hrv
-        let isTodays = isToday && latestIndex == series.count - 1
 
         return CardSnapshot(
             period: dayLabel(series[latestIndex].day),
@@ -111,8 +110,7 @@ nonisolated extension SnapshotBuilder {
             chart: variant == .week
                 ? .line(series.suffix(7).map(\.value), normalRange: range)
                 : range.map { .range(value: latest, normalRange: $0, higherIsBetter: higherIsBetter, decimals: metric.decimals) } ?? .none,
-            recommendation: metric == .restingHeartRate && isTodays
-                ? range.flatMap { Recommendations.restingHeartRate(latest, normal: $0) } : nil
+            recommendation: metric == .restingHeartRate ? scores.restingHeartRateWarning(series) : nil
         )
     }
 
@@ -122,7 +120,7 @@ nonisolated extension SnapshotBuilder {
     func hrvStatus(_ variant: CardVariant) async throws -> CardSnapshot {
         let period = String(localized: "Last \(HRVStatus.window) nights", bundle: .module)
         let chartDays = 7
-        let nights = try await source.overnight(days: HRVStatus.baselineNights + HRVStatus.window + chartDays - 1).map(\.hrv)
+        let nights = try await scores.hrvStatusNights()
         guard nights.suffix(HRVStatus.window + 1).contains(where: { $0 != nil }) else { return .noData(period: period) }
 
         let last = nights.count - 1
@@ -144,8 +142,7 @@ nonisolated extension SnapshotBuilder {
                 ? .line((end - chartDays + 1...end).map { HRVStatus.status(nights: nights, endingAt: $0)?.average },
                         normalRange: shown.baseline)
                 : .range(value: shown.average, normalRange: shown.baseline, below: halfWidth, above: .infinity),
-            // Not from the night before when last night's HRV hasn't arrived, as for resting heart rate.
-            recommendation: isToday && end == last ? Recommendations.hrv(shown.state) : nil
+            recommendation: scores.hrvWarning(nights: nights)
         )
     }
 

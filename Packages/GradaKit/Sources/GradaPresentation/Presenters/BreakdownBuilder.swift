@@ -88,7 +88,7 @@ public enum Breakdown {
             switch kind {
             case .recovery:
                 // The same night the card shows: today's, or yesterday's until today's arrives.
-                let days = try await builder.recoveryDays(2)
+                let days = try await builder.scores.recoveryDays(2)
                 let checks = (days.last?.hasData == true ? days.last : days.first)?.checks ?? []
                 return checks.isEmpty ? nil : .recovery(checks)
             case .resources:

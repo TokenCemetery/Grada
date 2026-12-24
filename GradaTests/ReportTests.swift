@@ -347,7 +347,7 @@ struct ReportTests {
     @MainActor
     @Test func trainingSuggestionAgreesWithTheReadinessCard() async throws {
         let builder = SnapshotBuilder(source: SampleDataSource())
-        let card = try #require(try await builder.readinessDays(7).last?.result)
+        let card = try #require(try await builder.scores.readinessDays(7).last?.result)
         let morning = try await DailyReport.load(.morning, builder, dayPlans: InMemoryDayPlans(), defaults: try freshDefaults())
         let training = try #require(morning.training ?? morning.focus)
         // Whatever the rating, the morning suggests the session the Training Readiness card advises.
