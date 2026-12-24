@@ -43,7 +43,8 @@ def literals(source):
         while i < len(source):
             character = source[i]
             if source.startswith("//", i):
-                i = source.find("\n", i)
+                end = source.find("\n", i)
+                i = len(source) if end == -1 else end
                 continue
             if character == '"':
                 context, end = [list(bracket) for bracket in brackets], string(i)
