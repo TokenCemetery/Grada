@@ -7,7 +7,8 @@ public protocol HealthRefreshing: AnyObject {
     /// review follows once that ends.
     func refresh(_ reason: RecentImportReason) async
     /// For moments with no new data, such as midnight, when a day or week completes. On the first day of the week,
-    /// weekly reviews wait until noon for the last day's data. They wait for running imports too.
+    /// weekly reviews wait until every source was read since noon, for the last day's data. They wait for running
+    /// imports too.
     func reviewGoals() async
 }
 

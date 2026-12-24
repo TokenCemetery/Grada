@@ -69,7 +69,7 @@ Allow activity goals below old minimums in calibration, editing and adaptation. 
 
 ### FR-5 · Weekly coaching
 
-Review each established activity goal on the existing local week boundary. A review is final, so on the first day of a week, reviews started by a background import or by midnight wait until noon for late data ([#327](https://github.com/TokenCemetery/Grada/issues/327)). Opening the app or pulling to refresh imports, then reviews at once. Every review waits until running imports finish ([#329](https://github.com/TokenCemetery/Grada/issues/329)). Only compare complete weeks at the same target. Insufficient coverage holds the goal and breaks a strong streak. A change starts a fresh streak.
+Review each established activity goal on the existing local week boundary. A review is final, so on the first day of a week, reviews started by a background import or by midnight wait for late data until every source was read after noon ([#327](https://github.com/TokenCemetery/Grada/issues/327), [#334](https://github.com/TokenCemetery/Grada/issues/334)). From the second day on, a source that keeps failing no longer holds them. Opening the app or pulling to refresh imports, then reviews at once. Every review waits until running imports finish ([#329](https://github.com/TokenCemetery/Grada/issues/329)), and starts over if new data arrives while it reads ([#333](https://github.com/TokenCemetery/Grada/issues/333)). Only compare complete weeks at the same target. Insufficient coverage holds the goal and breaks a strong streak. A change starts a fresh streak.
 
 | Week | Daily goal | Weekly goal | Response |
 |---|---|---|---|

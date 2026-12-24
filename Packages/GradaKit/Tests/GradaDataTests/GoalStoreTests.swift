@@ -57,6 +57,28 @@ struct GoalStoreTests {
         #expect(try await store.adjustIfNeeded() == false)
     }
 
+    /// Data can change while a review reads it, so it's checked right before the save (#333).
+    @Test func anOutdatedReviewSavesNothing() async throws {
+        let store = store()
+        start(steps: 5_000)
+        let before = try GoalHistory(context: container.mainContext)
+        var steps: [String] = []
+        await #expect(throws: OutdatedReviewError.self) {
+            func isCurrent() -> Bool {
+                steps.append("check")
+                return false
+            }
+            try await store.adjustIfNeeded(isCurrent: isCurrent()) {
+                steps.append("veto")
+                return false
+            }
+        }
+        #expect(steps == ["veto", "check"])
+        #expect(try GoalHistory(context: container.mainContext) == before)
+        #expect(try await store.adjustIfNeeded() == true)
+        #expect(try await store.adjustIfNeeded(isCurrent: false) == false, "Nothing is due")
+    }
+
     @Test func recoveryVetoIsLazyAndAProcessedWeekStaysReviewed() async throws {
         let store = store()
         var checks = 0

@@ -69,10 +69,13 @@ public final class HealthImporter: HealthImports {
     @ObservationIgnored private var triedHistory: Set<String> = []
     /// The same for recent days, which history imports leave out.
     @ObservationIgnored private var triedRecentDays: Set<String> = []
-    /// When each source's recent days were last imported, for `HealthSource.refreshInterval`.
+    /// When the last successful import of each source's recent days started, for `HealthSource.refreshInterval` and
+    /// `hasReadEverySource(since:)`. Data that arrived during the read may be missing from it.
     @ObservationIgnored private var lastRecentImport: [String: Date] = [:]
     /// Today's heart rate as last checked on a return to the app; it's read live, not imported or observed (#268).
     @ObservationIgnored private var checkedHeartRate: (day: Date, values: [[TimedValue]])?
+    /// The time imports of recent days start. `HealthRefresh` sets its own clock, which tests replace.
+    @ObservationIgnored public var now: () -> Date = { .now }
     private let logger = Logger(subsystem: "Grada", category: "HealthImporter")
 
     /// Oldest day imported so far, per source; lets an interrupted history import resume.
@@ -121,6 +124,11 @@ public final class HealthImporter: HealthImports {
             || availableSources.contains {
                 !triedRecentDays.contains($0.id) || (missesHistory($0) && !triedHistory.contains($0.id))
             }
+    }
+
+    /// Whether every available source's recent days were read by an import that started at `date` or later.
+    public func hasReadEverySource(since date: Date) -> Bool {
+        availableSources.allSatisfy { source in lastRecentImport[source.id].map { $0 >= date } ?? false }
     }
 
     /// Runs `work` as part of an import that hasn't ended: either it's the import, or one starts right after it.
@@ -339,7 +347,8 @@ public final class HealthImporter: HealthImports {
         var result = CalibrationImportResult()
         triedRecentDays.formUnion(availableSources.map(\.id))
         for source in availableSources where !failures.contains(source.name) {
-            let elapsed = lastRecentImport[source.id].map { Date.now.timeIntervalSince($0) } ?? .infinity
+            let started = now()
+            let elapsed = lastRecentImport[source.id].map { started.timeIntervalSince($0) } ?? .infinity
             if elapsed < source.refreshInterval || (reason == .appReturned && elapsed < returnInterval) { continue }
             imported = true
             startImporting(.named(source.name))
@@ -350,7 +359,7 @@ public final class HealthImporter: HealthImports {
                 let batch = try await source.batch(for: DateInterval(start: start, end: end))
                 if try await save(batch, from: source.id) { changed = true }
                 if batch.hasMeasurements { result.foundData = true }
-                lastRecentImport[source.id] = .now
+                lastRecentImport[source.id] = started
                 defaults.set(today, forKey: Self.recentImportedKey(source))
             } catch {
                 result.failedSources.insert(source.name)

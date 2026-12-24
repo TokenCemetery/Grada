@@ -6,6 +6,12 @@ import Testing
 @testable import GradaDomain
 @testable import GradaPresentation
 
+private extension Trait where Self == TimeLimitTrait {
+    /// Only turns a hang into a failure. Keep it long: tests that pass can take minutes on CI, where the whole suite
+    /// shares a slow machine.
+    static var failsWhenStuck: Self { .timeLimit(.minutes(15)) }
+}
+
 @MainActor
 struct ImportWindowTests {
     private let calendar = Calendar.current
@@ -66,6 +72,16 @@ struct ImportWindowTests {
     }
 
     private var lastDayOfLastWeek: Date { calendar.dayStart(byAdding: -1, to: weekStart) }
+
+    /// Last week is stored one day short of a strong week, and nothing but its data holds the review any more.
+    private func reviewsWithAnUncertainWeek() async throws -> Reviews {
+        let reviews = Reviews(container: container, importer: importer, now: time(11, 59, on: weekStart))
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 8_000)
+        await importer.importRecent()
+        reviews.now = time(9, 0, on: calendar.dayStart(byAdding: 1, to: weekStart))
+        return reviews
+    }
 
     /// What one review of last week leaves when it was strong: `due` as it was, streak included, and the raise. A
     /// review that ran too early would have ended the streak and moved the boundary on.
@@ -385,6 +401,8 @@ struct ImportWindowTests {
         reviews.now = time(12, 0, on: weekStart)
         await importer.importRecent(.appReturned)
         #expect(source.batches.count == 1)
+        // From the second day on, nothing else holds the review.
+        reviews.now = time(9, 0, on: calendar.dayStart(byAdding: 1, to: weekStart))
         other.beforeBatch = { _ in throw ImportFailure.expected }
         await importer.importRecent()
         #expect(source.batches.count == 2)
@@ -526,7 +544,7 @@ struct ImportWindowTests {
     }
 
     /// A call that arrives while an import reports gets a pass of its own, which the report must know about (#329).
-    @Test(.timeLimit(.minutes(1))) func anImportAskedForDuringAReportIsLeft() async {
+    @Test(.failsWhenStuck) func anImportAskedForDuringAReportIsLeft() async {
         finishHistory()
         var left: [Bool] = []
         var late: Task<Void, Never>?
@@ -547,7 +565,7 @@ struct ImportWindowTests {
     }
 
     /// Setup imports history and recent days at once; whichever ends last reviews (#329).
-    @Test(.timeLimit(.minutes(1))) func calibrationReviewsAfterBothImports() async throws {
+    @Test(.failsWhenStuck) func calibrationReviewsAfterBothImports() async throws {
         let due = try insertDueGoal()
         let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: weekStart))
         splitLastWeek(at: lastDayOfLastWeek)
@@ -571,7 +589,7 @@ struct ImportWindowTests {
 
     /// A source connected while another's history imports gets its own history in the same run, then its recent days.
     /// A history that fails is tried once in that run, and doesn't hold up the review (#332).
-    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    @Test(.failsWhenStuck, arguments: [false, true])
     func aSourceConnectedDuringAHistoryImportGetsItsOwn(fails: Bool) async throws {
         let due = try insertDueGoal()
         let first = ImportSource(id: "firstSource")
@@ -611,6 +629,158 @@ struct ImportWindowTests {
         #expect(!importer.hasImportsLeft)
     }
 
+    /// Garmin is skipped for 15 minutes after an import, so an import at noon may leave out what it has for last
+    /// week. The review waits until each source was read since noon, whether the import changed anything or not (#334).
+    @Test(arguments: [false, true]) func reviewsWaitForASkippedSourceOnTheFirstDay(changed: Bool) async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        source.refreshInterval = 15 * 60
+        let health = ImportSource(id: "health")
+        defaults.set(true, forKey: "historyImportDone.\(health.id).v7")
+        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let reviews = Reviews(container: container, importer: importer, now: time(11, 59, on: weekStart))
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 8_000)
+        await importer.importRecent()
+
+        reviews.now = time(12, 0, on: weekStart)
+        if changed { health.steps = 4_000 }
+        await importer.importRecent()
+        #expect(health.batches.count == 2)
+        #expect(source.batches.count == 1, "Skipped")
+        #expect(reviews.entries == [due])
+        #expect(reviews.published == (changed ? [10_000, 10_000] : [10_000]))
+
+        reviews.now = time(12, 15, on: weekStart)
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        await importer.importRecent()
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published.last == 10_500)
+    }
+
+    /// Data can reach a source while it's read, too late for that read, so the time it started counts (#334).
+    @Test func aReadThatStartedBeforeNoonDoesntCountAsSinceNoon() async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        let reviews = Reviews(container: container, importer: importer, now: time(11, 59, on: weekStart))
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        source.beforeBatch = { _ in reviews.now = time(12, 1, on: weekStart) }
+        await importer.importRecent()
+        #expect(reviews.entries == [due])
+        await importer.importRecent()
+        #expect(reviews.entries == raised(from: due))
+    }
+
+    /// A source that keeps failing, such as Garmin with an expired key, holds reviews for the first day only, and not
+    /// the ones the user asks for (#334).
+    @Test(arguments: [false, true]) func aFailingSourceHoldsReviewsForTheFirstDayOnly(userRefreshes: Bool) async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        let failing = ImportSource(id: "failingSource")
+        defaults.set(true, forKey: "historyImportDone.\(failing.id).v7")
+        failing.beforeBatch = { _ in throw ImportFailure.expected }
+        let importer = HealthImporter(sources: [source, failing], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let reviews = Reviews(container: container, importer: importer, now: time(18, 0, on: weekStart))
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        await importer.importRecent()
+        await reviews.refresh.reviewGoals()
+        #expect(reviews.entries == [due])
+
+        if userRefreshes {
+            await reviews.refresh.refresh(.userRefresh)
+        } else {
+            // Midnight, with nothing imported since.
+            reviews.now = calendar.dayStart(byAdding: 1, to: weekStart)
+            await reviews.refresh.reviewGoals()
+        }
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published == [10_000, 10_500])
+    }
+
+    /// A review that still reads when an import starts saves nothing, and runs again when that import ends (#333).
+    @Test(.failsWhenStuck) func anImportThatStartsDuringAReviewHoldsItsSave() async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        let reviews = try await reviewsWithAnUncertainWeek()
+        let gate = ImportGate()
+        source.beforeBatch = { _ in await gate.wait() }
+        var late: Task<Void, Never>?
+        reviews.data.afterNextRead = { [self] in
+            reachLastWeek()
+            source.pastSteps = lastWeek(lastDay: 11_000)
+            late = Task { await importer.importRecent() }
+            await gate.waitForEntry()
+        }
+        await reviews.refresh.reviewGoals()
+        #expect(importer.hasImportsLeft)
+        #expect(reviews.entries == [due])
+
+        gate.release()
+        await late?.value
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published == [10_000, 10_500])
+    }
+
+    /// No import may come after one that started and ended while a review read, so that review runs again at once. The
+    /// import's own review, still reading here, then finds nothing due (#333).
+    @Test(.failsWhenStuck) func aReviewWhoseDataChangedRunsAgain() async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        let reviews = try await reviewsWithAnUncertainWeek()
+        let gate = ImportGate()
+        var late: Task<Void, Never>?
+        reviews.data.afterNextRead = { [self] in
+            reachLastWeek()
+            source.pastSteps = lastWeek(lastDay: 11_000)
+            reviews.data.afterNextRead = { await gate.wait() }
+            late = Task { await importer.importRecent() }
+            await gate.waitForEntry()
+        }
+        await reviews.refresh.reviewGoals()
+        #expect(!importer.hasImportsLeft)
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published == [10_000, 10_500])
+
+        gate.release()
+        await late?.value
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published == [10_000, 10_500, 10_500], "The import changed data")
+    }
+
+    /// A refresh before noon whose review met newer data still reviews before noon, at once if the import that brought
+    /// it has ended, or when it does (#333).
+    @Test(.failsWhenStuck, arguments: [false, true])
+    func aRefreshWhoseDataChangedStillReviewsBeforeNoon(importEnds: Bool) async throws {
+        let due = try insertDueGoal()
+        finishHistory()
+        let reviews = Reviews(container: container, importer: importer, now: time(8, 0, on: weekStart))
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 8_000)
+        let gate = ImportGate()
+        var late: Task<Void, Never>?
+        reviews.data.afterNextRead = { [self] in
+            // A history import of last week, whose last day was corrected.
+            defaults.removeObject(forKey: "historyImportDone.\(source.id).v7")
+            splitLastWeek(at: weekStart)
+            source.pastSteps = lastWeek(lastDay: 11_000)
+            if !importEnds { source.beforeBatch = { _ in await gate.wait() } }
+            late = Task { await importer.importHistoryIfNeeded() }
+            if importEnds { await late?.value } else { await gate.waitForEntry() }
+        }
+        await reviews.refresh.refresh(.userRefresh)
+        if !importEnds {
+            #expect(reviews.entries == [due])
+            gate.release()
+            await late?.value
+        }
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published.last == 10_500)
+        #expect(!importer.hasImportsLeft)
+    }
+
     /// Without access nothing can be read, and that counts as tried (#329).
     @Test func failedAuthorizationLeavesNoImports() async {
         source.failsAuthorization = true
@@ -646,7 +816,7 @@ struct ImportWindowTests {
 
     /// Home shows a spinner until its refresh returns, so that doesn't wait for a long history import. The review it
     /// asked for runs when the history ends, before noon too (#329).
-    @Test(.timeLimit(.minutes(1))) func refreshingDuringAHistoryImportLeavesTheReviewToIt() async throws {
+    @Test(.failsWhenStuck) func refreshingDuringAHistoryImportLeavesTheReviewToIt() async throws {
         let due = try insertDueGoal()
         let reviews = Reviews(container: container, importer: importer, now: time(8, 0, on: weekStart))
         splitLastWeek(at: lastDayOfLastWeek)
@@ -870,17 +1040,47 @@ private final class Reviews {
     var now: Date
     private(set) var published: [Double] = []
     private(set) var refresh: HealthRefresh!
+    let data: PausableHealthData
     private let goals: GoalStore
     var entries: [GoalEntry] { goals.history.entries }
 
     init(container: ModelContainer, importer: HealthImporter, now: Date) {
         self.now = now
-        let stored = StoredHealthData(container: container)
-        goals = GoalStore(container: container, source: stored)
-        refresh = HealthRefresh(importer: importer, goals: goals, source: stored, onPublish: { [unowned self] in
+        data = PausableHealthData(stored: StoredHealthData(container: container))
+        goals = GoalStore(container: container, source: data)
+        refresh = HealthRefresh(importer: importer, goals: goals, source: data, onPublish: { [unowned self] in
             published.append(goals.history.value(.steps, on: .now) ?? 0)
-        }, now: { [unowned self] in self.now })
+        }, now: { [weak self] in self?.now ?? now })
     }
+}
+
+/// Stored data whose reads tests can hold up.
+@MainActor
+private final class PausableHealthData: HealthDataSource {
+    /// Runs once, after the next read of daily values and before it returns them.
+    var afterNextRead: (() async -> Void)?
+    private let stored: StoredHealthData
+    init(stored: StoredHealthData) { self.stored = stored }
+
+    func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
+        let values = try await stored.daily(metric, days: days)
+        await pause()
+        return values
+    }
+    @MainActor private func pause() async {
+        let pause = afterNextRead
+        afterNextRead = nil
+        await pause?()
+    }
+    func overnight(days: Int) async throws -> [OvernightVitals] { try await stored.overnight(days: days) }
+    func sleepNights(days: Int) async throws -> [SleepNight] { try await stored.sleepNights(days: days) }
+    func age() async throws -> Int? { try await stored.age() }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { try await stored.heartRate(in: interval) }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { try await stored.sleepPeriods(in: interval) }
+    func biologicalSex() async throws -> BiologicalSex? { try await stored.biologicalSex() }
+    func highestHeartRate(days: Int) async throws -> Double? { try await stored.highestHeartRate(days: days) }
+    func standHours(days: Int) async throws -> [DayValue] { try await stored.standHours(days: days) }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { try await stored.workouts(days: days) }
 }
 
 /// 11,000 steps and 8 hours of sleep every day, with the last week's HRV above its baseline: unbalanced, which lowers

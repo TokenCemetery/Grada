@@ -64,6 +64,9 @@ extension GoalHistory {
     }
 }
 
+/// `GoalStore.adjustIfNeeded` saved nothing: the data it read is outdated.
+public struct OutdatedReviewError: Error {}
+
 /// Reads and writes goals, and runs the weekly adjustment. One instance, created in `GradaApp`, serves every screen,
 /// the imports, the notifications and the widgets.
 @Observable
@@ -156,9 +159,12 @@ public final class GoalStore: GoalsStore {
         try save([(sameDay(latest, as: entry.effectiveFrom), entry)])
     }
 
-    /// Saves due reviews, evaluating recovery only when a representable increase is possible.
+    /// Saves due reviews, evaluating recovery only when a representable increase is possible. A saved review is final, so
+    /// `isCurrent` is evaluated right before, with nothing awaited in between: whether the data read still holds. If not,
+    /// this throws `OutdatedReviewError` (#333).
     @discardableResult
-    public func adjustIfNeeded(increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
+    public func adjustIfNeeded(isCurrent: @autoclosure () -> Bool = true,
+                               increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
         let day = today
         let due = try dueGoals(on: day)
         guard !due.isEmpty else { return false }
@@ -194,6 +200,8 @@ public final class GoalStore: GoalsStore {
                 updates.append((change, reviewed))
             }
         }
+        // Another review may have saved meanwhile, which leaves nothing to check.
+        guard updates.isEmpty || isCurrent() else { throw OutdatedReviewError() }
         try save(updates)
         return !updates.isEmpty
     }
