@@ -1,0 +1,15 @@
+#!/bin/sh
+# Requires a Conventional Commits subject with a type cliff.toml knows, because git-cliff drops any other commit from
+# the release notes. Subjects git writes itself (merge, revert, fixup, squash, amend) pass.
+subject=$(grep -v '^#' "$1" | grep -m 1 '[^[:space:]]')
+[ -n "$subject" ] || exit 0 # git itself refuses an empty message
+
+types='feat|fix|perf|revert|chore|ci|docs|refactor|style|build|test'
+printf '%s\n' "$subject" | grep -qE "^(($types)(\([^()]+\))?!?: [^[:space:]]|Merge |Revert \"|(fixup|squash|amend)! )" && exit 0
+
+cat >&2 <<MESSAGE
+commit-msg: not a Conventional Commits subject: $subject
+Expected: type(optional scope): description, such as "fix(goals): keep the edited sleep goal"
+Types: $types
+MESSAGE
+exit 1

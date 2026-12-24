@@ -140,6 +140,22 @@ xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iO
 
 Let a newly created simulator run for about a minute before the UI tests: iOS restarts its home screen soon after the first boot, and taps are lost meanwhile.
 
+### Git hooks
+
+Turn on the hooks in `.githooks` once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+| Hook | What it does |
+|---|---|
+| `pre-commit` | Runs the three checks from [Module layout](#module-layout) on the working tree, including unstaged changes |
+| `commit-msg` | Requires a Conventional Commits subject with a type from [cliff.toml](cliff.toml) |
+| `pre-push` | Runs the GradaKit tests on the working tree, unless the push changes only Markdown |
+
+`--no-verify` skips them for one commit or push. CI runs the same checks and tests, but doesn't check commit subjects.
+
 ## Contributing
 
 Bugs and feature requests go in [GitHub issues](https://github.com/TokenCemetery/Grada/issues); search open and closed issues first. Each issue carries one type and one priority label from [labels.yml](.github/workflows/labels.yml). Commits follow [Conventional Commits](https://www.conventionalcommits.org/), which [git-cliff](cliff.toml) turns into release notes when a version tag is pushed.

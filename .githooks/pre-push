@@ -1,0 +1,31 @@
+#!/bin/sh
+# Runs GradaKit's tests, unless the push only deletes refs or changes nothing but Markdown, which CI skips too.
+# The tests build the working tree, not the pushed commits.
+remote=$1
+
+# Prints the files a push changes; fails if that can't be worked out.
+changed_files() { # local sha, remote sha
+    case $2 in
+        *[!0]*) git -c core.quotePath=false diff --name-only --no-renames "$2" "$1" 2>/dev/null ;;
+        *) git -c core.quotePath=false log -m --format= --name-only --no-renames "$1" --not --remotes="$remote" ;;
+    esac
+}
+
+needed=
+while read -r _ local_sha _ remote_sha; do
+    case $local_sha in *[!0]*) ;; *) continue ;; esac # a deleted ref
+    # A remote commit that was never fetched can't be compared, so test to be safe
+    files=$(changed_files "$local_sha" "$remote_sha") || { needed=1; continue; }
+    if printf '%s\n' "$files" | grep -v '\.md$' | grep -q .; then needed=1; fi
+done
+[ -n "$needed" ] || exit 0
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+# Git's variables for this repository would mislead any git that swift runs
+unset $(git rev-parse --local-env-vars)
+echo "pre-push: testing GradaKit" >&2
+output=$(swift test --package-path Packages/GradaKit 2>&1) || {
+    printf '%s\n' "$output" >&2
+    echo "pre-push: GradaKit's tests failed" >&2
+    exit 1
+}
