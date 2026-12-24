@@ -6,15 +6,17 @@
 
 ## Track Work in GitHub Issues
 
-For bugs, future problems, or features: open GitHub issue (not chat/local files). Issues preserve history and progress.
+Open GitHub issues only for user-requested features and bugs that existed before the current task began.
+
+- Fix uncommitted defects without an issue, even if they predate the current task.
+- Fix defects introduced by the current implementation as part of the same task. Do not open a separate issue, even if the change was already committed or the defect surfaced during review.
+- For eligible work, search open and closed issues first. If no match exists, open an issue before implementing the feature or fixing the bug.
 
 ```console
 gh issue list --state all --search "keyword sort:created-asc"   # look for an existing issue first, oldest first
 gh issue create --title "..." --body-file body.md --label "bug,P2"
 ```
 
-- Check open and closed issues first. If missing, open before fixing — problem record is as valuable as the fix.
-- Exception: fix uncommitted defects without an issue (it's part of the task, not history).
 - Title states what is wrong or what should exist. Body gives the steps to reproduce, or what "done" looks like, plus the files involved.
 - Use `--body-file` (inline double quotes execute backticks, deleting paths/identifiers).
 - Label from `.github/workflows/labels.yml` (source of truth; only use declared labels).
