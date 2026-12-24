@@ -13,14 +13,23 @@ nonisolated extension TrainingPlan.Level {
 }
 
 nonisolated extension TrainingPlan.Suggestion {
-    var reason: String {
-        let week = basis.reason
-        // A hard session is only suggested with high readiness.
-        return level == .hard ? String(localized: "Training readiness is high. \(week)", bundle: .module) : week
+    var reason: String { basis.reason(for: level) }
+}
+
+nonisolated extension DayPlan {
+    /// Why the day's training, in the app's language; plans saved by earlier versions keep the language they had then.
+    var trainingReasonText: String? {
+        if let training, let trainingBasis { return trainingBasis.reason(for: training) }
+        return trainingReason
     }
 }
 
 nonisolated extension TrainingPlan.Basis {
+    func reason(for level: TrainingPlan.Level) -> String {
+        // A hard session is only suggested with high readiness.
+        level == .hard ? String(localized: "Training readiness is high. \(reason)", bundle: .module) : reason
+    }
+
     var reason: String {
         switch self {
         case let .bodyWarning(warning):

@@ -11,7 +11,9 @@ public nonisolated struct DayPlan: Codable, Equatable {
     /// The morning's focus.
     public var focus: Focus?
     public var training: TrainingPlan.Level?
-    /// Why that training, as the morning report said it.
+    /// Why that training: what the morning report's sentence says, worded when shown so it follows the app's language.
+    public var trainingBasis: TrainingPlan.Basis?
+    /// The sentence itself, in plans saved by versions that didn't keep `trainingBasis` (#320).
     public var trainingReason: String?
     /// The goal that drove a training session, if any.
     public var trainingGoal: String?
@@ -21,15 +23,31 @@ public nonisolated struct DayPlan: Codable, Equatable {
     /// Tonight's bedtime, as the evening report last gave it.
     public var bedtime: Date?
 
-    public init(focus: Focus? = nil, training: TrainingPlan.Level? = nil, trainingReason: String? = nil,
-                trainingGoal: String? = nil, stepsGoal: Double? = nil, bodyWarning: Bool? = nil, bedtime: Date? = nil) {
+    public init(focus: Focus? = nil, training: TrainingPlan.Level? = nil,
+                trainingBasis: TrainingPlan.Basis? = nil, trainingReason: String? = nil, trainingGoal: String? = nil,
+                stepsGoal: Double? = nil, bodyWarning: Bool? = nil, bedtime: Date? = nil) {
         self.focus = focus
         self.training = training
+        self.trainingBasis = trainingBasis
         self.trainingReason = trainingReason
         self.trainingGoal = trainingGoal
         self.stepsGoal = stepsGoal
         self.bodyWarning = bodyWarning
         self.bedtime = bedtime
+    }
+
+    /// A basis this version can't read only loses its sentence: all days are stored together, so failing here would lose
+    /// every plan.
+    public init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        focus = try values.decodeIfPresent(Focus.self, forKey: .focus)
+        training = try values.decodeIfPresent(TrainingPlan.Level.self, forKey: .training)
+        trainingBasis = try? values.decodeIfPresent(TrainingPlan.Basis.self, forKey: .trainingBasis)
+        trainingReason = try values.decodeIfPresent(String.self, forKey: .trainingReason)
+        trainingGoal = try values.decodeIfPresent(String.self, forKey: .trainingGoal)
+        stepsGoal = try values.decodeIfPresent(Double.self, forKey: .stepsGoal)
+        bodyWarning = try values.decodeIfPresent(Bool.self, forKey: .bodyWarning)
+        bedtime = try values.decodeIfPresent(Date.self, forKey: .bedtime)
     }
 
     /// Takes the morning part from `plan` if this has none yet, or if `plan` supersedes it. A report reloaded after a
@@ -42,6 +60,7 @@ public nonisolated struct DayPlan: Codable, Equatable {
                 || learningSteps || isTrainingGoalLearning(in: goals, on: day) else { return }
         focus = plan.focus
         training = plan.training
+        trainingBasis = plan.trainingBasis
         trainingReason = plan.trainingReason
         trainingGoal = plan.trainingGoal
         stepsGoal = plan.stepsGoal

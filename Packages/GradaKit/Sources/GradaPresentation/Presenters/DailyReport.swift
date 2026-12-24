@@ -109,11 +109,11 @@ public struct DailyReport {
         let stepsGoal = builder.goals.isLearning(.steps, on: day) ? nil : builder.goals.value(.steps, on: day)
         let plan = dayPlans.saveMorning(
             DayPlan(focus: suggestion.isPriority || stepsGoal == nil ? .training : .steps, training: suggestion.level,
-                    trainingReason: suggestion.reason, trainingGoal: suggestion.weeklyGoal?.rawValue,
+                    trainingBasis: suggestion.basis, trainingGoal: suggestion.weeklyGoal?.rawValue,
                     stepsGoal: stepsGoal, bodyWarning: warning != nil),
             for: day, goals: builder.goals, calendar: calendar)
         // From the saved plan, so the report keeps saying what it said this morning.
-        let training = TrainingPlan.recommendation(plan.training ?? suggestion.level, reason: plan.trainingReason ?? suggestion.reason)
+        let training = TrainingPlan.recommendation(plan.training ?? suggestion.level, reason: plan.trainingReasonText ?? suggestion.reason)
         if plan.focus == .steps, let goal = plan.stepsGoal {
             focus = Recommendations.stepsGoal(goal)
             self.training = training

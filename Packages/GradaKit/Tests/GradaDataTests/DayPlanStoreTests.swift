@@ -39,6 +39,50 @@ struct DayPlanStoreTests {
         #expect(store.plan(for: today.addingTimeInterval(-86_400), calendar: calendar) == DayPlan(bedtime: bedtime))
     }
 
+    /// The training's reason is saved as facts, in this format from #320 on.
+    @Test func readsASavedTrainingBasis() throws {
+        let defaults = try freshDefaults()
+        let json = """
+            {"2026-11-15":{"focus":"training","training":"easy",
+                           "trainingBasis":{"lowReadiness":{"_0":{"rating":"poor","measured":4,
+                                                                  "off":[{"sleepScore":{}},{"hrv":{"_0":{"low":{}}}}]}}}},
+             "2026-11-16":{"focus":"training","training":"easy",
+                           "trainingBasis":{"bodyWarning":{"_0":{"restingHeartRateHigh":{"_0":62,"normal":[52,58]}}}}}}
+            """
+        defaults.set(Data(json.utf8), forKey: "dayPlans")
+        let store = DayPlanStore(defaults: defaults)
+        #expect(store.plan(for: today, calendar: calendar)?.trainingBasis == .bodyWarning(.restingHeartRateHigh(62, normal: 52...58)))
+        #expect(store.plan(for: today.addingTimeInterval(-86_400), calendar: calendar)?.trainingBasis
+                == .lowReadiness(.init(rating: .poor, measured: 4, off: [.sleepScore, .hrv(.low)])))
+    }
+
+    @Test func everyTrainingBasisIsReadBack() throws {
+        let store = DayPlanStore(defaults: try freshDefaults())
+        let bases: [TrainingPlan.Basis] = [
+            .bodyWarning(.hrvLow), .loadVeryHigh(ratio: 1.62), .lowReadiness(.init(rating: .poor, measured: 3, off: [.load, .recovery])),
+            .recovering(until: today), .loadHigh(ratio: 1.4), .goalsMet, .keepMoving, .workoutsBehind(done: 1, goal: 3),
+            .intensityBehind(minutes: 99.6, goal: 150),
+        ]
+        for (index, basis) in bases.enumerated() {
+            let day = today.addingTimeInterval(Double(index) * 86_400)
+            store.saveMorning(DayPlan(focus: .training, training: .easy, trainingBasis: basis), for: day, goals: GoalHistory(),
+                              calendar: calendar)
+            #expect(store.plan(for: day, calendar: calendar)?.trainingBasis == basis)
+        }
+    }
+
+    @Test func anUnknownTrainingBasisKeepsEveryPlan() throws {
+        let defaults = try freshDefaults()
+        let json = """
+            {"2026-11-15":{"focus":"steps","stepsGoal":8000},
+             "2026-11-16":{"focus":"training","training":"easy","trainingBasis":{"fromALaterVersion":{}}}}
+            """
+        defaults.set(Data(json.utf8), forKey: "dayPlans")
+        let store = DayPlanStore(defaults: defaults)
+        #expect(store.plan(for: today, calendar: calendar) == DayPlan(focus: .training, training: .easy))
+        #expect(store.plan(for: today.addingTimeInterval(-86_400), calendar: calendar) == DayPlan(focus: .steps, stepsGoal: 8_000))
+    }
+
     @Test func morningPlanIsSavedOnceAndBedtimeEachTime() throws {
         let defaults = try freshDefaults()
         let store = DayPlanStore(defaults: defaults)

@@ -345,7 +345,7 @@ public nonisolated enum Resources {
 /// Like Garmin HRV Status: the average overnight HRV of the last 7 nights against a personal baseline
 /// from the nights before them.
 public nonisolated enum HRVStatus {
-    public enum State: Equatable {
+    public enum State: Codable, Equatable {
         case balanced, unbalanced, low
 
         public var rating: DayRating {

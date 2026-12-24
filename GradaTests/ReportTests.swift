@@ -220,6 +220,27 @@ struct ReportTests {
         #expect(saved.focus != nil && saved.training != nil && saved.bedtime != nil, "Saved for tomorrow's follow-up")
     }
 
+    /// The saved plan holds what decided the training, and its sentence is worded when shown (#320).
+    @MainActor
+    @Test func theSavedTrainingReasonIsWordedWhenShown() async throws {
+        let defaults = try freshDefaults()
+        let builder = SnapshotBuilder(source: SampleDataSource())
+        let day = builder.calendar.startOfDay(for: builder.now)
+        func reason(of plan: DayPlan?) async throws -> (shown: String?, saved: DayPlan?) {
+            let dayPlans = InMemoryDayPlans()
+            if let plan { dayPlans.saveMorning(plan, for: day, goals: GoalHistory(), calendar: builder.calendar) }
+            let report = try await DailyReport.load(.morning, builder, dayPlans: dayPlans, defaults: defaults)
+            return ((report.training ?? report.focus)?.reason, dayPlans.plan(for: day, calendar: builder.calendar))
+        }
+        let new = try await reason(of: nil)
+        #expect(new.saved?.trainingBasis != nil && new.saved?.trainingReason == nil, "No finished text is saved")
+        #expect(new.shown == new.saved?.trainingReasonText)
+        let hard = DayPlan(focus: .training, training: .hard, trainingBasis: .workoutsBehind(done: 1, goal: 3))
+        #expect(try await reason(of: hard).shown == "Training readiness is high. 1 of 3 workouts in the last 7 days.")
+        let earlier = DayPlan(focus: .training, training: .easy, trainingReason: "Saved by an earlier version.")
+        #expect(try await reason(of: earlier).shown == "Saved by an earlier version.")
+    }
+
     /// The goal raised or lowered after the morning's steps focus was saved, with today's total between the two: the
     /// walking row counts toward the saved target, as the focus's follow-up does, and stays one row (#282).
     @MainActor

@@ -381,7 +381,7 @@ public nonisolated enum TrainingReadiness {
         }
     }
 
-    public struct Result: Equatable {
+    public struct Result: Codable, Equatable {
         public let rating: DayRating
         public let measured: Int
         /// The inputs past their threshold, in the order they're named.
@@ -392,7 +392,7 @@ public nonisolated enum TrainingReadiness {
     }
 
     /// An input that can be off. HRV keeps its status, as unbalanced and low read differently.
-    public enum Factor: Equatable {
+    public enum Factor: Codable, Equatable {
         case sleepScore, recovery, hrv(HRVStatus.State), load, recentSleep
     }
 

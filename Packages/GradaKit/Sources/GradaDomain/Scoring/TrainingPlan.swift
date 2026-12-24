@@ -56,8 +56,9 @@ public nonisolated enum TrainingPlan {
         }
     }
 
-    /// What decided the session, with the numbers its sentence needs.
-    public enum Basis: Equatable {
+    /// What decided the session, with the numbers its sentence needs. Saved in `DayPlan`, so the names of its cases and
+    /// of those inside it are a stored format.
+    public enum Basis: Codable, Equatable {
         case bodyWarning(Recommendation)
         /// The acute:chronic load ratio, in the danger zone.
         case loadVeryHigh(ratio: Double)
@@ -117,7 +118,7 @@ public nonisolated enum TrainingPlan {
                           basis: basis, isPriority: true, weeklyGoal: workoutsBehind ? .workouts : .intensityMinutes)
     }
 
-    /// `reason` is already text: the day's plan keeps it as the morning report said it.
+    /// `reason` is already text: plans saved by earlier versions hold nothing else.
     public static func recommendation(_ level: Level, reason: String) -> Recommendation {
         .training(level, reason: reason)
     }

@@ -1,8 +1,8 @@
 import Foundation
 
 /// A short recommendation and the reason for it, always shown together: what it's about, with the numbers its
-/// sentences need.
-public nonisolated enum Recommendation: Equatable {
+/// sentences need. `Codable` because a body warning is part of the saved `TrainingPlan.Basis`.
+public nonisolated enum Recommendation: Codable, Equatable {
     /// `over` is how far past the goal, nil when right on it.
     case stepsGoalReached(today: Double, goal: Double, over: Double?)
     case stepsLeft(Double, goal: Double, minutes: Int)
@@ -19,7 +19,7 @@ public nonisolated enum Recommendation: Equatable {
     /// `lowestRiskOnset` is when falling asleep went with the lowest heart disease risk, given for a bedtime after
     /// midnight.
     case bedtime(Bedtime.Plan, lowestRiskOnset: DateInterval?)
-    /// `reason` is text already, as the day's plan saved it.
+    /// `reason` is text already, as plans saved by earlier versions hold nothing else.
     case training(TrainingPlan.Level, reason: String)
 
     /// SF Symbol for what it's about.
@@ -154,7 +154,7 @@ public nonisolated enum Bedtime {
         }
     }
 
-    public struct Plan: Equatable {
+    public struct Plan: Codable, Equatable {
         public let bedtime: Date
         /// The wake-up the bedtime is for: the usual one, but on a weekend at most `weekendShift` after the weekday one.
         public let plannedWake: Date
