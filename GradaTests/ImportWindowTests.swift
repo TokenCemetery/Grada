@@ -569,6 +569,48 @@ struct ImportWindowTests {
         #expect(!importer.hasImportsLeft)
     }
 
+    /// A source connected while another's history imports gets its own history in the same run, then its recent days.
+    /// A history that fails is tried once in that run, and doesn't hold up the review (#332).
+    @Test(.timeLimit(.minutes(1)), arguments: [false, true])
+    func aSourceConnectedDuringAHistoryImportGetsItsOwn(fails: Bool) async throws {
+        let due = try insertDueGoal()
+        let first = ImportSource(id: "firstSource")
+        first.earliest = day(-10)
+        source.isAvailable = false
+        source.refreshInterval = 15 * 60
+        let importer = HealthImporter(sources: [first, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: weekStart))
+        splitLastWeek(at: lastDayOfLastWeek)
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        if fails {
+            reachLastWeek()
+            source.beforeBatch = { days in
+                if days.end != day(1) { throw ImportFailure.expected }
+            }
+        }
+        let gate = ImportGate()
+        first.beforeBatch = { days in
+            if days.end != day(1) { await gate.wait() }
+        }
+        let history = Task { await importer.importHistoryIfNeeded() }
+        await gate.waitForEntry()
+        source.isAvailable = true
+        let connection = Task { await importer.sourceConnected(source) }
+        // Past authorization, to where the call waits for the history import.
+        for _ in 0..<20 { await Task.yield() }
+        #expect(source.batches.isEmpty)
+
+        gate.release()
+        await history.value
+        await connection.value
+        #expect(source.batches.map(\.end) == [lastDayOfLastWeek, day(1)])
+        #expect(first.batches.count == 2, "Its history, once, and its recent days")
+        #expect(reviews.entries == raised(from: due))
+        #expect(reviews.published == (fails ? [10_500] : [10_000, 10_500]))
+        #expect(importer.historyProgress == nil)
+        #expect(!importer.hasImportsLeft)
+    }
+
     /// Without access nothing can be read, and that counts as tried (#329).
     @Test func failedAuthorizationLeavesNoImports() async {
         source.failsAuthorization = true
@@ -882,7 +924,8 @@ private final class ImportSource: HealthSource {
     private(set) var authorizations = 0
     private(set) var observing = false
     var name: String { id }
-    var isAvailable: Bool { true }
+    var isAvailable = true
+    var refreshInterval: TimeInterval = 0
     init(id: String = "importTest") { self.id = id }
     func requestAuthorization() async throws {
         authorizations += 1

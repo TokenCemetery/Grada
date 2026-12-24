@@ -190,30 +190,35 @@ public final class HealthImporter: HealthImports {
         _ = await startHistoryImport(authorizationFailures: failures).value
     }
 
-    /// Joins the history import that runs, if any.
+    /// Joins the history import that runs, if any. It also imports sources that connect before it ends (#332).
     private func startHistoryImport(authorizationFailures: Set<String>) -> Task<CalibrationImportResult, Never> {
         if let historyImport { return historyImport }
-        triedHistory.formUnion(availableSources.map(\.id))
         let task = Task {
             var result = CalibrationImportResult(failedSources: authorizationFailures)
             var changed = false
-            let eligible = availableSources.filter { !authorizationFailures.contains($0.name) }
-            let pending = eligible.filter(missesHistory)
-            result.foundData = eligible.count > pending.count
-            for (index, source) in pending.enumerated() {
-                historySource = source.name
-                historyProgress = Double(index) / Double(pending.count)
-                hasHistoryTotal = false
-                await importHistory(of: source, result: &result, changed: &changed) { progress in
-                    self.hasHistoryTotal = true
-                    self.historyProgress = (Double(index) + progress) / Double(pending.count)
+            result.foundData = availableSources.contains { !authorizationFailures.contains($0.name) && !missesHistory($0) }
+            var missing = availableSources.filter(missesHistory)
+            while !missing.isEmpty {
+                triedHistory.formUnion(missing.map(\.id))
+                let pending = missing.filter { !authorizationFailures.contains($0.name) }
+                for (index, source) in pending.enumerated() {
+                    historySource = source.name
+                    historyProgress = Double(index) / Double(pending.count)
+                    hasHistoryTotal = false
+                    await importHistory(of: source, result: &result, changed: &changed) { progress in
+                        self.hasHistoryTotal = true
+                        self.historyProgress = (Double(index) + progress) / Double(pending.count)
+                    }
                 }
+                // Only untried ones from here on, so a source that failed or has nothing readable isn't tried again.
+                missing = availableSources.filter { missesHistory($0) && !triedHistory.contains($0.id) }
             }
+            // Nothing may suspend from the last look for sources until `historyImport` is cleared: one that connects
+            // after it needs an import of its own.
             historyProgress = nil
             historySource = nil
             hasHistoryTotal = false
-            // Before the report, which no longer counts as importing and can take a while: a source connected meanwhile
-            // needs an import of its own.
+            // Before the report, which no longer counts as importing and can take a while.
             historyImport = nil
             await onImportFinished?(ImportReport(storedDataChanged: changed))
             return result
