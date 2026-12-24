@@ -29,6 +29,7 @@ public nonisolated final class ReadCache: @unchecked Sendable {
     /// Workout detail keys, oldest first.
     private var details: [String] = []
     private var day: Date?
+    private var clears = 0
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private var reads = 0
@@ -40,19 +41,29 @@ public nonisolated final class ReadCache: @unchecked Sendable {
         self.now = now
     }
 
+    /// Advances with every `clear()`, so a source that read its rows earlier can tell they may be old (#336).
+    public var generation: Int { lock.withLock { clears } }
+
     /// Drops everything: new data was saved, or the user asked to refresh.
     public func clear() {
         lock.withLock {
             entries = [:]
             details = []
+            clears += 1
         }
     }
 
     /// `read`'s result, from an earlier ask when there is one. The read runs on its own task, so a caller that
     /// stops waiting doesn't cancel it for others waiting on it.
-    public func value<T>(_ key: String, lifetime: TimeInterval? = nil, isDetail: Bool = false,
+    /// With a `generation` that has passed, `read` is made for this caller alone: its rows may be older than the last
+    /// save, so its result isn't kept for others, and what others kept isn't from its rows (#336).
+    public func value<T>(_ key: String, lifetime: TimeInterval? = nil, isDetail: Bool = false, generation: Int? = nil,
                   _ read: @escaping () async throws -> T) async throws -> T {
         let task: Task<Box, Error> = lock.withLock {
+            if let generation, generation != clears {
+                reads += 1
+                return Task { Box(value: try await read()) }
+            }
             let now = now()
             let today = calendar.startOfDay(for: now)
             if day != today { (entries, details, day) = ([:], [], today) }

@@ -5,6 +5,9 @@ import GradaDomain
 public nonisolated struct CachedHealthSource: HealthDataSource {
     let base: HealthDataSource
     let cache: ReadCache
+    /// The cache's generation when `base`'s rows began loading, set by `withDaysLoaded(_:)`; nil when `base` reads
+    /// what's stored now.
+    var generation: Int?
 
     public init(base: HealthDataSource, cache: ReadCache) {
         self.base = base
@@ -18,26 +21,26 @@ public nonisolated struct CachedHealthSource: HealthDataSource {
     // MARK: Stored days, kept until the next save or day
 
     public func daily(_ metric: QuantityMetric, days: Int) async throws -> [DayValue] {
-        try await cache.value("daily|\(metric)|\(days)") { try await base.daily(metric, days: days) }
+        try await cache.value("daily|\(metric)|\(days)", generation: generation) { try await base.daily(metric, days: days) }
     }
 
     public func standHours(days: Int) async throws -> [DayValue] {
-        try await cache.value("standHours|\(days)") { try await base.standHours(days: days) }
+        try await cache.value("standHours|\(days)", generation: generation) { try await base.standHours(days: days) }
     }
 
     public func overnight(days: Int) async throws -> [OvernightVitals] {
-        try await cache.value("overnight|\(days)") { try await base.overnight(days: days) }
+        try await cache.value("overnight|\(days)", generation: generation) { try await base.overnight(days: days) }
     }
 
     public func sleepNights(days: Int) async throws -> [SleepNight] {
-        try await cache.value("sleepNights|\(days)") { try await base.sleepNights(days: days) }
+        try await cache.value("sleepNights|\(days)", generation: generation) { try await base.sleepNights(days: days) }
     }
 
     public func workouts(days: Int) async throws -> [WorkoutSummary] {
-        try await cache.value("workouts|\(days)") { try await base.workouts(days: days) }
+        try await cache.value("workouts|\(days)", generation: generation) { try await base.workouts(days: days) }
     }
 
-    // MARK: Live, kept for a minute
+    // MARK: Live, kept for a minute. Never from loaded rows, so `generation` doesn't matter.
 
     public func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         try await cache.value("heartRate|\(Self.key(interval))", lifetime: ReadCache.liveLifetime) {
@@ -90,8 +93,13 @@ public nonisolated struct CachedHealthSource: HealthDataSource {
     public func cycleSigns(days: Int) async throws -> [CycleSign] { try await base.cycleSigns(days: days) }
     public func latest(_ metric: QuantityMetric) async throws -> Double? { try await base.latest(metric) }
 
-    /// The base with rows read once, behind the same cache: its answers are the same, only faster to give.
+    /// The base with rows read once, behind the same cache: its answers are the same, only faster to give. Once the
+    /// cache is cleared, the rows may be old, so reads of stored days leave it alone (#336). Rows loaded from preloaded
+    /// ones can be as old as those.
     @concurrent public func withDaysLoaded(_ days: Int) async throws -> HealthDataSource {
-        CachedHealthSource(base: try await base.withDaysLoaded(days), cache: cache)
+        let generation = generation ?? cache.generation
+        var loaded = CachedHealthSource(base: try await base.withDaysLoaded(days), cache: cache)
+        loaded.generation = generation
+        return loaded
     }
 }
