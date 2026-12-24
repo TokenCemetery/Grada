@@ -60,6 +60,18 @@ struct ImportWindowTests {
         defaults.set(calendar.dayStart(byAdding: -7, to: weekStart), forKey: "recentImportedThrough.\(source.id)")
     }
 
+    /// A steps goal still learning, and steps for the 14 days it calibrates from.
+    private func insertLearningGoal() throws {
+        container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 7_500, effectiveFrom: day(-20), reason: .learning)))
+        try container.mainContext.save()
+        source.pastSteps = (-14 ... -1).map { DayValue(day: day($0), value: $0 < -7 ? 6_000 : 12_000) }
+    }
+
+    /// The days the steps goal was calibrated from, nil while it's learning.
+    private func calibratedDays(_ reviews: Reviews) -> Int? {
+        reviews.entries.first { $0.reason == .calibrated }?.observationCount
+    }
+
     /// Marks the history import done, so none is on its way.
     private func finishHistory() { defaults.set(true, forKey: "historyImportDone.\(source.id).v7") }
 
@@ -449,6 +461,64 @@ struct ImportWindowTests {
         #expect(reviews.entries == raised(from: due))
         #expect(reviews.published == [10_000, 10_500])
         #expect(!importer.hasImportsLeft)
+    }
+
+    /// The history a connected source imports first leaves out the last 3 days, which the recent import adds (#337).
+    @Test func aLearningGoalWaitsForTheRecentDaysThatFollowHistory() async throws {
+        try insertLearningGoal()
+        let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
+        source.earliest = day(-14)
+        var beforeRecentDays: Int?
+        source.beforeBatch = { days in
+            if days.end == day(1) { beforeRecentDays = calibratedDays(reviews) }
+        }
+        await importer.sourceConnected(source)
+        #expect(source.batches.map(\.end) == [day(-2), day(1)])
+        #expect(beforeRecentDays == nil)
+        #expect(calibratedDays(reviews) == 14)
+    }
+
+    /// A history import that brings data while a calibration reads, and may still run when it's done (#337).
+    @Test(.failsWhenStuck, arguments: [false, true])
+    func aCalibrationWhoseDataChangedRunsAgain(importEnds: Bool) async throws {
+        try insertLearningGoal()
+        finishHistory()
+        let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
+        // Enough finished days to calibrate from, but not all of them.
+        defaults.set(day(-8), forKey: "recentImportedThrough.\(source.id)")
+        let gate = ImportGate()
+        var late: Task<Void, Never>?
+        reviews.data.afterNextRead = { [self] in
+            defaults.removeObject(forKey: "historyImportDone.\(source.id).v7")
+            defaults.set(day(-8), forKey: "historyImportedFrom.\(source.id).v7")
+            source.earliest = day(-14)
+            if !importEnds { source.beforeBatch = { _ in await gate.wait() } }
+            late = Task { await importer.importHistoryIfNeeded() }
+            if importEnds { await late?.value } else { await gate.waitForEntry() }
+        }
+        await importer.importRecent()
+        if !importEnds {
+            #expect(calibratedDays(reviews) == nil)
+            gate.release()
+            await late?.value
+        }
+        #expect(calibratedDays(reviews) == 14)
+        #expect(!importer.hasImportsLeft)
+    }
+
+    /// A history import that fails is tried once, so it doesn't keep a goal learning (#337).
+    @Test func aFailedHistoryImportDoesntHoldACalibration() async throws {
+        try insertLearningGoal()
+        let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
+        defaults.set(day(-14), forKey: "recentImportedThrough.\(source.id)")
+        source.earliest = day(-400)
+        source.beforeBatch = { days in
+            if days.end != day(1) { throw ImportFailure.expected }
+        }
+        await importer.importRecent()
+        #expect(calibratedDays(reviews) == nil)
+        await importer.importHistoryIfNeeded()
+        #expect(calibratedDays(reviews) == 14)
     }
 
     /// History can stay missing for good, such as with Health access denied, so one try is enough to stop waiting

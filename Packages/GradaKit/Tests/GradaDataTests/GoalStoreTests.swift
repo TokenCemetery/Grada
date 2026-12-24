@@ -63,7 +63,7 @@ struct GoalStoreTests {
         start(steps: 5_000)
         let before = try GoalHistory(context: container.mainContext)
         var steps: [String] = []
-        await #expect(throws: OutdatedReviewError.self) {
+        await #expect(throws: OutdatedGoalDataError.self) {
             func isCurrent() -> Bool {
                 steps.append("check")
                 return false
@@ -116,6 +116,18 @@ struct GoalStoreTests {
         #expect(history.isLearning(.steps, on: yesterday))
         #expect(!history.isLearning(.steps, on: today))
         #expect(try await relaunched.adjustIfNeeded() == false)
+    }
+
+    @Test func outdatedDataLeavesAGoalLearning() async throws {
+        let yesterday = calendar.dayStart(byAdding: -1, to: calendar.startOfDay(for: .now))
+        let learning = GoalEntry(metric: .steps, value: 7_500, effectiveFrom: yesterday, reason: .learning, observationCount: 5)
+        container.mainContext.insert(GoalChange(learning))
+        try container.mainContext.save()
+        let store = store()
+        await #expect(throws: OutdatedGoalDataError.self) { try await store.recalibrateIfNeeded(isCurrent: false) }
+        #expect(store.history.entries == [learning])
+        #expect(try await store.recalibrateIfNeeded())
+        #expect(!store.history.isLearning(.steps, on: .now))
     }
 
     @Test func aPresetAndManualEditEndLearningForTheirMetrics() async throws {

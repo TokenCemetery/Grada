@@ -5,9 +5,10 @@ import os
 
 /// What follows an import, in order: learning goals calibrate, due weekly reviews are saved, then the morning report and
 /// the widgets update. Owned here rather than by a screen, so an import that iOS runs in the background, with no screen,
-/// reviews goals before it publishes them (#311). A review is final, so it waits until no import runs or is certain to
-/// follow (#329), and starts over if one brings data while it reads (#333). On the first day of a week it also waits until
-/// every source was read since noon, unless the user refreshes: the last day's data may still be on its way (#327, #334).
+/// reviews goals before it publishes them (#311). Calibrations and reviews are final, so they wait until no import runs or
+/// is certain to follow (#329, #337), and start over if one brings data while they read (#333). On the first day of a week
+/// reviews also wait until every source was read since noon, unless the user refreshes: the last day's data may still be
+/// on its way (#327, #334).
 final class HealthRefresh: HealthRefreshing {
     /// Nil in sample-data mode, where there is nothing to import.
     let importer: HealthImporter?
@@ -18,13 +19,21 @@ final class HealthRefresh: HealthRefreshing {
     private let now: () -> Date
     /// The review asked for and not run yet, because imports are left. The last one to finish runs it.
     private var askedReview: ReviewRequest?
-    /// The day learning goals were last checked without an import asking for it.
+    /// Whether learning goals are to be calibrated once no import is left. The last one to finish does it.
+    private var askedCalibration = false
+    /// The day learning goals were last checked.
     private var calibratedDay: Date?
     /// The newest publish pass, kept so the next one starts after it: two at once could send the same report twice.
     private var lastPass: Task<Void, Never>?
     /// The pass that hasn't started yet, which every call until it does shares.
     private var pendingPass: Task<Void, Never>?
     private let logger = Logger(subsystem: "Grada", category: "Goals")
+
+    private enum Outcome {
+        case done, failed
+        /// An import started or brought data meanwhile, so it has to run again.
+        case outdated
+    }
 
     /// Ordered by how much the caller insists.
     private enum ReviewRequest: Comparable {
@@ -46,8 +55,8 @@ final class HealthRefresh: HealthRefreshing {
         importer?.onImportFinished = { [weak self] in await self?.importFinished($0) }
     }
 
-    /// Imports recent days, then reviews goals, whatever the hour. While other imports are left, such as a long history
-    /// import, it returns without waiting for them, and the last one reviews. Screens reload through the importer's
+    /// Imports recent days, then settles goals, reviewing them whatever the hour. While other imports are left, such as a
+    /// long history import, it returns without waiting for them, and the last one settles goals. Screens reload through the importer's
     /// revision and goal changes.
     func refresh(_ reason: RecentImportReason) async {
         // Asked before the import, so its report reviews once late measurements are in, and publishes both together.
@@ -65,49 +74,40 @@ final class HealthRefresh: HealthRefreshing {
     /// Runs inside the import that reports, so it mustn't wait for one.
     private func importFinished(_ report: ImportReport) async {
         let before = goals.history
-        if report.storedDataChanged { await calibrate() }
+        if report.storedDataChanged { askedCalibration = true }
         // Also when nothing changed: a review held until noon has no other import to wait for (#330).
         if report.storedDataChanged || report.readRecentDays { askForReview(.notBeforeNoon) }
-        await runAskedReview()
+        await runAsked()
         if report.storedDataChanged || report.shownDataChanged || goals.history != before { await publish() }
     }
 
     /// Settles goals without an import to report.
     private func settleGoals() async {
         let before = goals.history
-        await calibrateDaily()
-        await runAskedReview()
+        // Once a day also when no import found anything new.
+        if calibratedDay != Calendar.current.startOfDay(for: .now) { askedCalibration = true }
+        await runAsked()
         if goals.history != before { await publish() }
-    }
-
-    /// Calibrates learning goals once a day, also when no import found anything new.
-    private func calibrateDaily() async {
-        let day = Calendar.current.startOfDay(for: .now)
-        if calibratedDay != day, await calibrate() { calibratedDay = day }
-    }
-
-    /// Returns false if it failed.
-    @discardableResult
-    private func calibrate() async -> Bool {
-        do {
-            try await goals.recalibrateIfNeeded()
-            return true
-        } catch {
-            logger.error("Calibrating goals failed: \(error.localizedDescription)")
-            return false
-        }
     }
 
     private func askForReview(_ request: ReviewRequest) {
         askedReview = max(askedReview ?? request, request)
     }
 
-    private func runAskedReview() async {
-        while let request = askedReview, importer?.hasImportsLeft != true {
-            askedReview = nil
-            guard request == .atAnyHour || !waitsForLateData else { return }
-            // An import that still runs then does it. One that has ended may be the last for long, so go again.
-            if await !adjustGoals() { askForReview(request) }
+    /// Calibrates, then reviews, as far as each was asked for and no import is left. What an import made outdated is asked
+    /// for again: an import that still runs then does it, and one that has ended may be the last for long, so go again.
+    private func runAsked() async {
+        while importer?.hasImportsLeft != true {
+            if askedCalibration {
+                askedCalibration = false
+                if await calibrateGoals() == .outdated { askedCalibration = true }
+            } else if let request = askedReview {
+                askedReview = nil
+                guard request == .atAnyHour || !waitsForLateData else { return }
+                if await adjustGoals() == .outdated { askForReview(request) }
+            } else {
+                return
+            }
         }
     }
 
@@ -140,21 +140,36 @@ final class HealthRefresh: HealthRefreshing {
         return now < noon || importer?.hasReadEverySource(since: noon) == false
     }
 
-    /// Returns false if an import started or brought data meanwhile, so the review has to run again.
-    private func adjustGoals() async -> Bool {
-        let revision = importer?.revision
-        let isCurrent = { [importer] in importer?.revision == revision && importer?.hasImportsLeft != true }
-        do {
-            try await goals.adjustIfNeeded(isCurrent: isCurrent()) { [source, goals] in
+    private func calibrateGoals() async -> Outcome {
+        let day = Calendar.current.startOfDay(for: .now)
+        let outcome = await settle("Calibrating") { [goals] isCurrent in
+            try await goals.recalibrateIfNeeded(isCurrent: isCurrent())
+        }
+        if outcome == .done { calibratedDay = day }
+        return outcome
+    }
+
+    private func adjustGoals() async -> Outcome {
+        await settle("Adjusting") { [source, goals] isCurrent in
+            try await goals.adjustIfNeeded(isCurrent: isCurrent()) {
                 // The goals Training Readiness uses, read here so an edit made while the review loads counts (#326).
                 try await DailyScores(source: source, now: .now, goals: goals.history).shouldHoldGoalIncreases()
             }
-            return true
+        }
+    }
+
+    /// Runs `work`, which saves only while the closure it gets says that the data it read still holds.
+    private func settle(_ name: String, _ work: (_ isCurrent: @escaping () -> Bool) async throws -> Void) async -> Outcome {
+        let revision = importer?.revision
+        let isCurrent = { [importer] in importer?.revision == revision && importer?.hasImportsLeft != true }
+        do {
+            try await work(isCurrent)
+            return .done
         } catch {
             // Also after a failed read: the import may have made it fail, and the request mustn't get lost.
-            guard isCurrent() else { return false }
-            logger.error("Adjusting goals failed: \(error.localizedDescription)")
-            return true
+            guard isCurrent() else { return .outdated }
+            logger.error("\(name) goals failed: \(error.localizedDescription)")
+            return .failed
         }
     }
 }

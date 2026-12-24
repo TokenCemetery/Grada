@@ -64,8 +64,8 @@ extension GoalHistory {
     }
 }
 
-/// `GoalStore.adjustIfNeeded` saved nothing: the data it read is outdated.
-public struct OutdatedReviewError: Error {}
+/// `GoalStore.recalibrateIfNeeded` or `adjustIfNeeded` saved nothing: the data it read is outdated.
+public struct OutdatedGoalDataError: Error {}
 
 /// Reads and writes goals, and runs the weekly adjustment. One instance, created in `GradaApp`, serves every screen,
 /// the imports, the notifications and the widgets.
@@ -123,8 +123,11 @@ public final class GoalStore: GoalsStore {
         try save(calibrationUpdates(results, latest: latest, seedMissing: latest.isEmpty))
     }
 
+    /// Calibrates goals that are still learning. Once calibrated they stay so, whatever data comes later, so `isCurrent`
+    /// is evaluated right before saving, as in `adjustIfNeeded`, and this throws `OutdatedGoalDataError` if it's false
+    /// (#337).
     @discardableResult
-    public func recalibrateIfNeeded() async throws -> Bool {
+    public func recalibrateIfNeeded(isCurrent: @autoclosure () -> Bool = true) async throws -> Bool {
         let pending = try latestGoals().compactMap { metric, change in
             change.entry?.reason == .learning ? metric : nil
         }
@@ -133,9 +136,11 @@ public final class GoalStore: GoalsStore {
         do {
             results = try await calibration(for: Set(pending))
         } catch let error as GoalCalibrationReadError {
+            guard isCurrent() else { throw OutdatedGoalDataError() }
             try save(calibrationUpdates(error.partial, latest: latestGoals(), seedMissing: false))
             throw error
         }
+        guard isCurrent() else { throw OutdatedGoalDataError() }
         let updates = try calibrationUpdates(results, latest: latestGoals(), seedMissing: false)
         try save(updates)
         return !updates.isEmpty
@@ -161,7 +166,7 @@ public final class GoalStore: GoalsStore {
 
     /// Saves due reviews, evaluating recovery only when a representable increase is possible. A saved review is final, so
     /// `isCurrent` is evaluated right before, with nothing awaited in between: whether the data read still holds. If not,
-    /// this throws `OutdatedReviewError` (#333).
+    /// this throws `OutdatedGoalDataError` (#333).
     @discardableResult
     public func adjustIfNeeded(isCurrent: @autoclosure () -> Bool = true,
                                increaseVeto: () async throws -> Bool = { false }) async throws -> Bool {
@@ -201,7 +206,7 @@ public final class GoalStore: GoalsStore {
             }
         }
         // Another review may have saved meanwhile, which leaves nothing to check.
-        guard updates.isEmpty || isCurrent() else { throw OutdatedReviewError() }
+        guard updates.isEmpty || isCurrent() else { throw OutdatedGoalDataError() }
         try save(updates)
         return !updates.isEmpty
     }

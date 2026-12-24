@@ -27,7 +27,7 @@ On first launch, Grada explains which Apple Health data it reads and why, then a
 
 Grada uses the median of measured days for steps and active energy (7 days out of 14) and floors (10 out of 21). It uses complete weekly totals for intensity minutes (3 weeks out of 4) and workouts (4 out of 6). Sleep Need uses 4 weekend nights in the last 28 days.
 
-**Learning** shows how much data is available. Until a goal is ready, Grada uses the Balanced activity preset or a seven-hour sleep estimate and skips reminders about falling behind. You can edit goals or choose a preset in **Settings > Goals**. Your personal intensity goal can be lower than the longer-term guidance.
+**Learning** shows how much data is available. Until a goal is ready, Grada uses the Balanced activity preset or a seven-hour sleep estimate and skips reminders about falling behind. A goal that is ready waits for running imports to finish, so it uses all your days. You can edit goals or choose a preset in **Settings > Goals**. Your personal intensity goal can be lower than the longer-term guidance.
 
 Grada reviews activity goals weekly. On the first day of a week, the review waits for late data until every source was read after noon, unless you open the app or pull to refresh. It also waits for running imports to finish. A difficult week can ease the target. Two strong weeks at the same target can lead to a small increase when recovery allows. If rounding would make the increase too large, the goal stays the same.
 
