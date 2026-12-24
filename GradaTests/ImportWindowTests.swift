@@ -29,6 +29,20 @@ struct ImportWindowTests {
         calendar.date(byAdding: .month, value: offset, to: calendar.dateInterval(of: .month, for: .now)!.start)!
     }
 
+    /// Returns once the call is waiting: everything here runs on the main actor, which the new task keeps from
+    /// resuming the test until `publish()` suspends.
+    private func startPublish(_ refresh: HealthRefresh, onReturn: @escaping () -> Void = {}) async -> Task<Void, Never> {
+        var call: Task<Void, Never>?
+        await withCheckedContinuation { called in
+            call = Task {
+                called.resume()
+                await refresh.publish()
+                onReturn()
+            }
+        }
+        return call!
+    }
+
     @Test func calibrationWaitsForTheOldestHistoryAndRecentRefreshAcrossSources() async {
         source.earliest = day(-800)
         let other = ImportSource(id: "secondSource")
@@ -277,6 +291,80 @@ struct ImportWindowTests {
         #expect(goal > 0 && goal < 30_000)
         // The importer's hooks hold it weakly.
         withExtendedLifetime(refresh) {}
+    }
+
+    /// Two passes at once could send the morning report twice, so calls during a pass share one more, which sees the
+    /// latest goals (#322).
+    @Test func callsDuringAPassShareOneMoreAfterIt() async throws {
+        let sample = SampleDataSource()
+        let goals = GoalStore(container: container, source: sample)
+        try goals.edit(.steps, to: 8_000)
+        let gate = ImportGate()
+        var published: [Double] = []
+        var running = 0
+        var mostRunning = 0
+        let refresh = HealthRefresh(importer: nil, goals: goals, source: sample) {
+            running += 1
+            mostRunning = max(mostRunning, running)
+            published.append(goals.history.value(.steps, on: .now) ?? 0)
+            if published.count == 1 { await gate.wait() }
+            running -= 1
+        }
+        let first = await startPublish(refresh)
+        await gate.waitForEntry()
+        let second = await startPublish(refresh)
+        try goals.edit(.steps, to: 9_000)
+        let third = await startPublish(refresh)
+        #expect(published == [8_000])
+
+        gate.release()
+        for call in [first, second, third] { await call.value }
+        #expect(mostRunning == 1)
+        #expect(published == [8_000, 9_000])
+    }
+
+    /// The importer reports background delivery as complete after its call, so that can't return with an earlier
+    /// pass. A cancelled caller doesn't take the pass from the others (#322).
+    @Test func aCallWaitsForAPassStartedAfterIt() async throws {
+        let sample = SampleDataSource()
+        let goals = GoalStore(container: container, source: sample)
+        try goals.edit(.steps, to: 8_000)
+        let gates = [ImportGate(), ImportGate(), ImportGate()]
+        var started = 0
+        var cancelledPasses = 0
+        let refresh = HealthRefresh(importer: nil, goals: goals, source: sample) {
+            let pass = started
+            started += 1
+            if pass < gates.count { await gates[pass].wait() }
+            if Task.isCancelled { cancelledPasses += 1 }
+        }
+        var returned: [String] = []
+        let first = await startPublish(refresh) { returned.append("first") }
+        await gates[0].waitForEntry()
+        let cancelled = await startPublish(refresh)
+        let second = await startPublish(refresh) { returned.append("second") }
+        cancelled.cancel()
+        // Overlapping passes would take the later gates, and the test would hang.
+        try #require(started == 1)
+
+        gates[0].release()
+        await first.value
+        await gates[1].waitForEntry()
+        #expect(returned == ["first"])
+        // The second pass has started, so this call needs a third.
+        let third = await startPublish(refresh) { returned.append("third") }
+
+        gates[1].release()
+        await second.value
+        await cancelled.value
+        await gates[2].waitForEntry()
+        #expect(returned == ["first", "second"])
+
+        gates[2].release()
+        await third.value
+        #expect(returned == ["first", "second", "third"])
+        #expect(started == 3)
+        #expect(cancelledPasses == 0)
     }
 
     /// Screens, widgets and notifications rebuild only when an import changed something (#268).
