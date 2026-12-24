@@ -145,7 +145,8 @@ final class HealthRefresh: HealthRefreshing {
         let outcome = await settle("Calibrating") { [goals] isCurrent in
             try await goals.recalibrateIfNeeded(isCurrent: isCurrent())
         }
-        if outcome == .done { calibratedDay = day }
+        // Setup imports before it saves goals, so there was nothing to check yet.
+        if outcome == .done, !goals.history.isEmpty { calibratedDay = day }
         return outcome
     }
 

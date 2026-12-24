@@ -521,6 +521,23 @@ struct ImportWindowTests {
         #expect(calibratedDays(reviews) == 14)
     }
 
+    /// Setup imports before it saves goals, and saves one it couldn't read as learning. Home's first refresh calibrates
+    /// it, though it finds no new data.
+    @Test func anImportBeforeSetupSavesGoalsDoesntUseUpTheDaysCalibration() async throws {
+        finishHistory()
+        defaults.set(day(-14), forKey: "recentImportedThrough.\(source.id)")
+        source.pastSteps = (-14 ... -1).map { DayValue(day: day($0), value: 6_000) }
+        let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
+        await importer.importRecent()
+        #expect(reviews.entries.isEmpty)
+        container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 7_500, effectiveFrom: today, reason: .learning)))
+        try container.mainContext.save()
+        let revision = importer.revision
+        await reviews.refresh.refresh(.newData)
+        #expect(importer.revision == revision, "The refresh found nothing new")
+        #expect(calibratedDays(reviews) == 14)
+    }
+
     /// History can stay missing for good, such as with Health access denied, so one try is enough to stop waiting
     /// for it (#329).
     @Test(arguments: [false, true], [false, true]) func missingHistoryDoesntBlockReviews(fails: Bool, triedFirst: Bool) async throws {
