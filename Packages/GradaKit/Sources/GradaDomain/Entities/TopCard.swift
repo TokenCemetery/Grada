@@ -2,7 +2,7 @@ import Foundation
 
 /// The cards above Home's grid, each shown, hidden and ordered in Customize (#302). The raw value is persisted, so
 /// don't rename cases.
-public nonisolated enum TopCard: String, CaseIterable, Identifiable {
+public nonisolated enum TopCard: String, CaseIterable, Identifiable, Sendable {
     /// Is something off? Last night's vitals against their normal range.
     case healthStatus
     /// How is today going? One circle per metric.
@@ -31,7 +31,7 @@ public nonisolated enum TopCard: String, CaseIterable, Identifiable {
 }
 
 /// The order of the top cards and which of them Home shows, saved as their names with a "-" before hidden ones.
-public nonisolated struct TopCards: RawRepresentable, Equatable {
+public nonisolated struct TopCards: RawRepresentable, Equatable, Sendable {
     /// Every top card, hidden ones too, so a card keeps its place while it's off.
     public private(set) var order: [TopCard]
     private var hidden: Set<TopCard>

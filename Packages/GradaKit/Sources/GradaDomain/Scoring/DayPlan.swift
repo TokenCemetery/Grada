@@ -3,8 +3,8 @@ import Foundation
 /// What Grada suggested for one day, so the next report can follow up on what was actually said rather than on
 /// a recalculation with newer data. Drawn from health data, so it stays in this device's UserDefaults and never
 /// goes to iCloud (#111).
-public nonisolated struct DayPlan: Codable, Equatable {
-    public enum Focus: String, Codable {
+public nonisolated struct DayPlan: Codable, Equatable, Sendable {
+    public enum Focus: String, Codable, Sendable {
         case training, steps, bedtime
     }
 
@@ -80,7 +80,7 @@ public nonisolated struct DayPlan: Codable, Equatable {
 
 /// Whether a day's advice was followed, judged only from Health data. Nil when the data can't say.
 public nonisolated enum FollowUp {
-    public enum Outcome: Equatable {
+    public enum Outcome: Equatable, Sendable {
         case followed, missed
     }
 

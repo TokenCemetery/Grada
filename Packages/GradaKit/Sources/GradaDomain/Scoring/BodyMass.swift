@@ -7,7 +7,7 @@ public nonisolated enum BodyMass {
     /// of those at one decimal, the same values `BMIClass` calls normal.
     public static let normalBMI = 18.45...24.95
 
-    public enum BMIClass: CaseIterable {
+    public enum BMIClass: CaseIterable, Sendable {
         case underweight, normal, preObese, obese
 
         /// WHO 2000: underweight below 18.5, normal 18.5–24.9, pre-obese 25–29.9, obese from 30. Classed at the one

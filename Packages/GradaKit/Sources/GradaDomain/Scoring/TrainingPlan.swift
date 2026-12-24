@@ -3,7 +3,7 @@ import Foundation
 /// The day's training as a concrete session. Levels and durations are Grada's choice; the rules follow the
 /// readiness, recovery and load the cards already show, so the suggestion never disagrees with them.
 public nonisolated enum TrainingPlan {
-    public enum Level: String, Codable, CaseIterable {
+    public enum Level: String, Codable, CaseIterable, Sendable {
         case rest, easy, moderate, hard
 
         /// Session length, warm-up included; nil for rest.
@@ -26,7 +26,7 @@ public nonisolated enum TrainingPlan {
         }
     }
 
-    public struct Input {
+    public struct Input: Sendable {
         public var readiness: TrainingReadiness.Result?
         /// A resting heart rate or HRV warning this morning.
         public var bodyWarning: Recommendation?
@@ -58,7 +58,7 @@ public nonisolated enum TrainingPlan {
 
     /// What decided the session, with the numbers its sentence needs. Saved in `DayPlan`, so the names of its cases and
     /// of those inside it are a stored format.
-    public enum Basis: Codable, Equatable {
+    public enum Basis: Codable, Equatable, Sendable {
         case bodyWarning(Recommendation)
         /// The acute:chronic load ratio, in the danger zone.
         case loadVeryHigh(ratio: Double)
@@ -73,7 +73,7 @@ public nonisolated enum TrainingPlan {
         case intensityBehind(minutes: Double, goal: Double)
     }
 
-    public struct Suggestion: Equatable {
+    public struct Suggestion: Equatable, Sendable {
         public let level: Level
         public let basis: Basis
         /// A body warning or a weekly goal behind: training is then the day's focus.

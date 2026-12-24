@@ -2,7 +2,7 @@ import Foundation
 
 /// Where cards get their data: the imported store in the app, sample data in previews and demo mode.
 /// Nonisolated so stores and builders can read and score off the main actor; each reader runs on its caller's executor.
-public nonisolated protocol HealthDataSource {
+public nonisolated protocol HealthDataSource: Sendable {
     /// Average heart rate per 5 minutes in `interval`, oldest first; intervals without data are left out.
     func heartRate(in interval: DateInterval) async throws -> [TimedValue]
     /// Sleep stages that overlap `interval`, oldest first, from one source per night.

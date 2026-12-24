@@ -53,7 +53,7 @@ public protocol JournalEntriesStore: AnyObject {
 
 /// What the reports suggested for each day, for later reports to follow up on. Injected as `EnvironmentValues.dayPlans`.
 @MainActor
-public protocol DayPlansStore: AnyObject {
+public protocol DayPlansStore: AnyObject, Sendable {
     func plan(for day: Date, calendar: Calendar) -> DayPlan?
     /// Saves the morning part if it is new or supersedes the saved one, by `DayPlan.replaceMorning`. Returns the day's
     /// plan either way.

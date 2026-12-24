@@ -5,7 +5,7 @@ import Foundation
 /// compares. Heart rate while asleep has no `DataKind` of its own: it shares `.overnightHRV` and its order, so the
 /// night's HRV and heart rate come from one device. Raw values are stored by `SourcePriority`, so they must never
 /// change.
-public nonisolated enum SourceGroup: String, CaseIterable, Identifiable {
+public nonisolated enum SourceGroup: String, CaseIterable, Identifiable, Sendable {
     case sleep, heartRate, overnightVitals, activity, workouts, body
 
     public var id: String { rawValue }

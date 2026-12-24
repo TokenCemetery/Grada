@@ -4,7 +4,7 @@ import Foundation
 /// 2015, Mayo Clin Proc 90:1515, Table 3): Poor below the 25th percentile, Fair from it, Good from the 50th,
 /// Excellent from the 75th and Superior from the 90th.
 public nonisolated enum VO2MaxZones {
-    public enum Zone: Int, CaseIterable {
+    public enum Zone: Int, CaseIterable, Sendable {
         case poor, fair, good, excellent, superior
 
         public var rating: DayRating {
@@ -40,7 +40,7 @@ public nonisolated enum VO2MaxZones {
 /// Race times from VO₂ max with Jack Daniels' running formula, as Garmin's race predictor does
 /// from its own VO₂ max. Assumes training for the distance; real results vary with it.
 public nonisolated enum RacePredictor {
-    public enum Distance: CaseIterable {
+    public enum Distance: CaseIterable, Sendable {
         case fiveK, tenK, half, marathon
 
         public var meters: Double {
@@ -53,7 +53,7 @@ public nonisolated enum RacePredictor {
         }
     }
 
-    public enum Trend { case improving, steady, declining }
+    public enum Trend: Sendable { case improving, steady, declining }
 
     public static let distances = Distance.allCases
 
@@ -154,7 +154,7 @@ public nonisolated enum SessionRPE {
 /// how well the ratio predicts injury (Impellizzeri et al. 2020, Int J Sports Physiol Perform 15:907), so it's a
 /// guide to how fast load is changing, not a risk score.
 public nonisolated enum Strain {
-    public struct Ratio: Equatable {
+    public struct Ratio: Equatable, Sendable {
         let acute: Double
         let chronic: Double
         public var value: Double { acute / chronic }
@@ -187,7 +187,7 @@ public nonisolated enum Strain {
     }
 
     /// A day's load against the user's average day (#300).
-    public enum DayShare: Equatable {
+    public enum DayShare: Equatable, Sendable {
         /// Too few days to average, or an average of zero; `days` have heart rate.
         case learning(days: Int)
         /// 1 is an average day. `days` of the window have heart rate.
@@ -215,7 +215,7 @@ public nonisolated enum Strain {
     /// passed a threshold of their own; monotony above 2 is the warning later work takes from it (Clemente et al.
     /// 2019, PLOS ONE 14:e0225522). Foster counted rest days as zero load; a day's load here is all of its heart
     /// rate, so rest days count what they had.
-    public struct Week: Equatable {
+    public struct Week: Equatable, Sendable {
         /// The 7 days' total load.
         let load: Double
         public let monotony: Double
@@ -237,7 +237,7 @@ public nonisolated enum Strain {
     }
 
     /// Where a ratio falls against the sweet spot and the danger zone.
-    public enum Level { case low, optimal, high, veryHigh }
+    public enum Level: Sendable { case low, optimal, high, veryHigh }
 
     public static func level(_ ratio: Double) -> Level {
         if ratio >= dangerRatio { return .veryHigh }
@@ -288,7 +288,7 @@ public nonisolated enum LoadFocus {
 /// The morning's overnight HRV and resting heart rate measure that recovery directly, so when this morning's
 /// Recovery isn't Good while a workout's time hadn't run out, recovery runs on to the next morning's check.
 public nonisolated enum RecoveryTime {
-    public struct Workout: Equatable {
+    public struct Workout: Equatable, Sendable {
         let end: Date
         let duration: TimeInterval
         /// Nil without heart rate, counted as low intensity.
@@ -359,7 +359,7 @@ public nonisolated enum RecoveryTime {
 /// record, so it's left out. Garmin's weighting isn't published and
 /// no study has validated one, so like Recovery the rating counts the inputs that are off.
 public nonisolated enum TrainingReadiness {
-    public struct Input {
+    public struct Input: Sendable {
         public var sleepScore: DayRating?
         /// Whether Recovery Time is still counting down.
         public var recovering: Bool?
@@ -381,7 +381,7 @@ public nonisolated enum TrainingReadiness {
         }
     }
 
-    public struct Result: Codable, Equatable {
+    public struct Result: Codable, Equatable, Sendable {
         public let rating: DayRating
         public let measured: Int
         /// The inputs past their threshold, in the order they're named.
@@ -392,7 +392,7 @@ public nonisolated enum TrainingReadiness {
     }
 
     /// An input that can be off. HRV keeps its status, as unbalanced and low read differently.
-    public enum Factor: Codable, Equatable {
+    public enum Factor: Codable, Equatable, Sendable {
         case sleepScore, recovery, hrv(HRVStatus.State), load, recentSleep
     }
 
@@ -416,7 +416,7 @@ public nonisolated enum TrainingReadiness {
 
 /// Time and heart rate for each kilometer of a workout.
 public nonisolated enum Splits {
-    public struct Split: Equatable {
+    public struct Split: Equatable, Sendable {
         /// Meters in this split: the full length, or less for the last one.
         public let meters: Double
         public let duration: TimeInterval

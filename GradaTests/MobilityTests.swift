@@ -88,6 +88,7 @@ struct MobilityTests {
     }
 
     /// HealthKit keeps percentages as fractions; the store keeps them as percent.
+    @MainActor
     @Test func healthKitUnitsConvert() {
         #expect(QuantityMetric.walkingSteadiness.convert(HKQuantity(unit: .percent(), doubleValue: 0.92)) == 92)
         #expect(QuantityMetric.walkingAsymmetry.convert(HKQuantity(unit: .percent(), doubleValue: 0.03)) == 3)

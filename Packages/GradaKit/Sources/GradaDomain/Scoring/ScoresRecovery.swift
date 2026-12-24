@@ -4,7 +4,7 @@ import Foundation
 /// how many crossed it, like Health Status. No study has validated a formula that weighs these inputs into one
 /// number (WHOOP's isn't published), so none is made up here.
 public nonisolated enum Recovery {
-    public struct Input {
+    public struct Input: Sendable {
         /// Overnight HRV (ms).
         var hrv: Double?
         /// Earlier nights, used as the baseline.
@@ -30,7 +30,7 @@ public nonisolated enum Recovery {
         }
     }
 
-    public struct Result: Equatable {
+    public struct Result: Equatable, Sendable {
         /// Good with no input off, Fair with one, Poor with two or more.
         public let rating: DayRating
         /// Inputs measured with enough history to judge.
@@ -56,8 +56,8 @@ public nonisolated enum Recovery {
     static let minimumLogHRVSD = 0.05
 
     /// One input against its threshold, for the detail screen.
-    public struct Check: Equatable {
-        public enum Kind { case hrv, restingHeartRate, sleep, breathing }
+    public struct Check: Equatable, Sendable {
+        public enum Kind: Sendable { case hrv, restingHeartRate, sleep, breathing }
 
         public let kind: Kind
         public let value: Double
@@ -110,8 +110,8 @@ public nonisolated enum Recovery {
 }
 
 /// The personal values scores are built on, as Settings shows them.
-public nonisolated struct HealthProfile: Equatable {
-    public enum MaxHeartRateSource: Equatable { case age, highestRecorded }
+public nonisolated struct HealthProfile: Equatable, Sendable {
+    public enum MaxHeartRateSource: Equatable, Sendable { case age, highestRecorded }
 
     public var age: Int?
     public var sex: BiologicalSex?
@@ -194,12 +194,12 @@ public nonisolated enum Resources {
     private static let heartRateCarry: TimeInterval = 15 * 60
 
     /// What charged or drained the level during a step.
-    public enum Cause: CaseIterable {
+    public enum Cause: CaseIterable, Sendable {
         case sleep, rest, awake, raisedHeartRate, workout
     }
 
     /// One 5-minute step: the level at its start, and what changed it by the next step.
-    public struct Step: Equatable {
+    public struct Step: Equatable, Sendable {
         public let date: Date
         public let level: Double
         let cause: Cause
@@ -345,7 +345,7 @@ public nonisolated enum Resources {
 /// Like Garmin HRV Status: the average overnight HRV of the last 7 nights against a personal baseline
 /// from the nights before them.
 public nonisolated enum HRVStatus {
-    public enum State: Codable, Equatable {
+    public enum State: Codable, Equatable, Sendable {
         case balanced, unbalanced, low
 
         public var rating: DayRating {
@@ -357,7 +357,7 @@ public nonisolated enum HRVStatus {
         }
     }
 
-    public struct Result: Equatable {
+    public struct Result: Equatable, Sendable {
         public let average: Double
         public let baseline: ClosedRange<Double>
         public let state: State

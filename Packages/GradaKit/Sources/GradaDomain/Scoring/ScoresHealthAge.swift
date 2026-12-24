@@ -6,7 +6,7 @@ import Foundation
 /// 8 years (Finch et al. 1990), so years = 8 × log₂(risk ratio). The studies adjusted for different things and the
 /// inputs overlap (fit people also walk more), so the sum somewhat overstates the total.
 public nonisolated enum HealthAge {
-    public struct Input {
+    public struct Input: Sendable {
         var age: Int
         /// Needed for the VO₂ max and resting heart rate norms; without it those two are left out.
         var sex: BiologicalSex? = nil
@@ -29,8 +29,8 @@ public nonisolated enum HealthAge {
         }
     }
 
-    public struct Impact: Equatable {
-        public enum Kind { case vo2Max, restingHeartRate, steps, sleep, exercise }
+    public struct Impact: Equatable, Sendable {
+        public enum Kind: Sendable { case vo2Max, restingHeartRate, steps, sleep, exercise }
 
         public let kind: Kind
         /// Positive adds years, negative takes them away.

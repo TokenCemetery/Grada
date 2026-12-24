@@ -8,7 +8,7 @@ import os
 /// to import again on a schedule, and a scheduled import's empty batch would clear the days they filled. Files arrive
 /// through `read(_:)` only, and `HealthImporter` is handed this source separately (#122).
 public final class FITFileSource: LiveHealthSource {
-    public var id: String { FITImport.sourceID }
+    public nonisolated var id: String { FITImport.sourceID }
 
     private let timelineURL: URL
     private let calendar: Calendar

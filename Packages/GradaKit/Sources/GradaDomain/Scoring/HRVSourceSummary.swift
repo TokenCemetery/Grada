@@ -4,8 +4,8 @@ import Foundation
 /// the sources of the nights before it, which form its baseline. Each night uses the first source in the overnight
 /// vitals order that has HRV for it, so the baseline can mix sources; nights without a reading are counted as gaps,
 /// never as measurements.
-public nonisolated struct HRVSourceSummary: Equatable {
-    public struct Share: Equatable {
+public nonisolated struct HRVSourceSummary: Equatable, Sendable {
+    public struct Share: Equatable, Sendable {
         public let source: NightSource
         public let nights: Int
     }

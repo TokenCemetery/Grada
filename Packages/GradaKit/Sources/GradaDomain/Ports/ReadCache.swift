@@ -58,7 +58,7 @@ public nonisolated final class ReadCache: @unchecked Sendable {
     /// With a `generation` that has passed, `read` is made for this caller alone: its rows may be older than the last
     /// save, so its result isn't kept for others, and what others kept isn't from its rows (#336).
     public func value<T>(_ key: String, lifetime: TimeInterval? = nil, isDetail: Bool = false, generation: Int? = nil,
-                  _ read: @escaping () async throws -> T) async throws -> T {
+                  _ read: @escaping @Sendable () async throws -> T) async throws -> T {
         let task: Task<Box, Error> = lock.withLock {
             if let generation, generation != clears {
                 reads += 1

@@ -25,7 +25,7 @@ public final class GarminSource: HealthSource, GarminConnection {
     nonisolated static let sourceID = "garminConnect"
     /// Shown in Settings › Data Source and on each metric's "Data from".
     nonisolated static let originName = "Garmin Connect (direct)"
-    public var id: String { Self.sourceID }
+    public nonisolated var id: String { Self.sourceID }
     public var name: String { "Garmin Connect" }
 
     public private(set) var isConnected: Bool
@@ -57,7 +57,7 @@ public final class GarminSource: HealthSource, GarminConnection {
     @ObservationIgnored private var sleepDays: [Date: CachedDay<[Date: SleepPeriod]>] = [:]
     /// `values` is nil if the request failed. Sleep is requested for several days at once, so each of them holds
     /// the same request.
-    private struct CachedDay<Value> {
+    private struct CachedDay<Value: Sendable> {
         let fetched: Date
         let values: Task<Value?, Never>
         var failed = false

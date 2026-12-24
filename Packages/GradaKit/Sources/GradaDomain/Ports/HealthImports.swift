@@ -132,14 +132,14 @@ public struct HealthAccessCheck: Sendable {
 }
 
 /// How a source is named to the user; `GradaPresentation/Text` words it.
-public nonisolated enum HealthSourceName: Equatable {
+public nonisolated enum HealthSourceName: Equatable, Sendable {
     /// A `HealthSource.name`, such as "Apple Health": the same in every language.
     case named(String)
     case fitFiles
 }
 
 /// A source the user can order in Settings › Data Source › Priority.
-public struct HealthSourceConnection: Identifiable {
+public struct HealthSourceConnection: Identifiable, Sendable {
     public let id: String
     public let name: HealthSourceName
 

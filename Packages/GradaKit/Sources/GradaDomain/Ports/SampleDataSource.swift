@@ -2,7 +2,7 @@ import Foundation
 
 /// Made-up but realistic data for SwiftUI previews and the simulator, which has no Health data.
 /// Enable in the app with the `-SampleData` launch argument.
-public nonisolated struct SampleDataSource: HealthDataSource {
+public nonisolated struct SampleDataSource: HealthDataSource, Sendable {
     var calendar: Calendar = .current
 
     public init(calendar: Calendar = .current) {
@@ -282,7 +282,7 @@ public nonisolated struct SampleDataSource: HealthDataSource {
 }
 
 /// Deterministic generator so previews look the same every time.
-public nonisolated struct SeededRandom {
+public nonisolated struct SeededRandom: Sendable {
     private var state: UInt64
 
     public init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }

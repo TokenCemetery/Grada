@@ -6,13 +6,13 @@ public nonisolated enum GarminFailure: Error, Equatable {
 }
 
 /// Why an import from Garmin failed, and on which request; `GradaPresentation/Text` words it.
-public nonisolated struct GarminSyncError {
+public nonisolated struct GarminSyncError: Sendable {
     /// Raw values are for the log only.
-    public enum Request: String, CaseIterable {
+    public enum Request: String, CaseIterable, Sendable {
         case dailySummaries, sleep, hrv, activities, heartRate
     }
 
-    public enum Cause {
+    public enum Cause: Sendable {
         case garmin(GarminFailure)
         /// Names the field, so a change in Garmin's JSON can be found from a screenshot. `path` is empty at the top level.
         case unexpectedData(path: String, detail: String)

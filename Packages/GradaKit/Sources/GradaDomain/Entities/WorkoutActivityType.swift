@@ -2,7 +2,7 @@ import Foundation
 
 /// The workout types Grada names. Raw values are `HKWorkoutActivityType`'s and are stored with every workout, so they
 /// must never change; a stored value outside this list shows as a generic workout.
-public nonisolated enum WorkoutActivityType: Int, CaseIterable {
+public nonisolated enum WorkoutActivityType: Int, CaseIterable, Sendable {
     case cycling = 13
     case elliptical = 16
     case functionalStrengthTraining = 20

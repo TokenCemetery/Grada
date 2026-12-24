@@ -162,7 +162,7 @@ public final class HomeModel {
         builder.goals = goals
         await withTaskGroup(of: (CardID, LoadState<CardSnapshot>?).self) { group in
             for card in Set(cards) {
-                group.addTask { [logger] in
+                group.addTask { [logger, builder] in
                     (card, await LoadState.reading(card.kind.rawValue, logger: logger) {
                         try await builder.snapshot(for: card.kind, variant: card.variant)
                     })

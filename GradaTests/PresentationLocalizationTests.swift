@@ -38,6 +38,7 @@ struct PresentationLocalizationTests {
     }
 
     /// These are passed as literals to an initializer that looks them up, not to `String(localized:)`.
+    @MainActor
     @Test func studySummary() throws {
         let summary = MetricSource.garber2011.supports
         #expect(summary == "Effort bands as a share of heart rate reserve")

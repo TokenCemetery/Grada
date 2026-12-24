@@ -1,6 +1,6 @@
 import Foundation
 
-public nonisolated enum CardSize {
+public nonisolated enum CardSize: Sendable {
     /// One column.
     case square
     /// Two columns with a square beside it when one is available, otherwise the full width.
@@ -9,7 +9,7 @@ public nonisolated enum CardSize {
     case big
 }
 
-public nonisolated enum CardCategory: CaseIterable {
+public nonisolated enum CardCategory: CaseIterable, Sendable {
     case status, sleep, heart, activity, training, body, history
 
     /// Also colors the icon on the widgets.
@@ -27,7 +27,7 @@ public nonisolated enum CardCategory: CaseIterable {
 }
 
 /// What a card's chart shows. The raw value is persisted, so don't rename cases.
-public nonisolated enum CardVariant: String, CaseIterable {
+public nonisolated enum CardVariant: String, CaseIterable, Sendable {
     /// Today against the goal or the personal normal range.
     case current
     /// The last 7 days, today last.
@@ -37,7 +37,7 @@ public nonisolated enum CardVariant: String, CaseIterable {
 }
 
 /// One card on Home: a metric and the variant it shows. A metric can sit on Home once per variant.
-public nonisolated struct CardID: Hashable, Identifiable {
+public nonisolated struct CardID: Hashable, Identifiable, Sendable {
     public let kind: CardKind
     public var variant: CardVariant = .current
 
@@ -55,7 +55,7 @@ public nonisolated struct CardID: Hashable, Identifiable {
 }
 
 /// Every card the home screen can show. The raw value is persisted, so don't rename cases.
-public nonisolated enum CardKind: String, CaseIterable, Identifiable {
+public nonisolated enum CardKind: String, CaseIterable, Identifiable, Sendable {
     case healthStatus, recovery, resources, healthAge
     case sleepDuration, sleepStages, sleepNeed, sleepConsistency, sleepScore
     case heartRate, restingHeartRate, hrv, hrvStatus, oxygenSaturation, respiratoryRate, wristTemperature

@@ -26,7 +26,7 @@ public nonisolated enum IntensityMinutes {
     /// any, otherwise Apple's exercise minutes. Nil on days with neither. The resting heart rate is the average of the
     /// last `baselineDays` days.
     public static func byDay(_ count: Int, source: HealthDataSource, calendar: Calendar, now: Date,
-                             baselineDays: Int = 30) async throws -> [DayValue] {
+                             baselineDays: Int = DailyScores.baselineNights) async throws -> [DayValue] {
         let days = calendar.dayStarts(count, endingOn: now)
         let heartRate = try await source.heartRate(in: DateInterval(start: days[0], end: max(now, days[count - 1])))
         let byDay = Dictionary(grouping: heartRate) { calendar.startOfDay(for: $0.date) }
@@ -51,7 +51,7 @@ public nonisolated enum IntensityMinutes {
 /// Waking time outside workouts split into the ACSM intensity bands by share of heart rate reserve
 /// (Garber et al. 2011, Med Sci Sports Exerc 43:1334, Table 1). Workouts are left to Intensity Minutes.
 public nonisolated enum DayIntensity {
-    public enum Band: Int, CaseIterable {
+    public enum Band: Int, CaseIterable, Sendable {
         /// Below 30% of heart rate reserve.
         case veryLight
         /// 30–39%.
@@ -95,7 +95,7 @@ public nonisolated enum DayIntensity {
 /// shows the Norwegian Olympic five-zone scale, whose zone 3, the band between the thresholds, is 82–87% of max
 /// heart rate; Sylta et al. 2014 (Int J Sports Physiol Perform 9:100) collapsed that scale into three zones.
 public nonisolated enum IntensityZones {
-    public enum Zone: Int, CaseIterable {
+    public enum Zone: Int, CaseIterable, Sendable {
         case low, threshold, high
     }
 

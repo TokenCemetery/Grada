@@ -3,7 +3,7 @@ import GradaDomain
 
 /// Kilometers, or miles in the US. Swims are measured in meters per 100 m (yards per 100 yd in the US),
 /// rides by speed.
-public struct DistanceUnits {
+public nonisolated struct DistanceUnits: Sendable {
     /// The workout's SF Symbol, which names the sport in any language; stored names follow the import's language.
     let symbol: String
     var isUS = !Units.usesMetric

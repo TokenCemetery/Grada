@@ -114,7 +114,7 @@ public nonisolated enum SleepConsistency {
 /// rating counts misses, like Recovery.
 public nonisolated enum SleepScore {
     /// One night's continuity, from its first to its last minute asleep.
-    public struct Quality: Equatable {
+    public struct Quality: Equatable, Sendable {
         let asleep: TimeInterval
         /// Time awake between falling asleep and the final wake-up (WASO), gaps in the record included.
         let wakeAfterOnset: TimeInterval
@@ -123,9 +123,9 @@ public nonisolated enum SleepScore {
     }
 
     /// What a night is checked for, in the order misses are named.
-    public enum Indicator { case duration, timeAwake, awakenings, regularity }
+    public enum Indicator: Sendable { case duration, timeAwake, awakenings, regularity }
 
-    public struct Result: Equatable {
+    public struct Result: Equatable, Sendable {
         public let score: Int
         public let rating: DayRating
         /// The indicators missed, in the order they're named.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// One card as the widgets show it, already formatted and colored by the app, so a widget only draws it.
-public nonisolated struct WidgetCard: Codable, Hashable, Identifiable {
+public nonisolated struct WidgetCard: Codable, Hashable, Identifiable, Sendable {
     /// The `CardKind` raw value.
     public let id: String
     public let title: String
@@ -40,7 +40,7 @@ public nonisolated struct WidgetCard: Codable, Hashable, Identifiable {
 
 /// The cards the app last wrote for the widgets. Stays in the App Group container on this device: no iCloud,
 /// no network (#129).
-public nonisolated struct WidgetCards: Codable {
+public nonisolated struct WidgetCards: Codable, Sendable {
     static let appGroup = "group.com.GitHub.TokenCemetery.Grada"
     /// The widget's kind in WidgetKit.
     public static let widgetKind = "GradaCard"

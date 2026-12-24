@@ -1,7 +1,7 @@
 import Foundation
 
 /// Metrics the user has a goal for. The raw value is persisted, so don't rename cases.
-public nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
+public nonisolated enum GoalMetric: String, CaseIterable, Identifiable, Sendable {
     case steps, floors, activeEnergy, sleep, intensityMinutes, workouts
 
     public var id: String { rawValue }
@@ -39,7 +39,7 @@ public nonisolated enum GoalMetric: String, CaseIterable, Identifiable {
 }
 
 /// Starting goals for people with different needs. Sleep isn't part of a preset: it follows Sleep need.
-public nonisolated enum GoalPreset: String, CaseIterable, Identifiable {
+public nonisolated enum GoalPreset: String, CaseIterable, Identifiable, Sendable {
     case gentle, balanced, active, athlete
 
     public var id: String { rawValue }
@@ -55,9 +55,9 @@ public nonisolated enum GoalPreset: String, CaseIterable, Identifiable {
 }
 
 /// One goal change. `effectiveFrom` is the start of the first day it applies to.
-public nonisolated struct GoalEntry: Equatable {
+public nonisolated struct GoalEntry: Equatable, Sendable {
     /// The raw value is persisted, so don't rename cases.
-    public enum Reason: String { case preset, lastWeek, automatic, edit, learning, calibrated }
+    public enum Reason: String, Sendable { case preset, lastWeek, automatic, edit, learning, calibrated }
 
     public let metric: GoalMetric
     public let value: Double
@@ -77,7 +77,7 @@ public nonisolated struct GoalEntry: Equatable {
     }
 }
 
-public nonisolated struct GoalReview: Equatable {
+public nonisolated struct GoalReview: Equatable, Sendable {
     public let boundary: Date
     public let strongWeeks: Int
 
@@ -88,7 +88,7 @@ public nonisolated struct GoalReview: Equatable {
 }
 
 /// Every goal change, so past days are rated against the goal they had.
-public nonisolated struct GoalHistory: Equatable {
+public nonisolated struct GoalHistory: Equatable, Sendable {
     /// Oldest first.
     private(set) var entries: [GoalEntry]
     public var calendar: Calendar = .current

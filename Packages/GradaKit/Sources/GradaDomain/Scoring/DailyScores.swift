@@ -2,7 +2,7 @@ import Foundation
 
 /// The day-by-day scores behind the cards, trends and reports, and the weekly goal review's decision. Numbers only:
 /// `SnapshotBuilder` puts them in words.
-public nonisolated struct DailyScores {
+public nonisolated struct DailyScores: Sendable {
     let source: HealthDataSource
     let calendar: Calendar
     /// The moment scores are worked out for: now, or the end of a past day.
@@ -23,7 +23,7 @@ public nonisolated struct DailyScores {
         self.memo = memo
     }
 
-    /// History used for personal normal ranges.
+    /// History used for personal normal ranges, on the cards, trends and calendar alike.
     public static let baselineNights = 30
     private let baselineDays = DailyScores.baselineNights
 

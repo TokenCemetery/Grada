@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the calendar shows: how days are drawn and which cards a day's sheet holds.
-public nonisolated enum CalendarMetric: String, CaseIterable, Identifiable {
+public nonisolated enum CalendarMetric: String, CaseIterable, Identifiable, Sendable {
     /// Vitals against their normal range.
     case health
     /// The recovery score, which already covers sleep.

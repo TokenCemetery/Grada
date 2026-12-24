@@ -1,6 +1,5 @@
 import Foundation
 import Testing
-@testable import Grada
 @testable import GradaDomain
 @testable import GradaPresentation
 
@@ -141,6 +140,7 @@ struct DayPlanTests {
         #expect(FollowUp.steps(goal: 8_000, steps: nil) == nil)
     }
 
+    @MainActor
     @Test func followUpOrderPutsTheFocusFirst() {
         #expect(DailyReport.followUpOrder(.training) == [.training, .bedtime])
         #expect(DailyReport.followUpOrder(nil) == [.bedtime])

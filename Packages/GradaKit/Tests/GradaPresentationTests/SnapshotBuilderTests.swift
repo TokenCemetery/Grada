@@ -709,7 +709,7 @@ struct DayIntensityTests {
 private struct StrainHistorySource: HealthDataSource {
     let base = SampleDataSource()
     /// Days ago (0 is today) to the hour's heart rate; nil leaves the day without heart rate.
-    let bpm: (Int) -> Double?
+    let bpm: @Sendable (Int) -> Double?
 
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         let calendar = Calendar.current
@@ -775,7 +775,7 @@ struct StrainCardTests {
 /// Vitals for Health Status (#281): `value(metric, daysAgo)` per day, 0 being last night; HRV is read per night.
 private struct VitalsSource: HealthDataSource {
     let base = SampleDataSource()
-    let value: (QuantityMetric, Int) -> Double?
+    let value: @Sendable (QuantityMetric, Int) -> Double?
 
     private func series(_ metric: QuantityMetric, days: Int) -> [DayValue] {
         let today = Calendar.current.startOfDay(for: .now)

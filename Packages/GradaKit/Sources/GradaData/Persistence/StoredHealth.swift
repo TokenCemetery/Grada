@@ -213,7 +213,8 @@ nonisolated struct StoredHealthData: HealthDataSource {
     /// Read on each call, not once: the app keeps one value past midnight.
     var now: @Sendable () -> Date = { .now }
     /// Where `EnteredProfile` and `SourcePriority` are kept.
-    var defaults: UserDefaults = .standard
+    /// `UserDefaults` is safe to use from any thread, but the SDK doesn't declare it `Sendable`.
+    nonisolated(unsafe) var defaults: UserDefaults = .standard
     /// Rows from `loadedSince` on, set by `withDaysLoaded(_:)`; nil to fetch on each read. Fetching costs
     /// about the same per row whatever is read, so a calendar of years of days fetched once per metric was slow.
     var loadedRows: [String: [StoredDay]]?

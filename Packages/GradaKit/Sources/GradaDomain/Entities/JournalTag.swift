@@ -2,21 +2,21 @@ import Foundation
 
 /// Built-in journal tags: only those Grada can calculate with, flag a night with, or fill from health data
 /// (#102). The raw value is persisted, so don't rename cases; entries of removed tags are ignored.
-public nonisolated enum JournalTag: String, CaseIterable, Identifiable {
+public nonisolated enum JournalTag: String, CaseIterable, Identifiable, Sendable {
     case alcohol, caffeine, nap
     case illness
     case travel, nightShift, outdoorTime
     case meditation
 
-    public enum Group: CaseIterable {
+    public enum Group: CaseIterable, Sendable {
         case lifestyle, health, situation, recovery
 
         public var tags: [JournalTag] { JournalTag.allCases.filter { $0.group == self } }
     }
 
     /// What an amount tag counts, and the steps it's entered in.
-    public struct Amount {
-        public enum Unit { case drinks, cups, minutes }
+    public struct Amount: Sendable {
+        public enum Unit: Sendable { case drinks, cups, minutes }
 
         public let unit: Unit
         public let step: Double

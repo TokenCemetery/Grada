@@ -2,9 +2,9 @@ import Foundation
 
 /// A day of menstrual flow logged in Apple Health by Cycle Tracking, Clue, Flo or another app (#137). Grada only
 /// reads it, never stores it.
-public nonisolated struct FlowDay: Equatable {
+public nonisolated struct FlowDay: Equatable, Sendable {
     /// Apple Health's flow values; raw values match `HKCategoryValueVaginalBleeding`.
-    public enum Flow: Int, Comparable {
+    public enum Flow: Int, Comparable, Sendable {
         case unspecified = 1, light, medium, heavy, none
 
         /// A period day; "none" is logged to say there was no flow.
@@ -86,18 +86,18 @@ public nonisolated enum Cycle {
 
 /// A fertility sign logged in Apple Health (#138): a basal body temperature, an ovulation test or cervical mucus.
 /// Grada only reads it, never stores it.
-public nonisolated struct CycleSign: Equatable {
+public nonisolated struct CycleSign: Equatable, Sendable {
     /// Raw values match `HKCategoryValueOvulationTestResult`.
-    public enum OvulationTest: Int {
+    public enum OvulationTest: Int, Sendable {
         case negative = 1, luteinizingHormoneSurge, indeterminate, estrogenSurge
     }
 
     /// Raw values match `HKCategoryValueCervicalMucusQuality`.
-    public enum CervicalMucus: Int {
+    public enum CervicalMucus: Int, Sendable {
         case dry = 1, sticky, creamy, watery, eggWhite
     }
 
-    public enum Kind: Equatable {
+    public enum Kind: Equatable, Sendable {
         /// In °C.
         case basalTemperature(Double)
         case ovulationTest(OvulationTest)
@@ -135,7 +135,7 @@ nonisolated extension Cycle {
     /// When the next period is likely to start: from the last start, the mean of the last `predictionCycles`
     /// complete cycle lengths ± their sample standard deviation. Nil with fewer than `minimumCycles` cycles, or once
     /// the whole range has passed.
-    public struct Prediction: Equatable {
+    public struct Prediction: Equatable, Sendable {
         public let earliest: Date
         public let latest: Date
 
@@ -153,8 +153,8 @@ nonisolated extension Cycle {
     }
 
     /// Ovulation supported by logged evidence, never counted back from a period.
-    public struct Ovulation: Equatable {
-        public enum Evidence: Equatable {
+    public struct Ovulation: Equatable, Sendable {
+        public enum Evidence: Equatable, Sendable {
             /// A positive (luteinizing-hormone surge) ovulation test the day before the first marked day.
             case lhTest
             /// A sustained rise by the three-over-six rule in basal body or sleeping wrist temperature.

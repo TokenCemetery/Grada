@@ -2,10 +2,10 @@ import Foundation
 import GradaDomain
 
 /// Everything a card needs to render, already formatted.
-public nonisolated struct CardSnapshot {
+public nonisolated struct CardSnapshot: Sendable {
     public enum Tone: Sendable { case neutral, good, warning }
 
-    public enum Chart {
+    public enum Chart: Sendable {
         case none
         /// Seven values, oldest first; the last one is today. With a target, a full bar means the target was reached.
         /// With ratings, each day's bar takes its rating's color.
@@ -47,7 +47,7 @@ public nonisolated struct CardSnapshot {
         }
     }
 
-    public enum Detail {
+    public enum Detail: Sendable {
         case none
         case sleepStages([SleepStage: TimeInterval])
         case workout(WorkoutSummary)
@@ -187,7 +187,7 @@ public nonisolated struct WorkoutDay: Equatable, Sendable {
     }
 }
 
-public nonisolated struct VitalStatus: Equatable {
+public nonisolated struct VitalStatus: Equatable, Sendable {
     public enum State: Sendable { case inRange, outOfRange, calibrating, noData }
 
     public let name: String

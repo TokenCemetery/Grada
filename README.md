@@ -120,7 +120,11 @@ The tests that need only the package run on the Mac, without a simulator:
 swift test --package-path Packages/GradaKit
 ```
 
-The rest are in `GradaTests` and run inside the app. They check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:
+They use English and US formats whatever the Mac's language and region: each test target links `PinnedLocale`, which sets both as the tests load.
+
+⌘U in Xcode doesn't run these tests. It runs the `Grada` scheme, which has only `GradaTests` and `GradaUITests`: Xcode 27.3 ignores the test targets of a local package there, whether the scheme or a test plan lists them. Run the command above as well.
+
+The rest are in `GradaTests` and run inside the app. They check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U. From the repository root, the same command CI uses also pins the region:
 
 ```bash
 xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iOS Simulator,name=iPhone 15" -only-testing:GradaTests -testLanguage en -testRegion US CODE_SIGNING_ALLOWED=NO

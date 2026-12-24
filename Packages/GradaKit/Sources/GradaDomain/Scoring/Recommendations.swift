@@ -2,7 +2,7 @@ import Foundation
 
 /// A short recommendation and the reason for it, always shown together: what it's about, with the numbers its
 /// sentences need. `Codable` because a body warning is part of the saved `TrainingPlan.Basis`.
-public nonisolated enum Recommendation: Codable, Equatable {
+public nonisolated enum Recommendation: Codable, Equatable, Sendable {
     /// `over` is how far past the goal, nil when right on it.
     case stepsGoalReached(today: Double, goal: Double, over: Double?)
     case stepsLeft(Double, goal: Double, minutes: Int)
@@ -142,7 +142,7 @@ public nonisolated enum Recommendations {
 /// Grada's choice.
 public nonisolated enum Bedtime {
     /// One recorded night: when sleep started and ended.
-    public struct Night: Equatable {
+    public struct Night: Equatable, Sendable {
         let wakeDay: Date
         let start: Date
         let end: Date
@@ -154,7 +154,7 @@ public nonisolated enum Bedtime {
         }
     }
 
-    public struct Plan: Codable, Equatable {
+    public struct Plan: Codable, Equatable, Sendable {
         public let bedtime: Date
         /// The wake-up the bedtime is for: the usual one, but on a weekend at most `weekendShift` after the weekday one.
         public let plannedWake: Date

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Raw data from one source for a range of days, ready to save.
-public nonisolated struct HealthBatch {
+public nonisolated struct HealthBatch: Sendable {
     /// Start of the first day ..< start of the day after the last.
     public var days: DateInterval
     public var daily: [QuantityMetric: [DayValue]] = [:]

@@ -2,8 +2,8 @@ import Foundation
 
 /// What FIT files the user picked add to Grada: workouts from activity files, and sleep stages, overnight
 /// HRV and resting heart rate from a watch's daily files. Read on the device; nothing is uploaded.
-public nonisolated struct FITImport {
-    public struct Failure: Equatable {
+public nonisolated struct FITImport: Sendable {
+    public struct Failure: Equatable, Sendable {
         public let file: String
         public let reason: Reason
 
@@ -13,7 +13,7 @@ public nonisolated struct FITImport {
         }
     }
 
-    public enum Reason: Equatable {
+    public enum Reason: Equatable, Sendable {
         /// A zip file, which Grada doesn't open.
         case zipped
         case undecodable(FITError)

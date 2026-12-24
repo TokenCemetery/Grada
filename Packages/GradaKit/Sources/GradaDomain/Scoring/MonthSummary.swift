@@ -7,8 +7,8 @@ import Foundation
 /// to one person's day-to-day SD is Grada's estimate. It must also fall outside the 95% interval of the two
 /// averages (Welch's t-test, as in `TagEffect`): 0.2 SD of daily values is under one standard error of a monthly
 /// difference, so noise alone passed it about 44% of the time (#238).
-public nonisolated struct MonthSummary: Equatable {
-    public enum Metric: CaseIterable {
+public nonisolated struct MonthSummary: Equatable, Sendable {
+    public enum Metric: CaseIterable, Sendable {
         case steps, exercise, restingHeartRate, hrv, sleep, vo2Max
 
         /// The card whose title, symbol and color it borrows.
@@ -51,7 +51,7 @@ public nonisolated struct MonthSummary: Equatable {
         var resolution: Double { decimals.map { pow(10, -Double($0 + 1)) } ?? 60 }
     }
 
-    public enum Change: Equatable {
+    public enum Change: Equatable, Sendable {
         /// One of the months has too few days with data.
         case unknown
         /// Within the smallest change that matters or within what day-to-day noise explains.
@@ -60,7 +60,7 @@ public nonisolated struct MonthSummary: Equatable {
         case changed(Double)
     }
 
-    public struct Row: Equatable {
+    public struct Row: Equatable, Sendable {
         public let metric: Metric
         /// Nil with fewer than `metric.minimumDays` days of data.
         public let average: Double?

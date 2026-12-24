@@ -15,7 +15,7 @@ public final class HealthKitReader: HealthSource {
 
     public init() {}
 
-    public var id: String { HealthSourceID.appleHealth }
+    public nonisolated var id: String { HealthSourceID.appleHealth }
     public var name: String { "Apple Health" }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }

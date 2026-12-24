@@ -483,6 +483,7 @@ struct ScoreBreakdownTests {
     }
 }
 
+@MainActor
 struct RelatedCardTests {
     @Test func retiredInputsLinkToTheirReplacement() {
         #expect(CardKind.recovery.related.title == "Based on")

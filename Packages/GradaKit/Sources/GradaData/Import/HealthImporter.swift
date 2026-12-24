@@ -628,7 +628,7 @@ public final class HealthImporter: HealthImports {
 
     /// Calls the writer from off the main actor. A `@ModelActor` called from the main thread runs there, not on
     /// its own queue, so the hop has to come first.
-    @concurrent func withWriter<T>(_ work: (HealthStoreWriter) async throws -> T) async rethrows -> T {
+    @concurrent func withWriter<T: Sendable>(_ work: @Sendable (HealthStoreWriter) async throws -> T) async rethrows -> T {
         try await work(writer)
     }
 }

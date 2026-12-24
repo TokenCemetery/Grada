@@ -2,7 +2,7 @@ import Foundation
 import GradaDomain
 
 /// Turns raw Apple Health data into card snapshots. All calculations run on the device.
-public nonisolated struct SnapshotBuilder {
+public nonisolated struct SnapshotBuilder: Sendable {
     let source: HealthDataSource
     var calendar: Calendar = .current { didSet { memo = ReadCache() } }
     public var now: Date = .now { didSet { memo = ReadCache() } }

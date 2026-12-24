@@ -1,6 +1,6 @@
 import Foundation
 
-public nonisolated struct GoalCalibrationReadError: LocalizedError {
+public nonisolated struct GoalCalibrationReadError: LocalizedError, Sendable {
     public let partial: [GoalMetric: GoalCalibration]
     let underlying: any Error
 
@@ -39,7 +39,7 @@ nonisolated extension GoalMetric {
     }
 }
 
-public nonisolated struct GoalCalibration: Equatable {
+public nonisolated struct GoalCalibration: Equatable, Sendable {
     public let metric: GoalMetric
     public let value: Double
     public let observationCount: Int

@@ -8,7 +8,7 @@ import Foundation
 /// activity time, intake and menstrual flow from the first source with any; heart rate recovery and effort from each
 /// workout's own source.
 @MainActor
-public protocol LiveHealthSource: AnyObject {
+public protocol LiveHealthSource: AnyObject, Sendable {
     /// Stored with every value from this source, so it must never change once shipped.
     nonisolated var id: String { get }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue]

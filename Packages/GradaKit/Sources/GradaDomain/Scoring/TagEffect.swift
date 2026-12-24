@@ -7,8 +7,8 @@ import Foundation
 /// Welch's degrees of freedom rather than 2, which is too lenient with 5 nights a side. With night-to-night HRV
 /// varying 10–20%, a few nights can't separate a one-drink effect, and this keeps such noise from reading as an
 /// effect.
-public nonisolated struct TagEffect: Equatable {
-    public enum Metric: CaseIterable {
+public nonisolated struct TagEffect: Equatable, Sendable {
+    public enum Metric: CaseIterable, Sendable {
         case hrv, sleepingHeartRate, sleep, rem, deep, awake
 
         /// The unit `caption` shows a difference in: whole ms, whole bpm, whole minutes (`DurationText`) (#253).
@@ -25,7 +25,7 @@ public nonisolated struct TagEffect: Equatable {
         }
     }
 
-    public enum Change: Equatable {
+    public enum Change: Equatable, Sendable {
         /// Fewer than `minimumNights` nights on a side.
         case notEnough
         /// Within what the nights' own spread explains.
@@ -34,7 +34,7 @@ public nonisolated struct TagEffect: Equatable {
         case changed(Double)
     }
 
-    public struct Row: Equatable {
+    public struct Row: Equatable, Sendable {
         public let metric: Metric
         /// Nil with fewer than `minimumNights` nights.
         let with: Double?

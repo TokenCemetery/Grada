@@ -38,7 +38,7 @@ public final class CalendarModel {
     private let calendar: Calendar
     private let logger = Logger(subsystem: "Grada", category: "CalendarModel")
     /// Same history window the cards use for personal normal ranges.
-    private let baselineDays = 30
+    private let baselineDays = DailyScores.baselineNights
     /// Used when the source can't say where its data starts.
     private let fallbackDays = 365
     /// Months loaded back from the current one, so years of history don't load before the calendar shows.
@@ -182,7 +182,7 @@ public final class CalendarModel {
         await withTaskGroup(of: (CardKind, CardSnapshot?).self) { group in
             for card in Set(cards) {
                 let kind = card.kind
-                group.addTask { [logger] in
+                group.addTask { [logger, builder] in
                     do { return (kind, try await builder.snapshot(for: kind, variant: card.variant)) }
                     catch {
                         logger.error("Loading \(kind.rawValue) for a past day failed: \(error.localizedDescription)")

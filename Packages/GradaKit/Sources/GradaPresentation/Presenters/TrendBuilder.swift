@@ -95,7 +95,7 @@ public struct TrendBuilder {
     var goals = GoalHistory()
 
     /// History used for personal normal ranges, as on the cards.
-    private let baselineDays = 30
+    private let baselineDays = DailyScores.baselineNights
 
     /// False for cards that never chart a trend: Recovery Time's hours left change through the day (#205).
     public static func hasTrend(_ kind: CardKind) -> Bool { kind != .recoveryTime }

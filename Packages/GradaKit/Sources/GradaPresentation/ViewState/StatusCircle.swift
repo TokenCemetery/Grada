@@ -2,7 +2,7 @@ import Foundation
 import GradaDomain
 
 /// One Overall Status circle or My Day ring, read from the metric's own card so they never disagree (#300).
-public nonisolated struct StatusCircle: Equatable {
+public nonisolated struct StatusCircle: Equatable, Sendable {
     public enum Center: Equatable, Sendable {
         case text(String)
         /// Still learning; `progress` is days so far of days needed, e.g. 4/7, when it's known.

@@ -1,7 +1,7 @@
 import Foundation
 
 /// One calendar day's value; `value` is nil when Apple Health has nothing for that day.
-public nonisolated struct DayValue: Equatable {
+public nonisolated struct DayValue: Equatable, Sendable {
     public let day: Date
     public let value: Double?
 
@@ -12,7 +12,7 @@ public nonisolated struct DayValue: Equatable {
 }
 
 /// Quantity metrics read from Apple Health, in the units the app displays.
-public nonisolated enum QuantityMetric: CaseIterable {
+public nonisolated enum QuantityMetric: CaseIterable, Sendable {
     case restingHeartRate, hrv, oxygenSaturation, respiratoryRate, wristTemperature
     case steps, activeEnergy, exerciseMinutes, distance, floors, vo2Max
     /// From smart scales or entered by hand (#132): kilograms, percent, kilograms, centimeters.
@@ -77,7 +77,7 @@ public nonisolated enum QuantityMetric: CaseIterable {
 }
 
 /// Time Apple Health records for an activity, read live for journal suggestions.
-public nonisolated enum TimedActivity {
+public nonisolated enum TimedActivity: Sendable {
     /// Mindful sessions, such as Mindfulness or a meditation app.
     case mindfulness
     /// Time in daylight, measured by Apple Watch.
@@ -85,19 +85,19 @@ public nonisolated enum TimedActivity {
 }
 
 /// What Apple Health records someone drank on a day, read live for journal suggestions (#130).
-public nonisolated enum Intake {
+public nonisolated enum Intake: Sendable {
     /// Alcoholic drinks, as logged in a drink-tracking or nutrition app.
     case alcoholicDrinks
     /// Caffeine in milligrams.
     case caffeine
 }
 
-public nonisolated enum SleepStage: String, CaseIterable, Codable {
+public nonisolated enum SleepStage: String, CaseIterable, Codable, Sendable {
     case awake, rem, core, deep
 }
 
 /// Sleep that ended on `wakeDay`. Durations in seconds.
-public nonisolated struct SleepNight: Equatable {
+public nonisolated struct SleepNight: Equatable, Sendable {
     public let wakeDay: Date
     public var stages: [SleepStage: TimeInterval]
     /// Asleep time not split into stages (e.g. from apps without stage tracking).
@@ -151,7 +151,7 @@ public nonisolated enum HealthSourceID {
     public static let appleHealth = "appleHealth"
 }
 
-public nonisolated struct WorkoutSummary: Hashable {
+public nonisolated struct WorkoutSummary: Hashable, Sendable {
     /// The workout's ID in its source, e.g. the Apple Health sample UUID; stable across devices.
     public let id: String
     public let start: Date
@@ -185,7 +185,7 @@ public nonisolated struct WorkoutSummary: Hashable {
 }
 
 /// What a workout's own screen needs beyond its summary, read live from Apple Health on this device.
-public nonisolated struct WorkoutDetail: Equatable {
+public nonisolated struct WorkoutDetail: Equatable, Sendable {
     /// Heart rate readings during the workout, oldest first.
     public var heartRate: [TimedValue] = []
     public var maxHeartRate: Double?
@@ -217,7 +217,7 @@ public nonisolated struct WorkoutDetail: Equatable {
 }
 
 /// A workout's effort rating on Apple's 1–10 scale: the user's own, or else Apple's estimate (#134).
-public nonisolated struct WorkoutEffort: Equatable {
+public nonisolated struct WorkoutEffort: Equatable, Sendable {
     public let score: Double
     public let isEstimate: Bool
 
@@ -227,7 +227,7 @@ public nonisolated struct WorkoutEffort: Equatable {
     }
 }
 
-public nonisolated struct RoutePoint: Equatable {
+public nonisolated struct RoutePoint: Equatable, Sendable {
     public let latitude: Double
     public let longitude: Double
 
@@ -238,7 +238,7 @@ public nonisolated struct RoutePoint: Equatable {
 }
 
 /// A value at a point in time, e.g. the average heart rate of a 5-minute interval starting at `date`.
-public nonisolated struct TimedValue: Equatable {
+public nonisolated struct TimedValue: Equatable, Sendable {
     public let date: Date
     public let value: Double
 
@@ -249,7 +249,7 @@ public nonisolated struct TimedValue: Equatable {
 }
 
 /// A stretch of sleep in one stage. `stage` is nil for asleep time without stage detail.
-public nonisolated struct SleepPeriod: Equatable, Codable {
+public nonisolated struct SleepPeriod: Equatable, Codable, Sendable {
     public let start: Date
     public let end: Date
     public let stage: SleepStage?
@@ -263,7 +263,7 @@ public nonisolated struct SleepPeriod: Equatable, Codable {
 
 /// Vitals measured while asleep, for the night that ended on `wakeDay`. Daytime readings are
 /// left out: they move with stress, caffeine and activity, which makes them noisy for recovery.
-public nonisolated struct OvernightVitals: Equatable {
+public nonisolated struct OvernightVitals: Equatable, Sendable {
     public let wakeDay: Date
     /// Average HRV (SDNN, ms) of readings taken while asleep.
     public var hrv: Double?
@@ -353,7 +353,7 @@ public nonisolated struct OvernightVitals: Equatable {
 
 /// The kinds of imported data Grada keeps origins for, in the order Settings › Data Source lists them.
 /// Raw values are stored with each day, so they must never change.
-public nonisolated enum DataKind: String, CaseIterable, Identifiable {
+public nonisolated enum DataKind: String, CaseIterable, Identifiable, Sendable {
     case restingHeartRate, hrv, overnightHRV, oxygenSaturation, respiratoryRate, wristTemperature, vo2Max
     case bodyMass, bodyFat, leanBodyMass, height
     case bloodPressureSystolic, bloodPressureDiastolic
@@ -393,7 +393,7 @@ public nonisolated enum DataKind: String, CaseIterable, Identifiable {
 
 /// Where one night's overnight HRV came from: the connection Grada imported it through (its `LiveHealthSource.id`)
 /// and the apps or devices that connection named for it. Names are shown as stored; no device is inferred (#286).
-public nonisolated struct NightSource: Hashable {
+public nonisolated struct NightSource: Hashable, Sendable {
     public let connection: String
     public let origins: [String]
 
@@ -404,7 +404,7 @@ public nonisolated struct NightSource: Hashable {
 }
 
 /// An app or device whose data Grada used, and the last day it did.
-public nonisolated struct DataOrigin: Hashable {
+public nonisolated struct DataOrigin: Hashable, Sendable {
     public let name: String
     public let lastDay: Date
 
@@ -415,7 +415,7 @@ public nonisolated struct DataOrigin: Hashable {
 }
 
 /// Biological sex as Apple Health records it; zone tables like VO₂ max fitness depend on it.
-public nonisolated enum BiologicalSex: String { case female, male }
+public nonisolated enum BiologicalSex: String, Sendable { case female, male }
 
 /// Birth date and sex entered in Settings › Profile, for when Apple Health can't provide them (#99), and the
 /// name notifications greet with (#221). Kept in this device's settings.

@@ -5,6 +5,7 @@ import Testing
 @testable import GradaDomain
 @testable import GradaPresentation
 
+@MainActor
 struct ReportTests {
     private let today = Date(timeIntervalSince1970: 1_794_787_200)
 
@@ -22,7 +23,6 @@ struct ReportTests {
         return defaults
     }
 
-    @MainActor
     @Test func morningNotificationWaitsForTheWakeUp() {
         let wake = today.addingTimeInterval(7 * 3600)
         let early = today.addingTimeInterval(5 * 3600)
@@ -31,7 +31,6 @@ struct ReportTests {
                 "Newer data replaces the pending report")
     }
 
-    @MainActor
     @Test func morningNotificationAfterTheWakeUpIsSentOnce() {
         let wake = today.addingTimeInterval(7 * 3600)
         let late = today.addingTimeInterval(9 * 3600)
@@ -40,7 +39,6 @@ struct ReportTests {
         #expect(ReportNotifier.morningAction(now: late, wake: wake, today: today, scheduledDay: today) == .skip)
     }
 
-    @MainActor
     @Test func eveningNotificationIsRescheduledUntilItsTime() {
         let time = today.addingTimeInterval(22 * 3600)
         #expect(ReportNotifier.eveningAction(now: today.addingTimeInterval(18 * 3600), at: time) == .at(time))
@@ -100,7 +98,6 @@ struct ReportTests {
         return (morning, evening, strain)
     }
 
-    @MainActor
     @Test func adviceBeforeTheEveningIsTheMorningsThenAllDay() {
         let (morning, evening, strain) = adviceReports()
         // The steps focus takes the Steps card's advice: the target and what's left, with the pace once (#282).
@@ -113,7 +110,6 @@ struct ReportTests {
     }
 
     /// One walking row whatever the day's steps: before any data, under the target and past it (#282).
-    @MainActor
     @Test func stepsFocusShowsOneWalkingRow() throws {
         var (morning, evening, strain) = adviceReports()
         for steps in [nil, 7999, 8000, 9500] as [Double?] {
@@ -147,7 +143,6 @@ struct ReportTests {
         ])
     }
 
-    @MainActor
     @Test func adviceFromTheEveningIsTheEveningsThenAllDay() {
         var (morning, evening, strain) = adviceReports()
         evening.isEvening = true
@@ -161,7 +156,6 @@ struct ReportTests {
         ])
     }
 
-    @MainActor
     @Test func pastDaysHaveNoAdvice() {
         let morning = DailyReport(kind: .morning, hasData: true, day: today, calendar: calendar)
         let evening = DailyReport(kind: .evening, hasData: true, day: today, calendar: calendar)
@@ -194,7 +188,6 @@ struct ReportTests {
         #expect(ReportText.notification(.afternoon, name: "Oleg", "Just 2,400 steps to go.") == "Afternoon, Oleg. Just 2,400 steps to go.")
     }
 
-    @MainActor
     @Test func sampleDataHasBothReports() async throws {
         let defaults = try freshDefaults()
         let dayPlans = InMemoryDayPlans()
@@ -221,7 +214,6 @@ struct ReportTests {
     }
 
     /// The saved plan holds what decided the training, and its sentence is worded when shown (#320).
-    @MainActor
     @Test func theSavedTrainingReasonIsWordedWhenShown() async throws {
         let defaults = try freshDefaults()
         let builder = SnapshotBuilder(source: SampleDataSource())
@@ -243,7 +235,6 @@ struct ReportTests {
 
     /// The goal raised or lowered after the morning's steps focus was saved, with today's total between the two: the
     /// walking row counts toward the saved target, as the focus's follow-up does, and stays one row (#282).
-    @MainActor
     @Test(arguments: [(saved: -500.0, current: 1_000.0), (saved: 500.0, current: -1_000.0)])
     func walkingAdviceFollowsTheSavedFocusTarget(saved: Double, current: Double) async throws {
         // A store per case: the cases run in parallel, and a shared one let each wipe the other's saved plan on CI.
@@ -271,7 +262,6 @@ struct ReportTests {
         #expect(walking == [.recommendation(expected, caption: "Today's Focus")])
     }
 
-    @MainActor
     @Test func learningGoalsKeepProgressAndBedtimeWithoutCatchUpAdvice() async throws {
         let defaults = try freshDefaults()
         let dayPlans = InMemoryDayPlans()
@@ -305,7 +295,6 @@ struct ReportTests {
         #expect(suggestion.weeklyGoal == nil && suggestion.level != .hard)
     }
 
-    @MainActor
     @Test func historicalLearningMissesStaySuppressedAfterCalibration() async throws {
         let defaults = try freshDefaults()
         let dayPlans = InMemoryDayPlans()
@@ -325,7 +314,6 @@ struct ReportTests {
     }
 
     /// Past days' reports are kept until the data, goals or day change; today's are always rebuilt (#257).
-    @MainActor
     @Test func journalKeepsPastDaysReports() async throws {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
@@ -352,7 +340,6 @@ struct ReportTests {
     }
 
     /// The Sleep Need card asks for 7 nights and the evening report for 1; both must see the same debt (#220).
-    @MainActor
     @Test func sampleSleepDebtDoesNotDependOnTheNightsAskedFor() async throws {
         let source = SampleDataSource()
         let short = try await source.sleepNights(days: 14), long = try await source.sleepNights(days: 20)
@@ -365,7 +352,6 @@ struct ReportTests {
 
     /// Sample data's readiness depends on the weekday and the time of day (today's run ends at 07:45), so the test checks
     /// both directions rather than requiring one rating, which failed on days it was Poor (#264).
-    @MainActor
     @Test func trainingSuggestionAgreesWithTheReadinessCard() async throws {
         let builder = SnapshotBuilder(source: SampleDataSource())
         let card = try #require(try await builder.scores.readinessDays(7).last?.result)
@@ -383,7 +369,6 @@ struct ReportTests {
         }
     }
 
-    @MainActor
     @Test func morningFollowsUpOnYesterdaysPlan() async throws {
         let defaults = try freshDefaults()
         let dayPlans = InMemoryDayPlans()

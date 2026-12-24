@@ -83,7 +83,9 @@ public struct DailyReport {
         // Built in parallel, then read in order, so the warning and recommendations don't depend on which finishes first.
         let built = try await withThrowingTaskGroup(of: (CardKind, CardSnapshot).self) { group in
             for card in Set(cards) { group.addTask { (card, try await builder.snapshot(for: card)) } }
-            return try await group.reduce(into: [CardKind: CardSnapshot]()) { $0[$1.0] = $1.1 }
+            var built: [CardKind: CardSnapshot] = [:]
+            for try await (card, snapshot) in group { built[card] = snapshot }
+            return built
         }
         for card in cards {
             let snapshot = built[card]!

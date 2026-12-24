@@ -2,7 +2,7 @@ import Foundation
 
 /// A tag Grada suggests for a day from health data (#104). It's only shown: the journal keeps it once the user
 /// confirms it, so the journal stays the user's own record and calculations use only confirmed tags.
-public nonisolated struct JournalSuggestion: Equatable {
+public nonisolated struct JournalSuggestion: Equatable, Sendable {
     public let tag: JournalTag
     /// Why, worded by `reason`.
     public let basis: Basis
@@ -10,7 +10,7 @@ public nonisolated struct JournalSuggestion: Equatable {
     public var amount: Double?
 
     /// What in the health data suggests the tag.
-    public enum Basis: Equatable {
+    public enum Basis: Equatable, Sendable {
         /// The vitals outside the normal range, in the order given.
         case vitalsOff([Vital.Kind])
         /// Seconds asleep during the day, before rounding to the tag's steps.
@@ -24,8 +24,8 @@ public nonisolated struct JournalSuggestion: Equatable {
     }
 
     /// One vital from the night that ended on the day, with the nights before it.
-    public struct Vital {
-        public enum Kind { case hrv, restingHeartRate, breathing, temperature }
+    public struct Vital: Sendable {
+        public enum Kind: Sendable { case hrv, restingHeartRate, breathing, temperature }
         let kind: Kind
         let value: Double?
         let history: [Double]

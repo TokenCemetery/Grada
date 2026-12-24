@@ -5,7 +5,7 @@ import Foundation
 /// 90. When the two numbers fall in different categories, the higher one counts. The guideline bases a diagnosis on
 /// the average of several readings on several occasions, so a category here describes readings, not a diagnosis (#135).
 public nonisolated enum BloodPressure {
-    public enum Category: Int, CaseIterable, Comparable {
+    public enum Category: Int, CaseIterable, Comparable, Sendable {
         case normal, elevated, stage1, stage2
 
         public init(systolic: Double, diastolic: Double) {

@@ -27,7 +27,7 @@ public nonisolated enum Mobility {
     }
 
     /// Apple's own Walking Steadiness classes.
-    public enum Steadiness {
+    public enum Steadiness: Sendable {
         case ok, low, veryLow
 
         /// Apple's classification of a Walking Steadiness percentage; nil if Apple can't class it. The ranges are
