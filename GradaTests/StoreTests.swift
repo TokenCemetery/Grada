@@ -262,4 +262,45 @@ struct StoreTests {
         try elsewhere.mainContext.save()
         #expect(await eventually { store.history.value(.steps, on: today) == 7_500 })
     }
+
+    // MARK: Health data
+
+    /// A health import saves many times and changes nothing these stores read. Rows left unsaved in the main context
+    /// give a fetch away, because it would include them.
+    @Test func healthSavesCauseNoFetch() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let container = try ModelStores.makeContainer(in: directory)
+        container.mainContext.autosaveEnabled = false
+        let goals = GoalStore(container: container, source: SampleDataSource())
+        let home = HomeStore(container: container)
+        let journal = JournalStore(container: container)
+        container.mainContext.insert(goal(7_000))
+        container.mainContext.insert(HomeCard(steps, position: 0))
+        container.mainContext.insert(JournalEntry(day: today, tag: .alcohol, amount: 1))
+
+        let importer = ModelContext(container)
+        let summary = DaySummary(day: today, dayKey: DayKey.make(today, calendar: .current), source: "test")
+        let workout = WorkoutRecord(WorkoutSummary(id: "test", start: today, duration: 60, storedName: nil, symbol: "figure.run",
+                                                   energyKcal: nil, averageHeartRate: nil))
+        importer.insert(summary)
+        importer.insert(workout)
+        try importer.save()
+        summary.standHours = 3
+        try importer.save()
+        importer.delete(workout)
+        try importer.save()
+        // Notifications arrive on a later turn of the main queue.
+        try await Task.sleep(for: .seconds(1))
+        #expect(goals.history.isEmpty)
+        #expect(home.isEmpty)
+        #expect(journal.entries.isEmpty)
+
+        // A save of both kinds of data still counts.
+        summary.standHours = 4
+        importer.insert(JournalEntry(day: today, tag: .caffeine, amount: 1))
+        try importer.save()
+        #expect(await eventually { journal.entries.count == 2 && !goals.history.isEmpty && home.cards == [steps] })
+    }
 }

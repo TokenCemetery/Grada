@@ -14,7 +14,7 @@ import SwiftData
 /// `iCloud.com.GitHub.TokenCemetery.Grada`, and Background Modes › Remote notifications (#20).
 enum ModelStores {
     static let appModels: [any PersistentModel.Type] = [HomeCard.self, GoalChange.self, JournalEntry.self]
-    static let healthModels: [any PersistentModel.Type] = [DaySummary.self, WorkoutRecord.self]
+    nonisolated static var healthModels: [any PersistentModel.Type] { [DaySummary.self, WorkoutRecord.self] }
     static var schema: Schema { Schema(appModels + healthModels) }
 
     private static let logger = Logger(subsystem: "Grada", category: "Storage")
@@ -74,16 +74,34 @@ enum ModelStores {
         try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
-    /// Fires on the main queue after stored data changed: `didSave` for a save by any context of `container`, and the
-    /// remote-change notification for writes that go around its contexts, such as an iCloud import. SwiftData's own
+    /// Fires on the main queue after app data may have changed: `didSave` for a save by any context of `container`, and
+    /// the remote-change notification for writes that go around its contexts, such as an iCloud import. Changes known
+    /// to touch only health data are left out, so an import doesn't make every store read again (#331). SwiftData's own
     /// observers (`ResultsObserver`, `HistoryObserver`) need iOS 27.
     nonisolated static func changes(in container: ModelContainer) -> AnyPublisher<Void, Never> {
+        let healthEntities = Set(Schema(healthModels).entities.map(\.name))
         let saves = NotificationCenter.default.publisher(for: ModelContext.didSave)
-            .filter { ($0.object as? ModelContext)?.container === container }
-        // Not limited to `container`: a change elsewhere only costs a fetch that finds nothing new.
+            .filter { ($0.object as? ModelContext)?.container === container && !savedOnly(healthEntities, $0) }
+        // Every save by the container's own contexts posts this too, so health saves have to be left out here as well.
+        // It names no models, only the store file.
+        let appFiles = Set(container.configurations.filter { configuration in
+            let entities = configuration.schema?.entities.map(\.name) ?? []
+            return entities.isEmpty || !healthEntities.isSuperset(of: entities)
+        }.map(\.url.standardizedFileURL))
         let remoteChanges = NotificationCenter.default.publisher(for: .NSPersistentStoreRemoteChange)
+            .filter { change in
+                guard let file = change.userInfo?[NSPersistentStoreURLKey] as? URL else { return true }
+                return appFiles.contains(file.standardizedFileURL)
+            }
         // Contexts save on their own threads. Not `RunLoop.main`, which waits while a list scrolls.
         return saves.merge(with: remoteChanges).map { _ in }.receive(on: DispatchQueue.main).eraseToAnyPublisher()
+    }
+
+    /// Whether a `didSave` notification names the models it saved and all of them are in `entities`.
+    private nonisolated static func savedOnly(_ entities: Set<String>, _ save: Notification) -> Bool {
+        let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+        let saved = keys.flatMap { save.userInfo?[$0.rawValue] as? [PersistentIdentifier] ?? [] }
+        return !saved.isEmpty && saved.allSatisfy { entities.contains($0.entityName) }
     }
 
     /// App data from the store all models shared before #111, copied out so it survives the move.
