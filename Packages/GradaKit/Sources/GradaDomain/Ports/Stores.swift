@@ -51,6 +51,18 @@ public protocol JournalEntriesStore: AnyObject {
     func setAmount(_ amount: Double, for tag: JournalTag, on day: Date)
 }
 
+/// What the reports suggested for each day, for later reports to follow up on. Injected as `EnvironmentValues.dayPlans`.
+@MainActor
+public protocol DayPlansStore: AnyObject {
+    func plan(for day: Date, calendar: Calendar) -> DayPlan?
+    /// Saves the morning part if it is new or supersedes the saved one, by `DayPlan.replaceMorning`. Returns the day's
+    /// plan either way.
+    @discardableResult
+    func saveMorning(_ plan: DayPlan, for day: Date, goals: GoalHistory, calendar: Calendar) -> DayPlan
+    /// Saved each time the evening report loads, so it's the latest one the user saw.
+    func saveBedtime(_ bedtime: Date, for day: Date, calendar: Calendar)
+}
+
 /// For previews: no goals, and nothing kept.
 @MainActor
 public final class NoGoals: GoalsStore {
@@ -87,4 +99,29 @@ public final class NoJournal: JournalEntriesStore {
     public func entries(on day: Date) -> [JournalTag: LoggedTag] { [:] }
     public func toggle(_ tag: JournalTag, on day: Date) {}
     public func setAmount(_ amount: Double, for tag: JournalTag, on day: Date) {}
+}
+
+/// For previews and tests: plans kept in memory. Unlike the `No…` stores it keeps what it's given, since reports read
+/// back what they saved.
+@MainActor
+public final class InMemoryDayPlans: DayPlansStore {
+    private var plans: [String: DayPlan] = [:]
+
+    public init() {}
+
+    public func plan(for day: Date, calendar: Calendar) -> DayPlan? {
+        plans[DayKey.make(day, calendar: calendar)]
+    }
+
+    @discardableResult
+    public func saveMorning(_ plan: DayPlan, for day: Date, goals: GoalHistory, calendar: Calendar) -> DayPlan {
+        var saved = self.plan(for: day, calendar: calendar) ?? DayPlan()
+        saved.replaceMorning(with: plan, goals: goals, on: day)
+        plans[DayKey.make(day, calendar: calendar)] = saved
+        return saved
+    }
+
+    public func saveBedtime(_ bedtime: Date, for day: Date, calendar: Calendar) {
+        plans[DayKey.make(day, calendar: calendar), default: DayPlan()].bedtime = bedtime
+    }
 }

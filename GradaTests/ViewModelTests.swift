@@ -171,7 +171,7 @@ struct MetricDetailViewModelTests {
     }
 }
 
-/// On past days only: loading today's reports saves the day's plan in the app's own settings.
+/// On past days: today's reports depend on the time the tests run.
 @MainActor
 struct JournalViewModelTests {
     private let source = FailingSource()
@@ -182,7 +182,8 @@ struct JournalViewModelTests {
     init() throws {
         let stores = try DataStores.inMemory()
         journal = stores.journalStore()
-        model = JournalViewModel(source: source, goals: stores.goalStore(source: source), journal: journal, imports: NoHealthImports())
+        model = JournalViewModel(source: source, goals: stores.goalStore(source: source), journal: journal,
+                                 dayPlans: InMemoryDayPlans(), imports: NoHealthImports())
         model.day = past
     }
 

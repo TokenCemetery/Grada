@@ -70,8 +70,8 @@ public struct DailyReport {
     /// look at what the week still needs.
     static let ownAdvice: Set<CardKind> = [.trainingReadiness, .intensityMinutes]
 
-    public static func load(_ kind: Kind, _ builder: SnapshotBuilder, defaults: UserDefaults = .standard,
-                     forNotification: Bool = false) async throws -> DailyReport {
+    public static func load(_ kind: Kind, _ builder: SnapshotBuilder, dayPlans: any DayPlansStore,
+                     defaults: UserDefaults = .standard, forNotification: Bool = false) async throws -> DailyReport {
         let day = builder.calendar.startOfDay(for: builder.now)
         if kind == .morning {
             let nights = try await builder.source.sleepNights(days: 1)
@@ -97,21 +97,21 @@ public struct DailyReport {
         }
         guard builder.isToday else { return report }
         switch kind {
-        case .morning: try await report.planDay(builder, warning: warning, defaults: defaults)
-        case .evening: try await report.wrapUpDay(builder, defaults: defaults, forNotification: forNotification)
+        case .morning: try await report.planDay(builder, warning: warning, dayPlans: dayPlans)
+        case .evening: try await report.wrapUpDay(builder, dayPlans: dayPlans, defaults: defaults, forNotification: forNotification)
         }
-        try await report.measureStepsAgainstPlan(builder, defaults: defaults)
+        try await report.measureStepsAgainstPlan(builder, dayPlans: dayPlans)
         return report
     }
 
-    private mutating func planDay(_ builder: SnapshotBuilder, warning: Recommendation?, defaults: UserDefaults) async throws {
+    private mutating func planDay(_ builder: SnapshotBuilder, warning: Recommendation?, dayPlans: any DayPlansStore) async throws {
         let suggestion = try await builder.trainingSuggestion(warning: warning)
         let stepsGoal = builder.goals.isLearning(.steps, on: day) ? nil : builder.goals.value(.steps, on: day)
-        let plan = DayPlanStore.saveMorning(
+        let plan = dayPlans.saveMorning(
             DayPlan(focus: suggestion.isPriority || stepsGoal == nil ? .training : .steps, training: suggestion.level,
                     trainingReason: suggestion.reason, trainingGoal: suggestion.weeklyGoal?.rawValue,
                     stepsGoal: stepsGoal, bodyWarning: warning != nil),
-            for: day, defaults: defaults, calendar: calendar, goals: builder.goals)
+            for: day, goals: builder.goals, calendar: calendar)
         // From the saved plan, so the report keeps saying what it said this morning.
         let training = TrainingPlan.recommendation(plan.training ?? suggestion.level, reason: plan.trainingReason ?? suggestion.reason)
         if plan.focus == .steps, let goal = plan.stepsGoal {
@@ -123,7 +123,7 @@ public struct DailyReport {
         bodyWarning = plan.bodyWarning == true
 
         let yesterday = calendar.dayStart(byAdding: -1, to: day)
-        guard let past = DayPlanStore.plan(for: yesterday, defaults: defaults, calendar: calendar) else { return }
+        guard let past = dayPlans.plan(for: yesterday, calendar: calendar) else { return }
         let lastNight = try await builder.source.overnight(days: 1).last.flatMap { $0.wakeDay == day ? $0.bedtime : nil }
         let checks = try await DayChecks(builder, day: yesterday)
         for item in Self.followUpOrder(past.focus) {
@@ -142,12 +142,13 @@ public struct DailyReport {
         }
     }
 
-    private mutating func wrapUpDay(_ builder: SnapshotBuilder, defaults: UserDefaults, forNotification: Bool) async throws {
+    private mutating func wrapUpDay(_ builder: SnapshotBuilder, dayPlans: any DayPlansStore, defaults: UserDefaults,
+                                    forNotification: Bool) async throws {
         let tonight = try await builder.bedtimePlan(need: try await builder.tonightsNeed(),
                                                     debt: try await builder.sleepDebt(1)?.last?.debt ?? 0)
         let usualBedtime = SleepSchedule.bedtime(on: day, usual: tonight?.usualBedtime, defaults: defaults, calendar: calendar)
         isEvening = builder.now >= usualBedtime.addingTimeInterval(-SleepSchedule.windDown(defaults))
-        if forNotification || isEvening, let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar),
+        if forNotification || isEvening, let plan = dayPlans.plan(for: day, calendar: calendar),
            let planned = plan.focus,
            let result = try await DayChecks(builder, day: day).followUp(planned, plan: plan, .today, day: day) {
             focusOutcome = result.outcome
@@ -160,14 +161,14 @@ public struct DailyReport {
         if let tonight {
             bedtime = tonight.bedtime
             focus = Recommendations.bedtime(tonight, calendar: calendar)
-            DayPlanStore.saveBedtime(tonight.bedtime, for: day, defaults: defaults, calendar: calendar)
+            dayPlans.saveBedtime(tonight.bedtime, for: day, calendar: calendar)
         }
     }
 
     /// With a steps focus, the Steps card's walking advice counts toward the target saved with the focus, as its
     /// follow-up and the afternoon check-in do, so a goal changed since doesn't ask for more steps than the plan (#282).
-    private mutating func measureStepsAgainstPlan(_ builder: SnapshotBuilder, defaults: UserDefaults) async throws {
-        guard let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar), plan.focus == .steps,
+    private mutating func measureStepsAgainstPlan(_ builder: SnapshotBuilder, dayPlans: any DayPlansStore) async throws {
+        guard let plan = dayPlans.plan(for: day, calendar: calendar), plan.focus == .steps,
               let goal = plan.stepsGoal,
               let index = recommendations.firstIndex(where: { $0.dailyOrder == Recommendations.stepsOrder }),
               let steps = try await builder.source.daily(.steps, days: 1).last?.value else { return }
@@ -261,10 +262,11 @@ public nonisolated enum CheckIn {
     }
 
     /// Today's planned session if it hasn't happened yet, else the steps to the goal. Nil when nothing's left to nudge.
-    public static func message(_ builder: SnapshotBuilder, defaults: UserDefaults = .standard) async throws -> String? {
+    public static func message(_ builder: SnapshotBuilder, dayPlans: any DayPlansStore,
+                               defaults: UserDefaults = .standard) async throws -> String? {
         let calendar = builder.calendar
         let day = calendar.startOfDay(for: builder.now)
-        let plan = DayPlanStore.plan(for: day, defaults: defaults, calendar: calendar)
+        let plan = await dayPlans.plan(for: day, calendar: calendar)
         let name = EnteredProfile.name(defaults: defaults)
         if let plan, plan.focus == .training, let level = plan.training, level == .moderate || level == .hard,
            plan.canNudgeTraining(in: builder.goals, on: day) {

@@ -34,16 +34,18 @@ public final class JournalViewModel {
     private let source: HealthDataSource
     private let goals: any GoalsStore
     private let journal: any JournalEntriesStore
+    private let dayPlans: any DayPlansStore
     private let imports: any HealthImports
     private let calendar: Calendar
     private let reportCache = ReportCache()
     private let logger = Logger(subsystem: "Grada", category: "JournalViewModel")
 
-    public init(source: HealthDataSource, goals: any GoalsStore, journal: any JournalEntriesStore, imports: any HealthImports,
-         calendar: Calendar = .autoupdatingCurrent) {
+    public init(source: HealthDataSource, goals: any GoalsStore, journal: any JournalEntriesStore,
+         dayPlans: any DayPlansStore, imports: any HealthImports, calendar: Calendar = .autoupdatingCurrent) {
         self.source = source
         self.goals = goals
         self.journal = journal
+        self.dayPlans = dayPlans
         self.imports = imports
         self.calendar = calendar
         day = calendar.startOfDay(for: .now)
@@ -173,7 +175,8 @@ public final class JournalViewModel {
 
     private func report(_ kind: DailyReport.Kind, day: Date, inputs: ReportCache.Inputs) async -> LoadState<DailyReport>? {
         await LoadState.reading(kind == .morning ? "morning report" : "evening report", logger: logger) {
-            try await reportCache.report(kind, day: day, inputs: inputs, source: source, calendar: calendar)
+            try await reportCache.report(kind, day: day, inputs: inputs, source: source, dayPlans: dayPlans,
+                                         calendar: calendar)
         }
     }
 }

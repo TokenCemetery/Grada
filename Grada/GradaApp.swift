@@ -16,6 +16,7 @@ struct GradaApp: App {
     private let goalStore: GoalStore
     private let homeStore: HomeStore
     private let journalStore: JournalStore
+    private let dayPlanStore: DayPlanStore
     private let appDefaults: UserDefaults
 #if DEBUG && targetEnvironment(simulator)
     private let healthSeeder = SimulatorHealthSeeder()
@@ -24,7 +25,9 @@ struct GradaApp: App {
     init() {
         let stores = Self.makeStores()
         let homeStore = stores.homeStore()
-        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(stores: stores, homeStore: homeStore)
+        let dayPlans = DayPlanStore(defaults: .standard)
+        let (home, calendar, source, goals, refresh, imports) = Self.makeModels(stores: stores, homeStore: homeStore,
+                                                                                dayPlans: dayPlans)
         _homeModel = State(initialValue: home)
         _calendarModel = State(initialValue: calendar)
         healthSource = source
@@ -33,6 +36,7 @@ struct GradaApp: App {
         goalStore = goals
         self.homeStore = homeStore
         journalStore = stores.journalStore()
+        dayPlanStore = dayPlans
         appDefaults = Self.setupDefaults()
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -47,6 +51,7 @@ struct GradaApp: App {
                 .environment(\.goals, goalStore)
                 .environment(\.homeCards, homeStore)
                 .environment(\.journal, journalStore)
+                .environment(\.dayPlans, dayPlanStore)
                 .environment(\.healthSource, healthSource)
                 .environment(\.healthRefresh, healthRefresh)
                 .environment(\.healthImports, healthImports)
@@ -101,7 +106,7 @@ struct GradaApp: App {
         return defaults
     }
 
-    private static func makeModels(stores: DataStores, homeStore: HomeStore)
+    private static func makeModels(stores: DataStores, homeStore: HomeStore, dayPlans: DayPlanStore)
         -> (HomeModel, CalendarModel, HealthDataSource, GoalStore, HealthRefresh, any HealthImports) {
 #if DEBUG
         if (isTestHost && !isFreshSetupTest) || ProcessInfo.processInfo.arguments.contains("-SampleData") {
@@ -125,7 +130,7 @@ struct GradaApp: App {
         let source = CachedHealthSource(base: stores.healthData(sources: importer.liveSources),
                                         cache: importer.readCache)
         let goals = stores.goalStore(source: source)
-        let notifier = ReportNotifier(source: source, goals: goals)
+        let notifier = ReportNotifier(source: source, goals: goals, dayPlans: dayPlans)
         let widgets = WidgetPublisher(source: source, goals: goals)
         // Goals settle before the report and widgets show them, with or without a screen (#311).
         let refresh = HealthRefresh(importer: importer, goals: goals, source: source) {

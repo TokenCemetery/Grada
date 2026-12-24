@@ -32,6 +32,22 @@ public nonisolated struct DayPlan: Codable, Equatable {
         self.bedtime = bedtime
     }
 
+    /// Takes the morning part from `plan` if this has none yet, or if `plan` supersedes it. A report reloaded after a
+    /// workout doesn't change the plan the workout followed. Only a body warning that arrives later, with last night's
+    /// HRV or resting heart rate, replaces it once. A plan based on a provisional goal also gets replaced when its
+    /// status becomes known. The bedtime stays.
+    public mutating func replaceMorning(with plan: DayPlan, goals: GoalHistory, on day: Date) {
+        let learningSteps = focus == .steps && goals.isLearning(.steps, on: day)
+        guard focus == nil || (plan.bodyWarning == true && bodyWarning != true)
+                || learningSteps || isTrainingGoalLearning(in: goals, on: day) else { return }
+        focus = plan.focus
+        training = plan.training
+        trainingReason = plan.trainingReason
+        trainingGoal = plan.trainingGoal
+        stepsGoal = plan.stepsGoal
+        bodyWarning = plan.bodyWarning
+    }
+
     public func isTrainingGoalLearning(in goals: GoalHistory, on day: Date) -> Bool {
         guard let trainingGoal, let metric = GoalMetric(rawValue: trainingGoal) else { return false }
         return goals.isLearning(metric, on: day)

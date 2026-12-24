@@ -88,12 +88,14 @@ The code is in targets of the local Swift package `Packages/GradaKit`, plus the 
 | Target | Holds | Imports |
 |---|---|---|
 | `GradaDomain` | Entities, scores, goals and other calculations, and the protocols through which screens and view models reach data | Foundation only |
-| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards and the journal | `GradaDomain`, HealthKit, SwiftData |
+| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards, the journal and day plans | `GradaDomain`, HealthKit, SwiftData |
 | `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`; no SwiftUI, SwiftData or HealthKit |
 | `GradaDesign` | Colors that the app and the widgets share | `GradaDomain`, SwiftUI, UIKit |
 | `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit; no `GradaData`, SwiftData or HealthKit |
 | `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | All of the above |
 | `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign` and `GradaDomain`, which keep the extension small |
+
+One exception: `WidgetCards` in `GradaDomain` reads and writes its own file, because linking `GradaData` would only make the widget larger.
 
 `GradaDesign` and `GradaUI` are iOS only. Each of their files is inside `#if os(iOS)`, because `swift test` builds every target for the Mac.
 

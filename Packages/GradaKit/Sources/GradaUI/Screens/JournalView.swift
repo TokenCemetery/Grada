@@ -10,11 +10,13 @@ public struct JournalView: View {
     @Environment(\.healthImports) private var imports
     @Environment(\.goals) private var goals
     @Environment(\.journal) private var journal
+    @Environment(\.dayPlans) private var dayPlans
 
     public init() {}
 
     public var body: some View {
-        JournalContent(model: JournalViewModel(source: source, goals: goals, journal: journal, imports: imports))
+        JournalContent(model: JournalViewModel(source: source, goals: goals, journal: journal, dayPlans: dayPlans,
+                                               imports: imports))
     }
 }
 

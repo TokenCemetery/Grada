@@ -154,7 +154,8 @@ struct ReadCacheTests {
         defaults.removePersistentDomain(forName: suite)
         let counter = ReadCounter()
         let source = CachedHealthSource(base: CountingSource(base: SampleDataSource(), counter: counter), cache: ReadCache())
-        let report = try await DailyReport.load(.morning, SnapshotBuilder(source: source), defaults: defaults)
+        let report = try await DailyReport.load(.morning, SnapshotBuilder(source: source),
+                                                dayPlans: InMemoryDayPlans(), defaults: defaults)
         #expect(report.hasData && report.focus != nil)
         // Age is read live each time, by design; from 144 reads in all, 30 of them workout details.
         let reads = counter.total - counter["age"]

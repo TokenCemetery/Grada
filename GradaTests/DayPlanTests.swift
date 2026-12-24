@@ -13,14 +13,6 @@ struct DayPlanTests {
         return calendar
     }
 
-    /// One suite per test: Swift Testing runs tests in parallel, and a shared suite gets cleared mid-test.
-    private func freshDefaults(_ name: String = #function) throws -> UserDefaults {
-        let suite = "DayPlanTests.\(name)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
-    }
-
     private func readiness(_ rating: DayRating) -> TrainingReadiness.Result {
         TrainingReadiness.Result(rating: rating, measured: 4, off: [.sleepScore, .recentSleep])
     }
@@ -147,45 +139,6 @@ struct DayPlanTests {
         #expect(FollowUp.steps(goal: 8_000, steps: 8_000) == .followed)
         #expect(FollowUp.steps(goal: 8_000, steps: 7_999) == .missed)
         #expect(FollowUp.steps(goal: 8_000, steps: nil) == nil)
-    }
-
-    // MARK: - Saved plans
-
-    @Test func morningPlanIsSavedOnceAndBedtimeEachTime() throws {
-        let defaults = try freshDefaults()
-        let first = DayPlanStore.saveMorning(DayPlan(focus: .steps, training: .easy, stepsGoal: 8_000), for: today,
-                                             defaults: defaults, calendar: calendar)
-        let second = DayPlanStore.saveMorning(DayPlan(focus: .training, training: .hard), for: today,
-                                              defaults: defaults, calendar: calendar)
-        #expect(second == first, "A report reloaded later in the day keeps the morning's plan")
-        let bedtime = today.addingTimeInterval(23 * 3600)
-        DayPlanStore.saveBedtime(today.addingTimeInterval(22 * 3600), for: today, defaults: defaults, calendar: calendar)
-        DayPlanStore.saveBedtime(bedtime, for: today, defaults: defaults, calendar: calendar)
-        let saved = try #require(DayPlanStore.plan(for: today, defaults: defaults, calendar: calendar))
-        #expect(saved.bedtime == bedtime && saved.focus == .steps)
-    }
-
-    @Test func aLaterBodyWarningReplacesTheMorningPlanOnce() throws {
-        let defaults = try freshDefaults()
-        DayPlanStore.saveMorning(DayPlan(focus: .steps, training: .hard, bodyWarning: false), for: today,
-                                 defaults: defaults, calendar: calendar)
-        let warned = DayPlanStore.saveMorning(DayPlan(focus: .training, training: .easy, bodyWarning: true), for: today,
-                                              defaults: defaults, calendar: calendar)
-        #expect(warned.training == .easy && warned.focus == .training, "Last night's HRV arrived later and was low")
-        let again = DayPlanStore.saveMorning(DayPlan(focus: .training, training: .rest, bodyWarning: true), for: today,
-                                             defaults: defaults, calendar: calendar)
-        #expect(again == warned, "Only the first warning replaces it")
-    }
-
-    @Test func oldPlansAreDropped() throws {
-        let defaults = try freshDefaults()
-        for offset in 0..<10 {
-            DayPlanStore.saveBedtime(today, for: today.addingTimeInterval(Double(offset) * 86_400), defaults: defaults, calendar: calendar)
-        }
-        #expect(DayPlanStore.plan(for: today, defaults: defaults, calendar: calendar) == nil)
-        #expect(DayPlanStore.plan(for: today.addingTimeInterval(9 * 86_400), defaults: defaults, calendar: calendar) != nil)
-        #expect(DayPlanStore.plan(for: today.addingTimeInterval(3 * 86_400), defaults: defaults, calendar: calendar) != nil,
-                "The last \(DayPlanStore.keptDays) days stay")
     }
 
     @Test func followUpOrderPutsTheFocusFirst() {

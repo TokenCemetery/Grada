@@ -26,6 +26,7 @@ extension EnvironmentValues {
     @Entry public var goals: any GoalsStore = NoGoals()
     @Entry public var homeCards: any HomeCardsStore = NoHomeCards()
     @Entry public var journal: any JournalEntriesStore = NoJournal()
+    @Entry public var dayPlans: any DayPlansStore = InMemoryDayPlans()
 #if DEBUG && targetEnvironment(simulator)
     /// Nil in previews.
     @Entry public var healthSeeder: (any HealthSeeding)?
