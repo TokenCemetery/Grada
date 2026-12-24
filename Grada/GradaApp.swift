@@ -242,6 +242,9 @@ struct RootView: View {
         guard !goals.history.isEmpty else { return }
         // Skipped at launch while the permission sheet was still due.
         await imports.startBackgroundUpdates()
+        // Home refreshes on its own, but isn't there yet when a notification opened Journal. Goal reviews wait for one
+        // import of recent days (#329).
+        if tab != .home { await healthRefresh?.refresh(.appReturned) }
         await imports.importHistoryIfNeeded()
     }
 }
