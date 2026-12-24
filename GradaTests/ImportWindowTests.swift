@@ -501,7 +501,8 @@ struct ImportWindowTests {
     }
 
     /// Calls that arrive before the first one's import starts share it, and leave nothing counted as running, which
-    /// would hold up reviews until the next launch (#329).
+    /// would hold up reviews until the next launch (#329). One that resumes from authorization after that gets its own
+    /// import, so how often they publish varies.
     @Test(arguments: [2, 3], [false, true]) func importsAskedForAtOnceAllEnd(calls: Int, authorized: Bool) async throws {
         let due = try insertDueGoal()
         finishHistory()
@@ -523,12 +524,14 @@ struct ImportWindowTests {
         for call in imports { await call.value }
         #expect(!importer.hasImportsLeft)
         #expect(reviews.entries == raised(from: due))
-        #expect(reviews.published == [10_500])
+        #expect(reviews.published.last == 10_500)
 
+        let published = reviews.published.count
         source.steps = 4_000
         await reviews.refresh.refresh(.userRefresh)
         #expect(!importer.hasImportsLeft)
-        #expect(reviews.published == [10_500, 10_500])
+        #expect(reviews.published.count == published + 1)
+        #expect(reviews.published.last == 10_500)
         #expect(reviews.entries == raised(from: due))
     }
 
