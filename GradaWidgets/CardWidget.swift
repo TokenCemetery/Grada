@@ -1,4 +1,6 @@
 import AppIntents
+import GradaDesign
+import GradaDomain
 import SwiftUI
 import WidgetKit
 

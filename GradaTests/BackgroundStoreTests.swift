@@ -2,6 +2,9 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// Records whether each read reached it on the main thread, then forwards to `base` (#117).
 private final class ThreadProbe: @unchecked Sendable {
@@ -43,7 +46,7 @@ struct BackgroundStoreTests {
     init() throws {
         container = try ModelStores.makeInMemoryContainer()
         importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).json")), container: container)
+            .appendingPathComponent("\(UUID().uuidString).json"), deviceLabel: FITImport.deviceLabel), container: container)
     }
 
     private func steps(_ value: Double) -> HealthBatch {
@@ -54,7 +57,7 @@ struct BackgroundStoreTests {
     }
 
     /// The main context isn't told to refresh: a row saved on the writer's context must show up in it by itself,
-    /// which is what lets `@Query` views follow imports.
+    /// which is what lets the stores follow changes made elsewhere.
     @Test func mainContextSeesBackgroundSaves() async throws {
         let main = container.mainContext
         #expect(try main.fetchCount(FetchDescriptor<DaySummary>()) == 0)
@@ -73,7 +76,7 @@ struct BackgroundStoreTests {
         let today = calendar.startOfDay(for: .now)
         func batch(type: Int?) -> HealthBatch {
             var batch = HealthBatch(days: DateInterval(start: today, end: calendar.date(byAdding: .day, value: 1, to: today)!))
-            batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, name: "Walk",
+            batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, storedName: "Walk",
                                              symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: type)]
             return batch
         }
@@ -104,7 +107,7 @@ struct BackgroundStoreTests {
     @Test func insertsAndDeletesAreChanges() async throws {
         let today = calendar.startOfDay(for: .now)
         var batch = HealthBatch(days: steps(0).days)
-        batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, name: "Walk",
+        batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, storedName: "Walk",
                                          symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: 52)]
         #expect(try await importer.save(batch, from: "appleHealth"))
         #expect(try await importer.save(batch, from: "appleHealth") == false)

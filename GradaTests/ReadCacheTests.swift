@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// Counts the reads that reach a source, by method.
 nonisolated final class ReadCounter: @unchecked Sendable {
@@ -15,7 +18,10 @@ nonisolated final class ReadCounter: @unchecked Sendable {
 nonisolated struct CountingSource: HealthDataSource {
     let base: HealthDataSource
     let counter: ReadCounter
+    /// Runs while `withDaysLoaded(_:)` is still loading.
+    var whileLoading: @Sendable () async throws -> Void = {}
 
+    @concurrent func withDaysLoaded(_ days: Int) async throws -> HealthDataSource { try await whileLoading(); return self }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { counter.hit("heartRate"); return try await base.heartRate(in: interval) }
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { counter.hit("sleepPeriods"); return try await base.sleepPeriods(in: interval) }
     func age() async throws -> Int? { counter.hit("age"); return try await base.age() }
@@ -151,11 +157,113 @@ struct ReadCacheTests {
         defaults.removePersistentDomain(forName: suite)
         let counter = ReadCounter()
         let source = CachedHealthSource(base: CountingSource(base: SampleDataSource(), counter: counter), cache: ReadCache())
-        let report = try await DailyReport.load(.morning, SnapshotBuilder(source: source), defaults: defaults)
+        let report = try await DailyReport.load(.morning, SnapshotBuilder(source: source),
+                                                dayPlans: InMemoryDayPlans(), defaults: defaults)
         #expect(report.hasData && report.focus != nil)
         // Age is read live each time, by design; from 144 reads in all, 30 of them workout details.
         let reads = counter.total - counter["age"]
         #expect(reads <= 40, "Read \(reads) times")
         #expect(counter["workoutDetail"] <= 12, "Each workout once")
+    }
+
+    // MARK: Preloaded rows (#336)
+
+    /// Stored steps for `noon`'s day behind a cache, as the app reads them.
+    @MainActor
+    private struct StoredSteps {
+        let stored: StoredHealthData
+        let cache: ReadCache
+        let writer: HealthStoreWriter
+        let day: Date
+        var shared: CachedHealthSource { CachedHealthSource(base: stored, cache: cache) }
+
+        init(clock: TestClock, cache: ReadCache, calendar: Calendar) throws {
+            let container = try ModelStores.makeInMemoryContainer()
+            stored = StoredHealthData(container: container, calendar: calendar, now: { clock.now })
+            self.cache = cache
+            writer = HealthStoreWriter(modelContainer: container)
+            day = calendar.startOfDay(for: clock.now)
+        }
+
+        /// Saves and clears the cache, as an import does.
+        func importSteps(_ steps: Double) async throws {
+            var batch = HealthBatch(days: DateInterval(start: day, end: stored.calendar.dayStart(byAdding: 1, to: day)))
+            batch.daily = [.steps: [DayValue(day: day, value: steps)]]
+            try await writer.save(batch, from: HealthSourceID.appleHealth, merging: false, calendar: stored.calendar)
+            cache.clear()
+        }
+    }
+
+    @MainActor
+    private func storedSteps(_ steps: Double) async throws -> StoredSteps {
+        let clock = TestClock(noon)
+        let data = try StoredSteps(clock: clock, cache: cache(clock), calendar: calendar)
+        try await data.importSteps(steps)
+        return data
+    }
+
+    private func steps(_ source: HealthDataSource) async throws -> Double? {
+        try await source.daily(.steps, days: 8).last?.value
+    }
+
+    @MainActor
+    @Test func preloadedRowsStayOutOfTheCacheAfterASave() async throws {
+        let data = try await storedSteps(8000)
+        let preloaded = try await data.shared.withDaysLoaded(8)
+        try await data.importSteps(11_000)
+        #expect(try await steps(preloaded) == 8000, "Its own rows")
+        #expect(try await steps(data.shared) == 11_000, "Not the preloaded rows")
+        #expect(try await steps(preloaded) == 8000, "Still its own rows, not the shared value")
+    }
+
+    @MainActor
+    @Test func preloadedReadsAreSharedUntilASave() async throws {
+        let data = try await storedSteps(8000)
+        let preloaded = try await data.shared.withDaysLoaded(8)
+        #expect(try await steps(preloaded) == 8000)
+        #expect(try await steps(data.shared) == 8000)
+        #expect(data.cache.readCount == 1, "Shared from the preloaded source")
+        _ = try await data.shared.standHours(days: 8)
+        _ = try await preloaded.standHours(days: 8)
+        #expect(data.cache.readCount == 2, "Shared with the preloaded source")
+    }
+
+    /// Live reads don't use the rows, so a report that keeps preloaded ones still shares them after a refresh.
+    @MainActor
+    @Test func preloadedSourcesShareLiveReadsAfterASave() async throws {
+        let counter = ReadCounter()
+        let cache = cache(TestClock(noon))
+        let shared = CachedHealthSource(base: CountingSource(base: SampleDataSource(), counter: counter), cache: cache)
+        let preloaded = try await shared.withDaysLoaded(8)
+        cache.clear()
+        let interval = DateInterval(start: noon.addingTimeInterval(-3600), end: noon)
+        for source in [preloaded, shared] {
+            _ = try await source.heartRate(in: interval)
+            _ = try await source.sleepPeriods(in: interval)
+        }
+        #expect(counter["heartRate"] == 1)
+        #expect(counter["sleepPeriods"] == 1)
+    }
+
+    /// The rows may have been read before the save, so the cache as it was when loading began counts.
+    @MainActor
+    @Test func saveWhileRowsLoadKeepsThemOutOfTheCache() async throws {
+        let data = try await storedSteps(8000)
+        let base = CountingSource(base: try await data.stored.withDaysLoaded(8), counter: ReadCounter(),
+                                  whileLoading: { try await data.importSteps(11_000) })
+        let preloaded = try await CachedHealthSource(base: base, cache: data.cache).withDaysLoaded(8)
+        #expect(try await steps(preloaded) == 8000)
+        #expect(try await steps(data.shared) == 11_000)
+    }
+
+    /// A source may answer a second load from the rows it has, as this one does.
+    @MainActor
+    @Test func loadingPreloadedRowsAgainKeepsTheirAge() async throws {
+        let data = try await storedSteps(8000)
+        let base = CountingSource(base: try await data.stored.withDaysLoaded(8), counter: ReadCounter())
+        let preloaded = try await CachedHealthSource(base: base, cache: data.cache).withDaysLoaded(8)
+        try await data.importSteps(11_000)
+        #expect(try await steps(try await preloaded.withDaysLoaded(8)) == 8000)
+        #expect(try await steps(data.shared) == 11_000)
     }
 }

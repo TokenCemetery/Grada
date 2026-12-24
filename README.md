@@ -29,7 +29,7 @@ Grada uses the median of measured days for steps and active energy (7 days out o
 
 **Learning** shows how much data is available. Until a goal is ready, Grada uses the Balanced activity preset or a seven-hour sleep estimate and skips reminders about falling behind. You can edit goals or choose a preset in **Settings > Goals**. Your personal intensity goal can be lower than the longer-term guidance.
 
-Grada reviews activity goals weekly. A difficult week can ease the target. Two strong weeks at the same target can lead to a small increase when recovery allows. If rounding would make the increase too large, the goal stays the same.
+Grada reviews activity goals weekly. On the first day of a week, the review waits for late data until every source was read after noon, unless you open the app or pull to refresh. It also waits for running imports to finish. A difficult week can ease the target. Two strong weeks at the same target can lead to a small increase when recovery allows. If rounding would make the increase too large, the goal stays the same.
 
 ## Data
 
@@ -81,15 +81,52 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 **Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
 
+### Module layout
+
+The code is in targets of the local Swift package `Packages/GradaKit`, plus the app and the widgets, which put them together. Each package target and the widgets may import only the modules listed for them. The compiler doesn't enforce this, as many other imports build without an error, so `.github/scripts/check-module-imports.py` does. It holds the same lists; change both together:
+
+| Target | Holds | Imports |
+|---|---|---|
+| `GradaDomain` | Entities, scores, goals and other calculations, and the protocols through which screens and view models reach data | Foundation only |
+| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards, the journal and day plans | `GradaDomain`, Foundation, HealthKit, SwiftData, CoreData, CoreLocation, Security, Combine, Observation, os |
+| `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`, Foundation, Observation, UserNotifications, os; no SwiftUI, SwiftData or HealthKit |
+| `GradaDesign` | Colors that the app and the widgets share | `GradaDomain`, SwiftUI, UIKit |
+| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit, Combine, UniformTypeIdentifiers, UserNotifications; no `GradaData`, SwiftData or HealthKit |
+| `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | Anything; not checked |
+| `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign`, `GradaDomain`, SwiftUI, WidgetKit, AppIntents; no other package target, to keep the extension small |
+
+`GradaData` does the storing, with one exception: `WidgetCards` in `GradaDomain` reads and writes its own file, because linking `GradaData` would only make the widget larger.
+
+`GradaDesign` and `GradaUI` are iOS only. Each of their files is inside `#if os(iOS)`, because `swift test` builds every target for the Mac.
+
+`GradaPresentation`, `GradaUI`, the app and the widgets each have a `Localizable.xcstrings`; a string used in two of them is in both. A lookup in a package target must name its bundle, or it searches the app's catalog and shows English without any error:
+
+- `Text("…", bundle: .module)` wherever a `Text` is accepted, including titles, accessibility labels and chart values
+- `String(localized: "…", bundle: .module)` where only a string is, such as a `Button` or `Toggle` title
+
+CI checks this for each target, and the imports in the table above. Run the same checks from the repository root; they print the lines at fault, or nothing:
+
+```bash
+.github/scripts/check-localized-bundle.sh
+.github/scripts/check-ui-localized-bundle.py
+.github/scripts/check-module-imports.py
+```
+
 ### Run the tests
 
-The unit tests check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:
+The tests that need only the package run on the Mac, without a simulator:
+
+```bash
+swift test --package-path Packages/GradaKit
+```
+
+The rest are in `GradaTests` and run inside the app. They check English text, so the shared `Grada` scheme runs them in English whatever the simulator's language, including ⌘U in Xcode. From the repository root, the same command CI uses also pins the region:
 
 ```bash
 xcodebuild test -project Grada.xcodeproj -scheme Grada -destination "platform=iOS Simulator,name=iPhone 15" -only-testing:GradaTests -testLanguage en -testRegion US CODE_SIGNING_ALLOWED=NO
 ```
 
-Replace `iPhone 15` with any simulator from `xcrun simctl list devices available`. The command ends with `** TEST SUCCEEDED **`. CI ([build.yml](.github/workflows/build.yml)) runs it on every push to `main` and every pull request; UI tests in `GradaUITests` run only locally.
+Replace `iPhone 15` with any simulator from `xcrun simctl list devices available`. The command ends with `** TEST SUCCEEDED **`. CI ([build.yml](.github/workflows/build.yml)) runs both commands on every push to `main` and every pull request; UI tests in `GradaUITests` run only locally.
 
 UI tests in `GradaUITests` need the app signed with its HealthKit entitlement, so leave code signing on: without it, Apple Health authorization fails and the first-launch tests see "Import stopped for Apple Health".
 

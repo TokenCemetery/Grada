@@ -2,6 +2,9 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// Reproduces overnight heart rate depending on the import window (one app's HRV restricts every night's heart rate).
 /// Read-only checks against the real Apple Health data of the device the tests run on. Never writes to Apple Health;
@@ -53,7 +56,7 @@ struct DeviceOvernightProbeTests {
         let container = try ModelStores.makeInMemoryContainer()
         let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("probe-\(UUID().uuidString).json")
         defer { try? FileManager.default.removeItem(at: timeline) }
-        let importer = HealthImporter(sources: [reader], fitFiles: FITFileSource(timelineURL: timeline), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [reader], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
         let clock = ContinuousClock()
         let took = await clock.measure {
             await importer.importHistoryIfNeeded()
@@ -63,7 +66,7 @@ struct DeviceOvernightProbeTests {
         let app = try await stored.overnight(days: 120).filter { $0.hrv != nil || $0.heartRate != nil || $0.bedtime != nil }
         print("DEVICE app import took \(took); stored overnight: \(counts(app))")
         let builder = SnapshotBuilder(source: stored)
-        let recoveries = try await builder.recoveryDays(30)
+        let recoveries = try await builder.scores.recoveryDays(30)
         print("DEVICE Recovery last 30 days after app import: rated \(recoveries.filter { $0.result != nil }.count)")
 
         #expect(hrvDiff == 0 && hrDiff == 0)

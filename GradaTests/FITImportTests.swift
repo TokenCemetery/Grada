@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// Builds FIT files for tests: little-endian, unsigned integer fields sized 1, 2 or 4 bytes.
 struct FITWriter {
@@ -63,7 +66,7 @@ struct FITImportTests {
     }
 
     private func read(_ files: [String: Data]) async throws -> FITImport {
-        await FITImport.read([try self.files(files)], calendar: calendar)
+        await FITImport.read([try self.files(files)], calendar: calendar, deviceLabel: FITImport.deviceLabel)
     }
 
     static func activity(start: Date, sport: Int64 = 1) -> Data {
@@ -230,10 +233,10 @@ struct FITImportTests {
         ])
         #expect(result.filesRead == 0)
         #expect(result.failures == [
-            .init(file: "cut.fit", reason: "The file is incomplete."),
-            .init(file: "damaged.fit", reason: "The file is damaged."),
-            .init(file: "export.zip", reason: "Unzip it in the Files app first."),
-            .init(file: "notes.fit", reason: "Not a FIT file."),
+            .init(file: "cut.fit", reason: .undecodable(.truncated)),
+            .init(file: "damaged.fit", reason: .undecodable(.badChecksum)),
+            .init(file: "export.zip", reason: .zipped),
+            .init(file: "notes.fit", reason: .undecodable(.notFIT)),
         ])
     }
 }

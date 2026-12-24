@@ -3,6 +3,9 @@ import HealthKit
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 struct MobilityTests {
     /// Studenski et al. 2011: 1.0 m/s or faster, longer survival; below 0.6 m/s, a possible higher risk.
@@ -24,6 +27,22 @@ struct MobilityTests {
         // Lower percentages never class steadier than higher ones.
         let order: [Mobility.Steadiness] = [.veryLow, .low, .ok]
         #expect(zip(classes, classes.dropFirst()).allSatisfy { order.firstIndex(of: $0)! <= order.firstIndex(of: $1)! })
+    }
+
+    /// Grada's copy of Apple's thresholds classes 0–100%, and a percent either side, as HealthKit does. Not tested:
+    /// a rounding error above 100%, which HealthKit still calls OK.
+    @Test func steadinessMatchesHealthKit() {
+        let edges: [Double] = [25, 50].flatMap { (edge: Double) in [edge.nextDown, edge.nextUp] }
+        for percent in (-100...10_100).map({ Double($0) / 100 }) + edges {
+            let apple = try? HKAppleWalkingSteadinessClassification(for: HKQuantity(unit: .percent(), doubleValue: percent / 100))
+            let expected: Mobility.Steadiness? = switch apple {
+            case .ok: .ok
+            case .low: .low
+            case .veryLow: .veryLow
+            default: nil
+            }
+            #expect(Mobility.Steadiness(percent: percent) == expected, "\(percent)%")
+        }
     }
 
     @MainActor

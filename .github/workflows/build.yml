@@ -25,6 +25,19 @@ jobs:
       - name: Select Xcode
         run: sudo xcode-select -s /Applications/Xcode_27.2.app
 
+      - name: Check that GradaPresentation reads its own string catalog
+        run: .github/scripts/check-localized-bundle.sh
+
+      - name: Check that GradaUI reads its own string catalog
+        run: .github/scripts/check-ui-localized-bundle.py
+
+      - name: Check that each module imports only what it may
+        run: .github/scripts/check-module-imports.py
+
+      # The package's own tests need no simulator
+      - name: Test GradaKit
+        run: swift test --package-path Packages/GradaKit
+
       # Pick whichever iPhone simulator the runner image provides
       - name: Select simulator
         id: simulator

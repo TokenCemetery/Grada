@@ -2,6 +2,9 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 struct HeartRateRecoveryTests {
     private let end = Date(timeIntervalSince1970: 1_800_000_000)
@@ -16,7 +19,7 @@ struct HeartRateRecoveryTests {
     }
 
     private func workout(_ id: String, endingAt end: Date, minutes: Double = 30) -> WorkoutSummary {
-        WorkoutSummary(id: id, start: end.addingTimeInterval(-minutes * 60), duration: minutes * 60, name: "Run",
+        WorkoutSummary(id: id, start: end.addingTimeInterval(-minutes * 60), duration: minutes * 60, storedName: "Run",
                        symbol: "figure.run", energyKcal: nil, averageHeartRate: nil)
     }
 
@@ -121,7 +124,7 @@ struct HeartRateRecoveryTests {
         context.insert(WorkoutRecord(garmin))
         context.insert(WorkoutRecord(apple))
         try context.save()
-        let health = RecoverySource(id: HealthKitReader.sourceID, values: ["apple-run": 24, "garmin-run": 99])
+        let health = RecoverySource(id: HealthSourceID.appleHealth, values: ["apple-run": 24, "garmin-run": 99])
         let series = try await StoredHealthData(container: container, sources: [health]).heartRateRecovery(days: 2)
         #expect(series.map(\.value) == [24, nil], "Only Apple Health's own workout; Garmin isn't a live source here")
         #expect(health.asked == [["apple-run"]])

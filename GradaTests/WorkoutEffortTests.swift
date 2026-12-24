@@ -2,6 +2,9 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 struct WorkoutEffortTests {
     /// Foster et al. 2001: session RPE is the rating times the session's minutes.
@@ -76,7 +79,7 @@ struct WorkoutEffortTests {
     @Test func workoutPastMidnightKeepsItsHeartRate() async throws {
         let calendar = Calendar.current
         let lateStart = calendar.date(byAdding: .minute, value: -30, to: calendar.date(byAdding: .day, value: -4, to: calendar.startOfDay(for: .now))!)!
-        let late = WorkoutSummary(id: "late", start: lateStart, duration: 3600, name: "Run", symbol: "figure.run",
+        let late = WorkoutSummary(id: "late", start: lateStart, duration: 3600, storedName: "Run", symbol: "figure.run",
                                   energyKcal: nil, averageHeartRate: nil)
         let source = EffortStubSource(workouts: (1...2).map { EffortStubSource.morning(daysAgo: $0) } + [late])
         let trends = try await TrendBuilder(source: source).extraTrends(for: .strain, period: .month)
@@ -101,10 +104,10 @@ struct WorkoutEffortTests {
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = ModelContext(container)
         let start = Calendar.current.startOfDay(for: .now).addingTimeInterval(8 * 3600)
-        var garmin = WorkoutSummary(id: "garmin-run", start: start, duration: 1800, name: "Run", symbol: "figure.run",
+        var garmin = WorkoutSummary(id: "garmin-run", start: start, duration: 1800, storedName: "Run", symbol: "figure.run",
                                     energyKcal: nil, averageHeartRate: nil)
         garmin.source = "garmin"
-        let apple = WorkoutSummary(id: "apple-run", start: start.addingTimeInterval(-86_400), duration: 1800, name: "Run",
+        let apple = WorkoutSummary(id: "apple-run", start: start.addingTimeInterval(-86_400), duration: 1800, storedName: "Run",
                                    symbol: "figure.run", energyKcal: nil, averageHeartRate: nil)
         context.insert(WorkoutRecord(garmin))
         context.insert(WorkoutRecord(apple))
@@ -126,7 +129,7 @@ private struct EffortStubSource: HealthDataSource {
     static func morning(daysAgo: Int) -> WorkoutSummary {
         let calendar = Calendar.current
         let day = calendar.date(byAdding: .day, value: -daysAgo, to: calendar.startOfDay(for: .now))!
-        return WorkoutSummary(id: "day-\(daysAgo)", start: day.addingTimeInterval(8 * 3600), duration: 1800, name: "Run",
+        return WorkoutSummary(id: "day-\(daysAgo)", start: day.addingTimeInterval(8 * 3600), duration: 1800, storedName: "Run",
                               symbol: "figure.run", energyKcal: nil, averageHeartRate: nil)
     }
 
@@ -154,7 +157,7 @@ private struct EffortStubSource: HealthDataSource {
 }
 
 private final class EffortSource: LiveHealthSource {
-    let id = HealthKitReader.sourceID
+    let id = HealthSourceID.appleHealth
     let efforts: [String: WorkoutEffort]
     private(set) var asked: [[String]] = []
     init(efforts: [String: WorkoutEffort]) { self.efforts = efforts }

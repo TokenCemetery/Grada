@@ -18,12 +18,17 @@
       "zh-Hans",
     ],
   },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Packages/GradaKit",
+    },
+  ],
   "files": [
     { "kind": "folder", "path": "Grada", "target-membership": [ "Grada" ] },
     { "kind": "folder", "path": "GradaTests", "target-membership": [ "GradaTests" ] },
     { "kind": "folder", "path": "GradaUITests", "target-membership": [ "GradaUITests" ] },
     { "kind": "folder", "path": "GradaWidgets", "target-membership": [ "GradaWidgets" ] },
-    { "kind": "folder", "path": "Shared", "target-membership": [ "Grada", "GradaWidgets" ] },
     {
       "kind": "group",
       "name": "Products",
@@ -52,8 +57,7 @@
           "kind": "copy",
           "name": "Embed Foundation Extensions",
           "bundle-base-path": "plugins-directory",
-        },
-        {
+        }, {
           "kind": "script",
           "name": "Stamp Git Commit",
           "output-paths": [
@@ -66,6 +70,25 @@
             "commit=$(GIT_OPTIONAL_LOCKS=0 git -C \"$SRCROOT\" describe --always --dirty --exclude '*' 2>/dev/null)",
             "printf '%s' \"$commit\" > \"$SCRIPT_OUTPUT_FILE_0\"",
           ],
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "GradaKit",
+          "product-name": "GradaData",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaDomain",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaPresentation",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaUI",
+          "build-phase": { "build-phase": "frameworks" },
         },
       ],
       "build-settings": {
@@ -101,7 +124,7 @@
         "LD_RUNPATH_SEARCH_PATHS": "@executable_path/Frameworks",
         "LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]": "@executable_path/../Frameworks",
         "MACOSX_DEPLOYMENT_TARGET": "27.2",
-        "MARKETING_VERSION": "1.3.0",
+        "MARKETING_VERSION": "1.3.1",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.GitHub.TokenCemetery.Grada",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "REGISTER_APP_GROUPS": "YES",
@@ -141,7 +164,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
         "MACOSX_DEPLOYMENT_TARGET": "27.2",
-        "MARKETING_VERSION": "1.3.0",
+        "MARKETING_VERSION": "1.3.1",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.GitHub.TokenCemetery.GradaTests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "auto",
@@ -177,7 +200,7 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
         "MACOSX_DEPLOYMENT_TARGET": "27.2",
-        "MARKETING_VERSION": "1.3.0",
+        "MARKETING_VERSION": "1.3.1",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.GitHub.TokenCemetery.GradaUITests",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "SDKROOT": "auto",
@@ -201,6 +224,17 @@
         "frameworks",
         "resources",
       ],
+      "package-product-members": [
+        {
+          "package": "GradaKit",
+          "product-name": "GradaDesign",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "GradaKit",
+          "product-name": "GradaDomain",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
       "build-settings": {
         "CODE_SIGN_ENTITLEMENTS": "GradaWidgets/GradaWidgets.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
@@ -214,7 +248,7 @@
           "@executable_path/Frameworks",
           "@executable_path/../../Frameworks",
         ],
-        "MARKETING_VERSION": "1.3.0",
+        "MARKETING_VERSION": "1.3.1",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.GitHub.TokenCemetery.Grada.Widgets",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "REGISTER_APP_GROUPS": "YES",

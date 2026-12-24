@@ -1,6 +1,9 @@
 import Foundation
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// Workouts at noon, each given as days before today and minutes.
 private struct FixedWorkoutsSource: HealthDataSource {
@@ -12,7 +15,7 @@ private struct FixedWorkoutsSource: HealthDataSource {
         return entries.filter { $0.daysAgo < days }.enumerated().map { index, entry in
             let day = calendar.dayStart(byAdding: -entry.daysAgo, to: today)
             return WorkoutSummary(id: "\(index)", start: calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day)!,
-                                  duration: entry.minutes * 60, name: "Run", symbol: "figure.run",
+                                  duration: entry.minutes * 60, storedName: "Run", symbol: "figure.run",
                                   energyKcal: nil, averageHeartRate: nil)
         }
     }

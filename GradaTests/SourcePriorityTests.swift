@@ -2,6 +2,9 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Grada
+@testable import GradaData
+@testable import GradaDomain
+@testable import GradaPresentation
 
 /// The user's order of sources per group (#277).
 struct SourcePriorityTests {
@@ -69,7 +72,7 @@ struct SourcePriorityTests {
         let start = Calendar.current.startOfDay(for: .now).addingTimeInterval(8 * 3_600)
         let context = ModelContext(data.container)
         for source in ["first", "second"] {
-            context.insert(WorkoutRecord(WorkoutSummary(id: "\(source)-run", start: start, duration: 1_800, name: "Run",
+            context.insert(WorkoutRecord(WorkoutSummary(id: "\(source)-run", start: start, duration: 1_800, storedName: "Run",
                                                         symbol: "figure.run", energyKcal: nil, averageHeartRate: nil,
                                                         source: source)))
         }

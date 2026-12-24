@@ -1,0 +1,47 @@
+import Foundation
+import Testing
+@testable import GradaUI
+
+/// `GradaUI` has its own string catalog in the built app, like `GradaPresentation`. A lookup that misses it shows
+/// English without any error, so these check the translations are there (#318).
+struct UILocalizationTests {
+    private func bundle(_ language: String) throws -> Bundle {
+        try #require(Bundle.module.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
+    }
+
+    @Test func uiHasEveryLanguage() {
+        #expect(Bundle.module.bundleURL.lastPathComponent == "GradaKit_GradaUI.bundle")
+        #expect(Set(Bundle.module.localizations) == ["de", "en", "es", "fr", "hi", "it", "pt", "ru", "zh-Hans"])
+    }
+
+    /// Xcode writes `en.lproj` only for a catalog that spells out some English text, as `Home` does in the app's.
+    /// `Bundle.main.localizations` lists English either way, so this looks for the folders.
+    @Test(arguments: ["de", "en", "es", "fr", "hi", "it", "pt", "ru", "zh-Hans"])
+    func appHasAFolderForEveryLanguage(language: String) {
+        #expect(Bundle.main.path(forResource: language, ofType: "lproj") != nil)
+    }
+
+    @Test(arguments: [("de", "Willkommen bei Grada"), ("ru", "Добро пожаловать в Grada")])
+    func plainText(language: String, expected: String) throws {
+        #expect(String(localized: "Welcome to Grada", bundle: try bundle(language), locale: Locale(identifier: language)) == expected)
+    }
+
+    @Test(arguments: [("de", "Zyklustag 5"), ("ru", "День цикла 5")])
+    func interpolatedText(language: String, expected: String) throws {
+        #expect(String(localized: "Cycle day \(5)", bundle: try bundle(language), locale: Locale(identifier: language)) == expected)
+    }
+
+    @Test(arguments: [("de", 1, "1 guter Tag"), ("de", 3, "3 gute Tage"),
+                      ("ru", 1, "1 хороший день"), ("ru", 3, "3 хороших дня"), ("ru", 5, "5 хороших дней")])
+    func pluralText(language: String, count: Int, expected: String) throws {
+        #expect(String(localized: "\(count) good days", bundle: try bundle(language),
+                       locale: Locale(identifier: language)) == expected)
+    }
+
+    /// A key that isn't the English text.
+    @Test(arguments: [("de", "Periode"), ("ru", "Менструация")])
+    func namedKey(language: String, expected: String) throws {
+        #expect(String(localized: "cycle.period", defaultValue: "Period", bundle: try bundle(language),
+                       locale: Locale(identifier: language)) == expected)
+    }
+}
