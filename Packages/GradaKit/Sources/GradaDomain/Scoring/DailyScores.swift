@@ -12,7 +12,9 @@ public nonisolated struct DailyScores {
     /// one source, calendar, `now` and goals.
     let memo: ReadCache
 
-    public init(source: HealthDataSource, calendar: Calendar = .current, now: Date, goals: GoalHistory = GoalHistory(),
+    /// `goals` has no default: without the user's, sleep is compared with the learned need even while an edited goal
+    /// holds (#326).
+    public init(source: HealthDataSource, calendar: Calendar = .current, now: Date, goals: GoalHistory,
                 memo: ReadCache = ReadCache()) {
         self.source = source
         self.calendar = calendar

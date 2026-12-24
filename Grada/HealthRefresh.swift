@@ -99,8 +99,9 @@ final class HealthRefresh: HealthRefreshing {
 
     private func adjustGoals() async {
         do {
-            try await goals.adjustIfNeeded { [source] in
-                try await DailyScores(source: source, now: .now).shouldHoldGoalIncreases()
+            try await goals.adjustIfNeeded { [source, goals] in
+                // The goals Training Readiness uses, read here so an edit made while the review loads counts (#326).
+                try await DailyScores(source: source, now: .now, goals: goals.history).shouldHoldGoalIncreases()
             }
         } catch {
             logger.error("Adjusting goals failed: \(error.localizedDescription)")

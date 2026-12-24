@@ -362,6 +362,25 @@ struct ImportWindowTests {
         #expect(goals.history.value(.steps, on: .now) == 10_500)
     }
 
+    /// The review rates readiness against the same sleep goal as the Training Readiness card (#326). Eight hours of
+    /// sleep meet the learned need but not an edited 10-hour goal, which with unbalanced HRV makes readiness poor.
+    @Test(arguments: [false, true]) func reviewsUseTheEditedSleepGoal(edited: Bool) async throws {
+        let source = UnbalancedHRVSource()
+        _ = try insertDueGoal()
+        let goals = GoalStore(container: container, source: source)
+        // Made today, so it still holds whatever day the test runs on.
+        if edited { try goals.edit(.sleep, to: 10 * 3600) }
+        let scores = DailyScores(source: source, now: .now, goals: goals.history)
+        #expect(try await scores.bodyWarning() == nil, "Only readiness can hold the goal")
+        #expect(try await scores.strainDays(1)?.last?.ratio == nil, "Only readiness can hold the goal")
+        let card = try await SnapshotBuilder(source: source, goals: goals.history).snapshot(for: .trainingReadiness)
+        #expect(card.rating == (edited ? .poor : .fair))
+
+        await HealthRefresh(importer: nil, goals: goals, source: source).refresh(.userRefresh)
+        #expect(goals.history.value(.steps, on: .now) == (edited ? 10_000 : 10_500))
+        #expect(goals.history.latestStrongWeek(.steps) == nil, "Reviewed")
+    }
+
     /// Two passes at once could send the morning report twice, so calls during a pass share one more, which sees the
     /// latest goals (#322).
     @Test func callsDuringAPassShareOneMoreAfterIt() async throws {
@@ -496,6 +515,29 @@ struct ImportWindowTests {
         #expect(source.authorizations == 1)
         #expect(source.observing)
     }
+}
+
+/// 11,000 steps and 8 hours of sleep every day, with the last week's HRV above its baseline: unbalanced, which lowers
+/// readiness without a body warning. No heart rate, so no load ratio.
+private struct UnbalancedHRVSource: HealthDataSource {
+    private func days(_ count: Int) -> [Date] { Calendar.current.dayStarts(count, endingOn: .now) }
+
+    func daily(_ metric: QuantityMetric, days count: Int) async throws -> [DayValue] {
+        days(count).map { DayValue(day: $0, value: metric == .steps ? 11_000 : nil) }
+    }
+    func overnight(days count: Int) async throws -> [OvernightVitals] {
+        days(count).enumerated().map { OvernightVitals(wakeDay: $1, hrv: $0 >= count - 7 ? 80 : 60) }
+    }
+    func sleepNights(days count: Int) async throws -> [SleepNight] {
+        days(count).map { SleepNight(wakeDay: $0, stages: [:], unspecified: 8 * 3600) }
+    }
+    func age() async throws -> Int? { 30 }
+    func heartRate(in interval: DateInterval) async throws -> [TimedValue] { [] }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
+    func biologicalSex() async throws -> BiologicalSex? { nil }
+    func highestHeartRate(days: Int) async throws -> Double? { nil }
+    func standHours(days: Int) async throws -> [DayValue] { [] }
+    func workouts(days: Int) async throws -> [WorkoutSummary] { [] }
 }
 
 private final class ImportSource: HealthSource {

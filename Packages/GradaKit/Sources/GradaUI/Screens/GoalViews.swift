@@ -37,7 +37,7 @@ struct GoalsView: View {
         }
         .navigationTitle(Text("Goals", bundle: .module))
         .task {
-            if let need = try? await DailyScores(source: healthSource, now: .now).personalSleepNeed() {
+            if let need = try? await DailyScores(source: healthSource, now: .now, goals: GoalHistory()).personalSleepNeed() {
                 sleepNeed = need
             }
         }

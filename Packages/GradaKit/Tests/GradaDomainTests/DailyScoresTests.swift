@@ -58,7 +58,7 @@ struct GoalHoldTests {
         let now = now ?? noon
         var source = SteadySource(calendar: calendar, now: now)
         change(&source)
-        return DailyScores(source: source, calendar: calendar, now: now)
+        return DailyScores(source: source, calendar: calendar, now: now, goals: GoalHistory())
     }
 
     private func readiness(_ scores: DailyScores) async throws -> DayRating? {
@@ -128,7 +128,7 @@ struct GoalHoldTests {
 struct DailyScoresTests {
     /// While today is under way, the Strain ratio is this morning's: the one ending yesterday (#204).
     @Test func strainRatioEndsYesterdayWhileTodayIsUnderWay() async throws {
-        let days = try #require(try await DailyScores(source: SampleDataSource(), now: .now).strainDays(7))
+        let days = try #require(try await DailyScores(source: SampleDataSource(), now: .now, goals: GoalHistory()).strainDays(7))
         let yesterday = try #require(days[5].ratio)
         #expect(days[6].ratio == yesterday)
     }
