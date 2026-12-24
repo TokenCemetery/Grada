@@ -131,7 +131,7 @@ public struct HealthAccessCheck: Sendable {
     }
 }
 
-/// How a source is named to the user; `Grada/Text` words it.
+/// How a source is named to the user; `GradaPresentation/Text` words it.
 public nonisolated enum HealthSourceName: Equatable {
     /// A `HealthSource.name`, such as "Apple Health": the same in every language.
     case named(String)

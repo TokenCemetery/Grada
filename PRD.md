@@ -69,7 +69,7 @@ Allow activity goals below old minimums in calibration, editing and adaptation. 
 
 ### FR-5 · Weekly coaching
 
-Review each established activity goal on the existing local week boundary. Only compare complete weeks at the same target. Insufficient coverage holds the goal and breaks a strong streak. A change starts a fresh streak.
+Review each established activity goal on the existing local week boundary. A review is final, so on the first day of a week, reviews started by a background import or by midnight wait until noon for late data ([#327](https://github.com/TokenCemetery/Grada/issues/327)). Opening the app or pulling to refresh imports, then reviews at once. Only compare complete weeks at the same target. Insufficient coverage holds the goal and breaks a strong streak. A change starts a fresh streak.
 
 | Week | Daily goal | Weekly goal | Response |
 |---|---|---|---|

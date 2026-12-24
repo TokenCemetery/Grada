@@ -5,7 +5,7 @@ public nonisolated enum GarminFailure: Error, Equatable {
     case noKey, keyRejected, rateLimited, http(Int), notGarminToken
 }
 
-/// Why an import from Garmin failed, and on which request; `Grada/Text` words it.
+/// Why an import from Garmin failed, and on which request; `GradaPresentation/Text` words it.
 public nonisolated struct GarminSyncError {
     /// Raw values are for the log only.
     public enum Request: String, CaseIterable {

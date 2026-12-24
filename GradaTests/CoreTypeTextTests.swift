@@ -5,7 +5,7 @@ import Testing
 @testable import GradaDomain
 @testable import GradaPresentation
 
-/// The English text of core types' results, which `Grada/Text` gives them (#315).
+/// The English text of core types' results, which `GradaPresentation/Text` gives them (#315).
 struct CoreTypeTextTests {
     @Test func dataKindsAndSourceGroups() {
         #expect(DataKind.vo2Max.title == "VO₂ Max")
