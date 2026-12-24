@@ -31,6 +31,9 @@ jobs:
       - name: Check that GradaUI reads its own string catalog
         run: .github/scripts/check-ui-localized-bundle.py
 
+      - name: Check that each module imports only what it may
+        run: .github/scripts/check-module-imports.py
+
       # The package's own tests need no simulator
       - name: Test GradaKit
         run: swift test --package-path Packages/GradaKit

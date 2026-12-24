@@ -83,19 +83,19 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 ### Module layout
 
-The code is in targets of the local Swift package `Packages/GradaKit`, plus the app and the widgets, which put them together. Of the package targets, each may import only those listed, and none of the frameworks it rules out:
+The code is in targets of the local Swift package `Packages/GradaKit`, plus the app and the widgets, which put them together. Each package target and the widgets may import only the modules listed for them. The compiler doesn't enforce this, as many other imports build without an error, so `.github/scripts/check-module-imports.py` does. It holds the same lists; change both together:
 
 | Target | Holds | Imports |
 |---|---|---|
 | `GradaDomain` | Entities, scores, goals and other calculations, and the protocols through which screens and view models reach data | Foundation only |
-| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards, the journal and day plans | `GradaDomain`, HealthKit, SwiftData |
-| `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`; no SwiftUI, SwiftData or HealthKit |
+| `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards, the journal and day plans | `GradaDomain`, Foundation, HealthKit, SwiftData, CoreData, CoreLocation, Security, Combine, Observation, os |
+| `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`, Foundation, Observation, UserNotifications, os; no SwiftUI, SwiftData or HealthKit |
 | `GradaDesign` | Colors that the app and the widgets share | `GradaDomain`, SwiftUI, UIKit |
-| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit; no `GradaData`, SwiftData or HealthKit |
-| `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | All of the above |
-| `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign` and `GradaDomain`, which keep the extension small |
+| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit, Combine, UniformTypeIdentifiers, UserNotifications; no `GradaData`, SwiftData or HealthKit |
+| `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | Anything; not checked |
+| `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign`, `GradaDomain`, SwiftUI, WidgetKit, AppIntents; no other package target, to keep the extension small |
 
-One exception: `WidgetCards` in `GradaDomain` reads and writes its own file, because linking `GradaData` would only make the widget larger.
+`GradaData` does the storing, with one exception: `WidgetCards` in `GradaDomain` reads and writes its own file, because linking `GradaData` would only make the widget larger.
 
 `GradaDesign` and `GradaUI` are iOS only. Each of their files is inside `#if os(iOS)`, because `swift test` builds every target for the Mac.
 
@@ -104,11 +104,12 @@ One exception: `WidgetCards` in `GradaDomain` reads and writes its own file, bec
 - `Text("…", bundle: .module)` wherever a `Text` is accepted, including titles, accessibility labels and chart values
 - `String(localized: "…", bundle: .module)` where only a string is, such as a `Button` or `Toggle` title
 
-CI checks this for each target. Run the same checks from the repository root; they print the lines at fault, or nothing:
+CI checks this for each target, and the imports in the table above. Run the same checks from the repository root; they print the lines at fault, or nothing:
 
 ```bash
 .github/scripts/check-localized-bundle.sh
 .github/scripts/check-ui-localized-bundle.py
+.github/scripts/check-module-imports.py
 ```
 
 ### Run the tests
