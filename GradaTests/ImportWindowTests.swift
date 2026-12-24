@@ -29,6 +29,31 @@ struct ImportWindowTests {
         calendar.date(byAdding: .month, value: offset, to: calendar.dateInterval(of: .month, for: .now)!.start)!
     }
 
+    private var weekStart: Date { Goals.weekStart(on: .now, calendar: calendar) }
+    private func time(_ hour: Int, _ minute: Int, on day: Date) -> Date {
+        calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
+    }
+
+    /// Last week's steps: four days at a 10,000 goal, two below it, and `lastDay`, which decides a strong week.
+    private func lastWeek(lastDay: Double) -> [DayValue] {
+        zip(calendar.dayStarts(7, endingOn: calendar.dayStart(byAdding: -1, to: weekStart)),
+            [11_000, 11_000, 11_000, 11_000, 9_000, 9_000, lastDay]).map { DayValue(day: $0, value: $1) }
+    }
+
+    /// A 10,000 steps goal with one strong week counted and last week's review due.
+    private func insertDueGoal() throws -> GoalEntry {
+        let entry = GoalEntry(metric: .steps, value: 10_000, effectiveFrom: calendar.dayStart(byAdding: -14, to: weekStart),
+                              reason: .edit, review: GoalReview(boundary: calendar.dayStart(byAdding: -7, to: weekStart), strongWeeks: 1))
+        container.mainContext.insert(GoalChange(entry))
+        try container.mainContext.save()
+        return entry
+    }
+
+    /// Makes the next import reach all of last week, whatever day the test runs on.
+    private func reachLastWeek() {
+        defaults.set(calendar.dayStart(byAdding: -7, to: weekStart), forKey: "recentImportedThrough.\(source.id)")
+    }
+
     /// Returns once the call is waiting: everything here runs on the main actor, which the new task keeps from
     /// resuming the test until `publish()` suspends.
     private func startPublish(_ refresh: HealthRefresh, onReturn: @escaping () -> Void = {}) async -> Task<Void, Never> {
@@ -270,7 +295,8 @@ struct ImportWindowTests {
     }
 
     /// An import with no screen behind it still closes due weekly reviews, and does so before the report and the
-    /// widgets read the goals (#311). Sample steps are about 9,000 a day, so a 30,000 goal is lowered.
+    /// widgets read the goals (#311), mornings included after the week's first day. Sample steps are about 9,000 a day,
+    /// so a 30,000 goal is lowered.
     @Test func importsReviewGoalsBeforePublishing() async throws {
         let sample = SampleDataSource()
         let goals = GoalStore(container: container, source: sample)
@@ -278,9 +304,10 @@ struct ImportWindowTests {
         container.mainContext.insert(GoalChange(GoalEntry(metric: .steps, value: 30_000, effectiveFrom: weeksAgo, reason: .edit)))
         try container.mainContext.save()
         var published: [Double] = []
-        let refresh = HealthRefresh(importer: importer, goals: goals, source: sample) {
+        let morning = time(0, 30, on: calendar.dayStart(byAdding: 1, to: weekStart))
+        let refresh = HealthRefresh(importer: importer, goals: goals, source: sample, onPublish: {
             published.append(goals.history.value(.steps, on: .now) ?? 0)
-        }
+        }, now: { morning })
         await importer.importRecent()
         #expect(published.isEmpty)
 
@@ -291,6 +318,48 @@ struct ImportWindowTests {
         #expect(goal > 0 && goal < 30_000)
         // The importer's hooks hold it weakly.
         withExtendedLifetime(refresh) {}
+    }
+
+    /// A review is final, so on the week's first morning an import leaves it for later: the last day can still grow.
+    /// Its 8,000 steps would have ended the streak and kept the goal at 10,000 (#327).
+    @Test func importsWaitUntilNoonForTheLastDayOfTheWeek() async throws {
+        let stored = StoredHealthData(container: container)
+        let due = try insertDueGoal()
+        let goals = GoalStore(container: container, source: stored)
+        var now = time(11, 59, on: weekStart)
+        var published: [Double] = []
+        let refresh = HealthRefresh(importer: importer, goals: goals, source: stored, onPublish: {
+            published.append(goals.history.value(.steps, on: .now) ?? 0)
+        }, now: { now })
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 8_000)
+        await importer.importRecent()
+        #expect(published == [10_000])
+        #expect(goals.history.latestChange(.steps)?.entry == due, "No review saved")
+
+        now = time(12, 0, on: weekStart)
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        await importer.importRecent()
+        #expect(published == [10_000, 10_500])
+        // The importer's hooks hold it weakly.
+        withExtendedLifetime(refresh) {}
+    }
+
+    /// Midnight brings no data, so it waits too. The user refreshing imports first and reviews at once (#327).
+    @Test func onlyTheUserRefreshingReviewsBeforeNoon() async throws {
+        let stored = StoredHealthData(container: container)
+        let due = try insertDueGoal()
+        let goals = GoalStore(container: container, source: stored)
+        let midnight = weekStart
+        let refresh = HealthRefresh(importer: importer, goals: goals, source: stored, now: { midnight })
+        await refresh.reviewGoals()
+        #expect(goals.history.latestChange(.steps)?.entry == due)
+
+        reachLastWeek()
+        source.pastSteps = lastWeek(lastDay: 11_000)
+        await refresh.refresh(.userRefresh)
+        #expect(goals.history.value(.steps, on: .now) == 10_500)
     }
 
     /// Two passes at once could send the morning report twice, so calls during a pass share one more, which sees the
@@ -439,6 +508,8 @@ private final class ImportSource: HealthSource {
     var beforeBatch: ((DateInterval) async throws -> Void)?
     /// Today's steps in each batch, nil for none.
     var steps: Double?
+    /// Earlier days' steps, in the batches that cover them.
+    var pastSteps: [DayValue] = []
     var heartRate: [TimedValue] = []
     private(set) var batches: [DateInterval] = []
     private(set) var authorizations = 0
@@ -461,7 +532,9 @@ private final class ImportSource: HealthSource {
         onBatch?()
         try await beforeBatch?(days)
         var batch = HealthBatch(days: days)
-        if let steps { batch.daily[.steps] = [DayValue(day: Calendar.current.startOfDay(for: .now), value: steps)] }
+        let daily = pastSteps.filter { days.contains($0.day) }
+            + (steps.map { [DayValue(day: Calendar.current.startOfDay(for: .now), value: $0)] } ?? [])
+        if !daily.isEmpty { batch.daily[.steps] = daily }
         return batch
     }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { heartRate }
