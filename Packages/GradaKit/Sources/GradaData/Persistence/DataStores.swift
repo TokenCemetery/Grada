@@ -11,9 +11,8 @@ public struct DataStores {
 
     /// The stores on disk; see `ModelStores`.
     public static func open() throws -> DataStores {
-        ModelStores.removeOldHealthData()
-        return DataStores(container: try ModelStores.makeContainer(),
-                          sources: try sources { try ModelStores.makeContainer(for: $0) })
+        DataStores(container: try ModelStores.makeContainer(),
+                   sources: try sources { try ModelStores.makeContainer(for: $0) })
     }
 
     /// Empty stores in memory, for tests, previews and a launch whose stores can't be opened.

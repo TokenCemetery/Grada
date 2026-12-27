@@ -197,9 +197,13 @@ actor GarminStore: RawStore {
         return true
     }
 
-    /// The user's answer: the current account under its new key, or another one.
+    /// The user's answer: the current account under its new key, or another one. Garmin's ID, if it came by now, decides
+    /// over the answer: a known account continues, and two IDs are never one account.
     func chooseAccount(isSame: Bool, profileID: String?, now: Date) throws {
-        guard isSame, let current = try currentAccount() else {
+        if let profileID, let known = try modelContext.fetch(FetchDescriptor<GarminAccount>()).first(where: { $0.profileID == profileID }) {
+            return try switchTo(known)
+        }
+        guard isSame, let current = try currentAccount(), current.profileID == nil || profileID == nil else {
             _ = try startAccount(profileID: profileID, now: now)
             return
         }

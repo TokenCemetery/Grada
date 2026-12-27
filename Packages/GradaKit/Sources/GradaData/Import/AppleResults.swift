@@ -31,7 +31,7 @@ nonisolated struct AppleType: Hashable, Sendable {
 nonisolated enum AppleResults {
     typealias Total = (dayKey: String, values: [String: Double], origins: [String: [String]])
 
-    static func batch(days: DateInterval, calendar: Calendar, totals: [Total],
+    static func batch(days: DateInterval, workoutSpan: DateInterval, calendar: Calendar, totals: [Total],
                       samples: (AppleType, _ from: Date, _ to: Date) throws -> [AppleSample],
                       workouts: (_ from: Date, _ to: Date) throws -> [AppleWorkoutData]) throws -> HealthBatch {
         var batch = HealthBatch(days: days)
@@ -78,7 +78,8 @@ nonisolated enum AppleResults {
 
         try addNights(to: &batch, calendar: calendar, first: first, end: end, hrv: hrvSamples, samples: samples)
 
-        batch.workouts = try workouts(first, days.end).map { workout in
+        batch.workoutSpan = workoutSpan
+        batch.workouts = try workouts(workoutSpan.start, workoutSpan.end).map { workout in
             WorkoutSummary(id: workout.uuid, start: workout.start, duration: workout.duration,
                            symbol: WorkoutNames.type(rawType: workout.activityType).symbol, energyKcal: workout.energyKcal,
                            averageHeartRate: workout.averageHeartRate,

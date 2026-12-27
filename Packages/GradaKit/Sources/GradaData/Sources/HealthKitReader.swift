@@ -211,15 +211,28 @@ public final class HealthKitReader: HealthSource {
                     let unit = type.unit.isEmpty ? nil : HKUnit(from: type.unit)
                     let read = try await HKSampleQueryDescriptor(predicates: [.sample(type: type.sampleType, predicate: predicate)], sortDescriptors: [])
                         .result(for: store).compactMap { Self.sample($0, unit: unit) }
-                    try await samples.replace(type: type, in: interval, with: read, calendar: calendar, now: .now)
+                    // Asked after the read, and only when it would delete something.
+                    let canRead = if read.isEmpty, try await samples.hasSamples(type, in: interval) {
+                        try await Self.canRead(.sample(type: type.sampleType), from: store)
+                    } else { false }
+                    try await samples.replace(type: type, in: interval, with: read, canRead: canRead, calendar: calendar, now: .now)
                 }
                 if types.contains(AppleHealthStore.workoutType) {
                     let read = try await HKSampleQueryDescriptor(predicates: [.workout(predicate)], sortDescriptors: []).result(for: store).map(Self.workout)
-                    try await samples.replaceWorkouts(in: interval, with: read, calendar: calendar, now: .now)
+                    let canRead = if read.isEmpty, try await samples.hasWorkouts(in: interval) {
+                        try await Self.canRead(.workout(), from: store)
+                    } else { false }
+                    try await samples.replaceWorkouts(in: interval, with: read, canRead: canRead, calendar: calendar, now: .now)
                 }
                 start = end
             }
         }
+    }
+
+    /// Whether HealthKit returns anything for `predicate`, so access to it is on. Grada writes nothing, so nothing it
+    /// could read without access would come back.
+    private nonisolated static func canRead<Sample: HKSample>(_ predicate: HKSamplePredicate<Sample>, from store: HKHealthStore) async throws -> Bool {
+        try await !HKSampleQueryDescriptor(predicates: [predicate], sortDescriptors: [], limit: 1).result(for: store).isEmpty
     }
 
     private nonisolated static func decodeAnchor(_ data: Data) -> HKQueryAnchor? {

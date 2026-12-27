@@ -261,9 +261,9 @@ actor AppleHealthStore: RawStore {
     }
 
     /// Makes the samples that start in `interval` the ones just read, for deletions HealthKit no longer reports. Reading
-    /// nothing changes nothing: HealthKit doesn't say whether access was turned off.
-    func replace(type: AppleType, in interval: DateInterval, with read: [AppleSample], calendar: Calendar, now: Date) throws {
-        guard !read.isEmpty else { return }
+    /// nothing changes nothing unless `canRead`, as HealthKit doesn't say whether access was turned off.
+    func replace(type: AppleType, in interval: DateInterval, with read: [AppleSample], canRead: Bool = false, calendar: Calendar, now: Date) throws {
+        guard canRead || !read.isEmpty else { return }
         try modelContext.commit {
             let first = AppleSampleBatch.utcDay(of: interval.start), last = AppleSampleBatch.utcDay(of: interval.end)
             let byDay = Dictionary(grouping: read.filter { interval.start <= $0.start && $0.start < interval.end }) {
@@ -354,9 +354,9 @@ actor AppleHealthStore: RawStore {
         }
     }
 
-    /// Like `replace(type:in:with:calendar:now:)`.
-    func replaceWorkouts(in interval: DateInterval, with read: [AppleWorkoutData], calendar: Calendar, now: Date) throws {
-        guard !read.isEmpty else { return }
+    /// Like `replace(type:in:with:canRead:calendar:now:)`.
+    func replaceWorkouts(in interval: DateInterval, with read: [AppleWorkoutData], canRead: Bool = false, calendar: Calendar, now: Date) throws {
+        guard canRead || !read.isEmpty else { return }
         try modelContext.commit {
             let start = interval.start, end = interval.end
             let stored = try modelContext.fetch(FetchDescriptor<AppleWorkout>(predicate: #Predicate { $0.start >= start && $0.start < end }))
@@ -446,12 +446,13 @@ actor AppleHealthStore: RawStore {
         lhs.count == rhs.count && lhs.allSatisfy { key, value in rhs[key].map { abs($0 - value) <= 1e-9 * max(abs(value), 1) } ?? false }
     }
 
-    private func hasSamples(_ type: AppleType, in days: DateInterval) throws -> Bool {
-        let id = type.id, first = AppleSampleBatch.utcDay(of: days.start), last = AppleSampleBatch.utcDay(of: days.end)
-        var descriptor = FetchDescriptor<AppleSampleBatch>(predicate: #Predicate { $0.type == id && $0.utcDay >= first && $0.utcDay <= last })
-        descriptor.fetchLimit = 1
-        return try modelContext.fetchCount(descriptor) > 0
+    /// By the samples' own times: a batch covers a UTC day, which also holds samples of the days around `days`.
+    func hasSamples(_ type: AppleType, in days: DateInterval) throws -> Bool {
+        // From a day earlier, for a sample that runs past midnight.
+        try samples(type, from: days.start - 86_400, to: days.end).contains { $0.start >= days.start || $0.end > days.start }
     }
+
+    func hasWorkouts(in interval: DateInterval) throws -> Bool { try !workouts(from: interval.start, to: interval.end).isEmpty }
 
     // MARK: Results
 
@@ -476,13 +477,30 @@ actor AppleHealthStore: RawStore {
         return pending.runs(in: days, calendar: calendar, timeZones: zones)
     }
 
+    /// `days` and the time between them and the days around, which a flight west leaves when those are in another time
+    /// zone. Both sides cover it, so a workout then is found whichever is made again.
+    private func workoutSpan(of days: ResultDays, calendar: Calendar) throws -> DateInterval {
+        let own = calendar.inTimeZone(days.timeZone)
+        func neighbour(_ day: Date) throws -> (day: Date, calendar: Calendar)? {
+            let key = DayKey.make(day, calendar: own)
+            let zone = try modelContext.fetch(FetchDescriptor<AppleDailyTotal>(predicate: #Predicate { $0.dayKey == key })).first
+                .flatMap { TimeZone(identifier: $0.timeZone) } ?? calendar.timeZone
+            let other = calendar.inTimeZone(zone)
+            return DayKey.date(key, calendar: other).map { ($0, other) }
+        }
+        let before = try neighbour(own.dayStart(byAdding: -1, to: days.days.start)).map { $0.calendar.dayStart(byAdding: 1, to: $0.day) }
+        let after = try neighbour(days.days.end)?.day
+        return DateInterval(start: min(days.days.start, before ?? days.days.start), end: max(days.days.end, after ?? days.days.end))
+    }
+
     func results(for days: ResultDays, calendar: Calendar) throws -> HealthBatch {
+        let workoutSpan = try workoutSpan(of: days, calendar: calendar)
         let calendar = calendar.inTimeZone(days.timeZone)
         let keys = calendar.dayKeys(in: days.days)
         var batch = HealthBatch(days: days.days)
         if let first = keys.first, let last = keys.last {
             let totals = try modelContext.fetch(FetchDescriptor<AppleDailyTotal>(predicate: #Predicate { $0.dayKey >= first && $0.dayKey <= last }))
-            batch = try AppleResults.batch(days: days.days, calendar: calendar, totals: totals.map { ($0.dayKey, $0.values, $0.origins) },
+            batch = try AppleResults.batch(days: days.days, workoutSpan: workoutSpan, calendar: calendar, totals: totals.map { ($0.dayKey, $0.values, $0.origins) },
                                            samples: samples, workouts: workouts)
         }
         batch.timeZone = days.timeZone

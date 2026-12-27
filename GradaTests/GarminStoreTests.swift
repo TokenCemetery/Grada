@@ -198,4 +198,20 @@ final class GarminStoreTests {
         #expect(source.progress.historyDone == isSame)
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<GarminAccount>()) == (isSame ? 1 : 2))
     }
+
+    /// Garmin names the account only after the user was asked: its ID decides over the answer.
+    @Test(arguments: [true, false]) func garminsIDDecidesOverTheAnswer(isSame: Bool) async throws {
+        await importer.importRecent()
+        importer.disconnectGarmin()
+        profile = nil
+        try await source.connect(key: "new key")
+        #expect(source.needsAccountChoice)
+        // The answer is wrong both times: "same" for another account, "another" for the same one.
+        profile = isSame ? 2 : 1
+        try await source.chooseAccount(isSame: isSame)
+        #expect(source.progress.historyDone == !isSame)
+        let accounts = try ModelContext(container).fetch(FetchDescriptor<GarminAccount>())
+        #expect(accounts.compactMap(\.profileID).sorted() == (isSame ? ["1", "2"] : ["1"]))
+        #expect(accounts.filter(\.isCurrent).map(\.profileID) == [isSame ? "2" : "1"])
+    }
 }

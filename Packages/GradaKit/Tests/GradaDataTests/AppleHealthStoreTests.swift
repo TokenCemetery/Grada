@@ -102,6 +102,69 @@ struct AppleHealthStoreTests {
         #expect(try await results(span(-1, -1)).daily[.steps]?.map(\.value) == [100])
     }
 
+    /// Reading nothing while HealthKit still returns the type elsewhere means the samples are gone.
+    @Test func readingNothingWithAccessDeletes() async throws {
+        let weight = AppleType.quantity(.bodyMass), kept = sample(80, at: day(-2))
+        try await add([sample(800, at: day(-40)), kept], weight)
+        try await store.replace(type: weight, in: span(-45, -35), with: [], canRead: true, calendar: calendar, now: now)
+        #expect(try await store.samples(weight, from: day(-60), to: day(1)) == [kept])
+        let run = AppleWorkoutData(uuid: UUID().uuidString, start: day(-40), end: day(-40) + 60, duration: 60, activityType: 37, app: AppleApp(id: "a", name: "a"))
+        try await store.applyWorkouts(added: [run], deleted: [], anchor: nil, calendar: calendar, now: now)
+        try await store.replaceWorkouts(in: span(-45, -35), with: [], calendar: calendar, now: now)
+        #expect(try await store.hasWorkouts(in: span(-45, -35)))
+        try await store.replaceWorkouts(in: span(-45, -35), with: [], canRead: true, calendar: calendar, now: now)
+        #expect(try await !store.hasWorkouts(in: span(-45, -35)))
+    }
+
+    /// The days around still have samples, some in the same UTC day.
+    @Test(arguments: ["UTC", "Europe/Moscow", "America/New_York"]) func aDeletedDaysTotalGoes(zone: String) async throws {
+        let calendar = calendar.inTimeZone(TimeZone(identifier: zone)!), steps = AppleType.quantity(.steps)
+        let start = calendar.dayStart(byAdding: -10, to: today), key = DayKey.make(start, calendar: calendar)
+        let only = DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start))
+        let wrong = sample(9_000, at: start + 12 * 3600)
+        let around = [-1, 1].map { sample(100, at: calendar.dayStart(byAdding: $0, to: start) + 12 * 3600) }
+        try await store.apply(type: steps, added: [wrong] + around, deleted: [], anchor: nil, calendar: calendar, now: now)
+        var totals = AppleHealthStore.Totals()
+        totals.values[key] = ["steps": 9_000]
+        try await store.saveTotals(totals, in: only, calendar: calendar)
+        try await store.apply(type: steps, added: [], deleted: [wrong.uuid], anchor: nil, calendar: calendar, now: now)
+        try await store.saveTotals(AppleHealthStore.Totals(), in: only, calendar: calendar)
+        #expect(try await store.results(for: ResultDays(days: only, timeZone: calendar.timeZone), calendar: calendar).daily[.steps] == nil)
+    }
+
+    /// Days in two time zones leave hours between them after a flight west, and share some after one east.
+    @Test(arguments: [("Europe/Moscow", "America/New_York"), ("America/New_York", "Europe/Moscow")])
+    func aWorkoutBetweenTimeZonesShowsOnce(from: String, to: String) async throws {
+        let before = calendar.inTimeZone(TimeZone(identifier: from)!), after = calendar.inTimeZone(TimeZone(identifier: to)!)
+        for (key, calendar) in [("2026-11-10", before), ("2026-11-11", after)] {
+            let start = try #require(DayKey.date(key, calendar: calendar))
+            var totals = AppleHealthStore.Totals()
+            totals.values[key] = ["steps": 5]
+            try await store.saveTotals(totals, in: DateInterval(start: start, end: calendar.dayStart(byAdding: 1, to: start)), calendar: calendar)
+        }
+        // 04:00 UTC: 07:00 in Moscow on the 11th, 23:00 in New York on the 10th.
+        let start = try #require(DayKey.date("2026-11-11", calendar: calendar)) + 4 * 3600
+        let run = AppleWorkoutData(uuid: UUID().uuidString, start: start, end: start + 1800, duration: 1800, activityType: 37, app: AppleApp(id: "a", name: "a"))
+        try await store.applyWorkouts(added: [run], deleted: [], anchor: nil, calendar: after, now: start + 86_400)
+
+        let container = try await ModelStores.makeInMemoryContainer()
+        let writer = HealthStoreWriter(modelContainer: container)
+        func build() async throws -> [String] {
+            for days in try await store.pendingResults(in: nil, calendar: after) {
+                let batch = try await store.results(for: days, calendar: after)
+                try await writer.save(batch, from: "appleHealth", calendar: after)
+                try await store.resultsSaved(batch, calendar: after)
+            }
+            return try ModelContext(container).fetch(FetchDescriptor<WorkoutRecord>()).map(\.healthID)
+        }
+        #expect(try await build() == [run.uuid])
+        _ = try await writer.removeResults(of: "appleHealth")
+        try await store.prepareResults(missing: true, calendar: after)
+        #expect(try await build() == [run.uuid], "Rebuilt")
+        try await store.applyWorkouts(added: [], deleted: [UUID(uuidString: run.uuid)!], anchor: nil, calendar: after, now: start + 86_400)
+        #expect(try await build().isEmpty, "Deleted")
+    }
+
     @Test func aLateSampleAsksForItsDaysTotalAgain() async throws {
         try await add([sample(100, at: day(-40) + 3600)], .quantity(.steps))
         #expect(try await store.staleTotals(outside: span(-2, 0), calendar: calendar) == [span(-40, -40)])

@@ -133,7 +133,8 @@ actor HealthStoreWriter {
     }
 
     private func saveWorkouts(_ batch: HealthBatch, from source: String, _ changes: inout Changes) throws {
-        let start = batch.days.start, end = batch.days.end
+        let span = batch.workoutSpan ?? batch.days
+        let start = span.start, end = span.end
         var stored: [String: WorkoutRecord] = [:]
         func add(_ records: [WorkoutRecord]) {
             for record in records where stored[record.healthID]?.persistentModelID != record.persistentModelID {

@@ -20,6 +20,8 @@ public nonisolated struct HealthBatch: Sendable {
     /// How this source measures HRV, both daily and overnight.
     public var hrvMethod: HRVMethod?
     public var workouts: [WorkoutSummary] = []
+    /// When `workouts` started, if it's more than `days`; nil for `days`.
+    public var workoutSpan: DateInterval?
     /// Names of the apps and devices inside the source that each day's values came from.
     public var origins: [DataKind: [Date: [String]]] = [:]
 

@@ -71,22 +71,6 @@ enum ModelStores {
         return health
     }
 
-    /// Deletes health data as it was stored before each source had its own store. It's imported again. Never touches
-    /// `App.store`: goals and the journal can't be.
-    static func removeOldHealthData(in directory: URL = .applicationSupportDirectory, defaults: UserDefaults = .standard) {
-        let files = FileManager.default
-        let old = directory.appending(path: "default.store")
-        // Without an app store of its own, or while a move to it was unfinished, that file also holds the only goals and
-        // journal of a very old install, so it stays.
-        guard files.fileExists(atPath: old.path), files.fileExists(atPath: directory.appending(path: "App.store").path),
-              !files.fileExists(atPath: directory.appending(path: "AppMigration.store").path) else { return }
-        let progress = ["historyImportedFrom.", "historyImportDone.", "recentImportedThrough.", "monthTotals.", "monthsChecked."]
-        for key in defaults.dictionaryRepresentation().keys where progress.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
-        try? files.removeItem(at: directory.appending(path: "FIT sleep stages.json"))
-        // The store last, as it's what says there's something to delete. A SQLite store is up to three files.
-        for suffix in ["-wal", "-shm", ""] { try? files.removeItem(at: directory.appending(path: "default.store\(suffix)")) }
-    }
-
     /// In memory, for tests and for a launch whose store can't be opened.
     static func makeInMemoryContainer() throws -> ModelContainer {
         try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
