@@ -55,7 +55,7 @@ struct CycleTests {
     /// Read live from the first source with any record, and never from the store.
     @MainActor
     @Test func storedDataReadsFlowLiveFromTheFirstSourceWithAny() async throws {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let data = StoredHealthData(container: container, sources: [FlowSource(id: "none", flow: nil),
                                                                     FlowSource(id: "health", flow: [flow(-3)]),
@@ -186,7 +186,7 @@ struct CycleTests {
 
     @MainActor
     @Test func signsReadLiveAndStopAtThePastDay() async throws {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let data = StoredHealthData(container: container, sources: [FlowSource(id: "none", flow: nil),
                                                                     FlowSource(id: "health", flow: [flow(-3)])])

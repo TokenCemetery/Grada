@@ -16,7 +16,7 @@ struct GarminTests {
         return calendar
     }
 
-    private func day(_ text: String) -> Date { GarminData.parseDay(text, calendar: calendar)! }
+    private func day(_ text: String) -> Date { DayKey.date(text, calendar: calendar)! }
 
     private let jwt = "eyJhbGciOiJSUzI1NiJ9.eyJleHAiOjE3OTQ1MDAwMDB9.c2lnbmF0dXJl"
 
@@ -190,6 +190,9 @@ struct GarminTests {
         #expect(batch.daily[.hrv] == nil)
         #expect(batch.origins[.overnightHRV]?[tenth] == [GarminSource.originName])
         #expect(batch.origins[.sleep]?[tenth] == [GarminSource.originName])
+        // Garmin's API has no stage timeline: the night runs from bed to wake (#96).
+        #expect(batch.sleepSessions.map(\.periods) == [[SleepPeriod(start: Date(timeIntervalSince1970: 1_794_265_200),
+                                                                    end: Date(timeIntervalSince1970: 1_794_294_000), stage: nil)]])
     }
 
     /// Garmin's API has no sleeping heart rate, so its nights give Recovery their daily resting heart rate (#242).
@@ -197,10 +200,9 @@ struct GarminTests {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: .now)
         func day(_ offset: Int) -> Date { calendar.date(byAdding: .day, value: offset, to: today)! }
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
-        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container)
+        let importer = HealthImporter(sources: [], fitFiles: try .inMemory(), container: container)
 
         // 30 steady nights at 50–51 bpm, then 55 last night: above the mean plus the 3 bpm SD floor.
         let offsets = Array(-30...0)
@@ -270,7 +272,13 @@ struct GarminTests {
         let store = MemoryKeyStore()
         try store.save("test-key")
         let defaults = UserDefaults(suiteName: UUID().uuidString)!
-        return (GarminSource(keyStore: store, transport: fake.send, calendar: calendar, defaults: defaults), store)
+        return (GarminSource(container: try ModelStores.makeInMemoryContainer(for: .garmin), keyStore: store, transport: fake.send, calendar: calendar, defaults: defaults), store)
+    }
+
+    /// Imports `days` and makes their results, as the importer does.
+    private func batch(_ garmin: GarminSource, _ days: DateInterval) async throws -> HealthBatch {
+        try await garmin.fetch(days, scope: .changes)
+        return try await garmin.results(for: ResultDays(days: days, timeZone: calendar.timeZone))
     }
 
     @Test func batchSplitsRequestsWithinGarminLimitsAndPagesActivities() async throws {
@@ -292,7 +300,7 @@ struct GarminTests {
         let (garmin, store) = try source(fake)
         defer { store.delete() }
 
-        let batch = try await garmin.batch(for: DateInterval(start: day("2026-09-20"), end: day("2026-11-01")))  // 42 days
+        let batch = try await batch(garmin, DateInterval(start: day("2026-09-20"), end: day("2026-11-01")))  // 42 days
         let paths = fake.requests.compactMap(\.url?.path)
         #expect(paths.filter { $0.contains("dailysummaries") }.count == 1)
         #expect(paths.filter { $0.contains("dailySleepSummariesByDate") }.count == 2)
@@ -318,7 +326,7 @@ struct GarminTests {
         let (garmin, store) = try source(fake)
         defer { store.delete() }
 
-        let batch = try await garmin.batch(for: DateInterval(start: day("2026-09-20"), end: day("2026-11-01")))
+        let batch = try await batch(garmin, DateInterval(start: day("2026-09-20"), end: day("2026-11-01")))
         #expect(fake.requests.compactMap(\.url?.path).filter { $0.contains("activities") }.count == 2)
         #expect(batch.workouts.count == GarminSource.activityPage)
     }
@@ -353,23 +361,6 @@ struct GarminTests {
         #expect(paths.filter { $0 == "/wellness-service/wellness/dailyHeartRate" }.count == 2)
     }
 
-    @Test func sleepPeriodsAreEachNightFromBedToWakeOnceThePastIsFetched() async throws {
-        let fake = FakeGarmin()
-        fake.answer = { $0.httpMethod == "POST" ? (200, self.jwt) : (200, self.sleepJSON) }
-        let (garmin, store) = try source(fake)
-        defer { store.delete() }
-        let interval = DateInterval(start: day("2026-11-09"), end: day("2026-11-11"))
-
-        let night = SleepPeriod(start: day("2026-11-09").addingTimeInterval(23 * 3600), end: day("2026-11-10").addingTimeInterval(7 * 3600), stage: nil)
-        #expect(try await garmin.sleepPeriods(in: interval) == [night])
-        #expect(try await garmin.sleepPeriods(in: DateInterval(start: night.end.addingTimeInterval(60), duration: 60)).isEmpty)
-        let paths = fake.requests.compactMap(\.url?.path)
-        #expect(paths.filter { $0.contains("dailySleepSummariesByDate") }.count == 1)
-
-        garmin.disconnect()
-        #expect(try await garmin.sleepPeriods(in: interval).isEmpty, "Nothing is read while disconnected")
-    }
-
     @Test func failedDayIsLeftOutAndRetriedLater() async throws {
         let fake = FakeGarmin()
         fake.answer = { request in
@@ -397,9 +388,11 @@ struct GarminTests {
         #expect(retried?.first { $0.name == "date" }?.value == "2026-10-30")
     }
 
-    @Test func heartRateIsDroppedWhenTheKeyChanges() async throws {
+    /// Heart rate is stored, so a day already read is there without a connection (#339).
+    @Test func heartRateStaysWhileDisconnected() async throws {
         let fake = FakeGarmin()
-        fake.answer = { $0.httpMethod == "POST" ? (200, self.jwt) : (200, #"{"heartRateValues": []}"#) }
+        let reading = #"{"heartRateValues": [[\#(day("2026-10-30").timeIntervalSince1970 * 1000), 55]]}"#
+        fake.answer = { $0.httpMethod == "POST" ? (200, self.jwt) : (200, reading) }
         let (garmin, store) = try source(fake)
         defer { store.delete() }
         let interval = DateInterval(start: day("2026-10-30"), end: day("2026-10-31"))
@@ -407,12 +400,9 @@ struct GarminTests {
         _ = try await garmin.heartRate(in: interval)
         garmin.disconnect()
         let sent = fake.requests.count
-        #expect(try await garmin.heartRate(in: interval).isEmpty)
+        #expect(try await garmin.heartRate(in: interval).map(\.value) == [55])
+        #expect(try await garmin.heartRate(in: DateInterval(start: day("2026-10-28"), end: day("2026-10-29"))).isEmpty)
         #expect(fake.requests.count == sent, "Nothing is fetched while disconnected")
-
-        try await garmin.connect(key: "other-key")
-        _ = try await garmin.heartRate(in: interval)
-        #expect(fake.requests.compactMap(\.url?.path).filter { $0 == "/wellness-service/wellness/dailyHeartRate" }.count == 2)
     }
 
     @Test func refusedKeyAsksToReconnect() async throws {
@@ -423,7 +413,7 @@ struct GarminTests {
         #expect(garmin.isAvailable)
 
         await #expect(throws: GarminClient.Failure.keyRejected) {
-            try await garmin.batch(for: DateInterval(start: day("2026-11-01"), end: day("2026-11-02")))
+            try await garmin.fetch(DateInterval(start: day("2026-11-01"), end: day("2026-11-02")), scope: .changes)
         }
         #expect(garmin.needsReconnect)
         #expect(!garmin.isAvailable)
@@ -436,7 +426,7 @@ struct GarminTests {
         defer { store.delete() }
 
         await #expect(throws: DecodingError.self) {
-            try await garmin.batch(for: DateInterval(start: day("2026-11-01"), end: day("2026-11-02")))
+            try await garmin.fetch(DateInterval(start: day("2026-11-01"), end: day("2026-11-02")), scope: .changes)
         }
         let error = try #require(garmin.lastError)
         #expect(error.text.hasPrefix("Daily summaries: unexpected data at data.[0].calendarDate"))

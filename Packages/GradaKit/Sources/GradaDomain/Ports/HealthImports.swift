@@ -39,7 +39,7 @@ public protocol HealthImports: AnyObject {
     var garmin: (any GarminConnection)? { get }
     /// Imports whatever Garmin history is still missing, then the latest days, ignoring the 15-minute wait.
     func syncGarmin() async
-    /// Deletes the key and forgets how far the history import got. Data already imported stays.
+    /// Deletes the key. Data already imported stays, and the same account continues where it stopped.
     func disconnectGarmin()
 
 #if DEBUG && targetEnvironment(simulator)
@@ -54,8 +54,13 @@ public protocol GarminConnection: AnyObject {
     var needsReconnect: Bool { get }
     var lastSync: Date? { get }
     var lastError: GarminSyncError? { get }
+    /// Garmin didn't say whose account the new key is for, and Grada already has one's data: importing waits for
+    /// `chooseAccount(isSame:)`.
+    var needsAccountChoice: Bool { get }
     /// Saves `key` once Garmin accepts it. Importing is left to `HealthImports.syncGarmin()`.
     func connect(key: String) async throws
+    /// Continues the last account's history, or starts another one. Importing is left to `HealthImports.syncGarmin()`.
+    func chooseAccount(isSame: Bool) async throws
 }
 
 /// For sample data and previews: nothing to import, and nothing to ask for, so setup goes straight through.

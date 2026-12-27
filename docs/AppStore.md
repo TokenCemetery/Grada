@@ -11,10 +11,10 @@ Text to paste into App Store Connect for each Grada submission, and the answers 
 > Without readable Health data, the access screen explains where to allow it and offers Retry and Continue Without Data. Calibration then shows starting goals that adapt as more measurements arrive. Cards say "No data yet" and what they need, calendar days show as "No data", and the journal still works.
 >
 > In Settings › Data Sources, two sources are optional:
-> - FIT Files reads workout files the user picks in Files, on the device, with no network access.
+> - FIT Files reads workout files the user picks in Files, and keeps them on the device, with no network access.
 > - Garmin Connect reads the user's own Garmin data with a Personal API key the user creates on their Garmin account. The key stays in the device's Keychain and is sent only to Garmin. Reviewers don't need it to use the app.
 >
-> Grada never writes to Apple Health and stores no health data in iCloud. It is not a medical device: Settings and every metric's detail screen say so, and the Illness journal suggestion says it isn't a diagnosis.
+> Grada never writes to Apple Health. It keeps the samples it reads, including heart rate through the day, the complete Garmin responses and the imported FIT files on the device only: nothing goes to iCloud, and the files are left out of device backups. It is not a medical device: Settings and every metric's detail screen say so, and the Illness journal suggestion says it isn't a diagnosis.
 >
 > Privacy policy: Settings › Privacy Policy.
 
@@ -34,7 +34,7 @@ Upload `docs/screenshots/iphone` for the 6.9" iPhone display and `docs/screensho
 
 ## App Privacy (nutrition label)
 
-- **Data collection:** Data Not Collected. The developer receives nothing: there are no accounts, analytics, advertising or third-party code. Health data stays on the device. Garmin requests go straight from the device to Garmin with the user's own key.
+- **Data collection:** Data Not Collected. The developer receives nothing: there are no accounts, analytics, advertising or third-party code. Health data never leaves the device. Garmin requests go straight from the device to Garmin with the user's own key.
 - **Tracking:** No. This matches `Grada/PrivacyInfo.xcprivacy`.
 
 Review this when iCloud sync of app data turns on (#20). Data in the user's private iCloud database isn't collected by the developer, but check Apple's current label guidance at that point.

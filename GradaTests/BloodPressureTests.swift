@@ -102,7 +102,7 @@ struct BloodPressureTests {
 
     /// Rows by day offset from today and source: (systolic, diastolic).
     private func store(_ days: [(offset: Int, bySource: [String: (Double?, Double?)])]) throws -> ModelContainer {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = ModelContext(container)
         let calendar = Calendar.current
@@ -120,7 +120,7 @@ struct BloodPressureTests {
     }
 
     @Test func noReadingsShowNoData() async throws {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let snapshot = try await SnapshotBuilder(source: StoredHealthData(container: container)).snapshot(for: .bloodPressure)
         #expect(snapshot.value == nil)

@@ -2,6 +2,7 @@ import Foundation
 import GradaDomain
 import Observation
 import os
+import SwiftData
 
 nonisolated extension GarminSyncError.Cause {
     /// The same in every language, and without a system error's details, which can hold the request's URL.
@@ -18,7 +19,8 @@ nonisolated extension GarminSyncError.Cause {
 
 /// Data read straight from Garmin Connect with the user's own Personal API key, for what Garmin's Apple Health
 /// sync leaves out: overnight HRV, resting heart rate, blood oxygen and respiration. Opt-in; works only while a
-/// key is saved. Calls go from this iPhone to Garmin, with no server in between.
+/// key is saved. Calls go from this iPhone to Garmin, with no server in between. Everything Garmin returns is stored as
+/// it came; `GarminData` picks what results need from it (#339).
 @Observable
 public final class GarminSource: HealthSource, GarminConnection {
     /// Stored with every value from this source, so it must never change.
@@ -39,7 +41,11 @@ public final class GarminSource: HealthSource, GarminConnection {
     /// Why the last import from Garmin failed, naming the request; nil once one succeeds.
     public private(set) var lastError: GarminSyncError?
 
-    public var isAvailable: Bool { isConnected && !needsReconnect }
+    public private(set) var needsAccountChoice: Bool {
+        didSet { defaults.set(needsAccountChoice, forKey: Self.needsAccountChoiceKey) }
+    }
+
+    public var isAvailable: Bool { isConnected && !needsReconnect && !needsAccountChoice }
     /// Garmin publishes no rate limits, and Apple Health changes can trigger imports many times an hour.
     public var refreshInterval: TimeInterval { 15 * 60 }
 
@@ -48,22 +54,18 @@ public final class GarminSource: HealthSource, GarminConnection {
     @ObservationIgnored private let calendar: Calendar
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let logger = Logger(subsystem: "Grada", category: "Garmin")
-    /// When live reads are made, for the days they cover and each cached day's age; tests hold it still, since a slow
+    @ObservationIgnored private let store: GarminStore
+    @ObservationIgnored private let progressStore: ProgressStore<GarminImportState>
+    /// The current account, once known; its import progress is kept under it.
+    @ObservationIgnored private var account: String?
+    /// When heart rate is read, for the days it covers and each stored day's age; tests hold it still, since a slow
     /// machine can take longer than `failureRetry` between two reads.
     @ObservationIgnored var clock: () -> Date = { .now }
-    /// Intraday heart rate, and each night's sleep by wake day, by start of day. Cleared when the key changes,
-    /// since it may be another account's.
-    @ObservationIgnored private var heartRateDays: [Date: CachedDay<[TimedValue]>] = [:]
-    @ObservationIgnored private var sleepDays: [Date: CachedDay<[Date: SleepPeriod]>] = [:]
-    /// `values` is nil if the request failed. Sleep is requested for several days at once, so each of them holds
-    /// the same request.
-    private struct CachedDay<Value: Sendable> {
-        let fetched: Date
-        let values: Task<Value?, Never>
-        var failed = false
-    }
+    /// Heart rate requests sent, by start of day, so cards built in parallel share one and a failed one waits.
+    @ObservationIgnored private var heartRateRequests: [Date: (sent: Date, values: Task<[TimedValue]?, Never>)] = [:]
     /// How long a failed day's request waits before it's sent again, so an offline phone doesn't retry on every card.
     nonisolated static let failureRetry: TimeInterval = 60
+    private static let needsAccountChoiceKey = "garmin.needsAccountChoice"
     private static let needsReconnectKey = "garmin.needsReconnect"
     private static let lastSyncKey = "garmin.lastSync"
 
@@ -73,21 +75,28 @@ public final class GarminSource: HealthSource, GarminConnection {
     /// How far back `earliestSampleDate` looks for the first day with data.
     nonisolated static let maxHistoryYears = 10
 
-    init(keyStore: any GarminKeyStoring = GarminKeyStore(), transport: GarminClient.Transport? = nil,
+    init(container: ModelContainer, keyStore: any GarminKeyStoring = GarminKeyStore(), transport: GarminClient.Transport? = nil,
          calendar: Calendar = .autoupdatingCurrent, defaults: UserDefaults = .standard) {
+        store = GarminStore(modelContainer: container)
+        progressStore = ProgressStore(container: container)
+        account = try? ModelContext(container).fetch(FetchDescriptor<GarminAccount>(predicate: #Predicate { $0.isCurrent })).first?.id
         self.keyStore = keyStore
         self.calendar = calendar
         self.defaults = defaults
         client = transport.map { GarminClient(key: { keyStore.key }, transport: $0) } ?? GarminClient(key: { keyStore.key })
         isConnected = keyStore.key != nil
         needsReconnect = defaults.bool(forKey: Self.needsReconnectKey)
+        needsAccountChoice = defaults.bool(forKey: Self.needsAccountChoiceKey)
         lastSync = defaults.object(forKey: Self.lastSyncKey) as? Date
     }
 
-    /// With the key in the Keychain and requests sent to Garmin.
-    public convenience init() {
-        self.init(keyStore: GarminKeyStore())
+    /// Per account, so another account starts from nothing and a known one continues.
+    public var progress: ImportProgress {
+        get { account.map { progressStore[progressName($0)] } ?? ImportProgress() }
+        set { if let account { progressStore[progressName(account)] = newValue } }
     }
+
+    private func progressName(_ account: String) -> String { "\(ImportStateName.progress).\(account)" }
 
     /// Saves `key` once Garmin accepts it; a key Garmin refuses, or that can't be checked, isn't kept.
     public func connect(key: String) async throws {
@@ -107,20 +116,61 @@ public final class GarminSource: HealthSource, GarminConnection {
         }
         isConnected = true
         needsReconnect = false
-        heartRateDays = [:]
-        sleepDays = [:]
+        heartRateRequests = [:]
+        // Until it's known whose key this is, nothing may be imported.
+        needsAccountChoice = true
+        if try await findAccount() { needsAccountChoice = false }
     }
 
-    /// Removes the key from the Keychain. Data already imported stays.
+    public func chooseAccount(isSame: Bool) async throws {
+        let (store, profileID, now) = (store, await profileID(), clock())
+        account = try await offMainActor {
+            try await store.chooseAccount(isSame: isSame, profileID: profileID, now: now)
+            return try await store.currentAccountID()
+        }
+        needsAccountChoice = false
+    }
+
+    /// Makes the new key's account the current one. False if only the user can tell which it is.
+    private func findAccount() async throws -> Bool {
+        let (store, now) = (store, clock())
+        // The first account needs no name yet: there's no other to mix it with.
+        let id = try await offMainActor { try await store.hasAccount } ? await profileID() : nil
+        let (found, current) = try await offMainActor {
+            (try await store.useAccount(profileID: id, now: now), try await store.currentAccountID())
+        }
+        account = current
+        return found
+    }
+
+    /// Garmin's ID of the account behind the key, from whichever small response has it; nil if none does.
+    private func profileID() async -> String? {
+        let today = calendar.startOfDay(for: clock())
+        let day = try? await client.get(Self.heartRatePath, ["date": key(today)])
+        if let id = GarminJSON.profileID(day ?? nil) { return id }
+        let hrv = try? await client.get(hrvPath(from: calendar.dayStart(byAdding: -27, to: today), to: today))
+        return GarminJSON.profileID(hrv ?? nil)
+    }
+
+    /// The account to save under; the first import adds the first one.
+    private func currentAccount() async throws -> String {
+        if let account { return account }
+        let (store, now) = (store, clock())
+        let added = try await offMainActor { try await store.addAccountIfNone(now: now) }
+        account = added
+        return added
+    }
+
+    /// Removes the key from the Keychain. Data already imported stays, as the last account's.
     func disconnect() {
         keyStore.delete()
         client.reset()
         isConnected = false
         needsReconnect = false
+        needsAccountChoice = false
         lastSync = nil
         lastError = nil
-        heartRateDays = [:]
-        sleepDays = [:]
+        heartRateRequests = [:]
     }
 
     public func requestAuthorization() async throws {}
@@ -131,38 +181,75 @@ public final class GarminSource: HealthSource, GarminConnection {
         var earliest: Date?
         for _ in 0..<Self.maxHistoryYears {
             let start = calendar.dayStart(byAdding: -(Self.dailyChunk - 1), to: end)
-            let days = try await call(.dailySummaries) { try await dailies(from: start, to: end) }
-            guard let first = days.filter(\.hasData).compactMap({ GarminData.parseDay($0.calendarDate, calendar: calendar) }).min() else { break }
+            let days = try await call(.dailySummaries) { try await dailies(from: start, to: end) }.elements.compactMap {
+                try? JSONDecoder().decode(GarminData.Daily.self, from: $0.payload)
+            }
+            guard let first = days.filter(\.hasData).compactMap({ $0.calendarDate.flatMap { DayKey.date($0, calendar: calendar) } }).min() else { break }
             earliest = first
             end = calendar.dayStart(byAdding: -1, to: start)
         }
         return earliest
     }
 
-    public func batch(for days: DateInterval) async throws -> HealthBatch {
+    public func fetch(_ days: DateInterval, scope: ReadScope) async throws {
+        let account = try await currentAccount()
         let first = days.start
         let last = calendar.dayStart(byAdding: -1, to: days.end)
-        var dailies: [GarminData.Daily] = [], sleep: [GarminData.Sleep] = [], hrv: [GarminData.HRV] = []
+        var reads: [GarminRead] = []
         for (start, end) in chunks(from: first, to: last, days: Self.dailyChunk) {
-            dailies += try await call(.dailySummaries) { try await self.dailies(from: start, to: end) }
+            reads.append(try await call(.dailySummaries) { try await dailies(from: start, to: end) })
         }
         for (start, end) in chunks(from: first, to: last, days: Self.sleepChunk) {
-            sleep += try await call(.sleep) { try await self.sleep(from: start, to: end) }
+            reads.append(try await call(.sleep) { try await sleep(from: start, to: end) })
         }
         for (start, end) in chunks(from: first, to: last, days: Self.hrvChunk) {
-            hrv += try await call(.hrv) { try await self.hrv(from: start, to: end) }
+            reads.append(try await call(.hrv) { try await hrv(from: start, to: end) })
         }
-        let activities = try await call(.activities) { try await self.activities(from: first, to: last) }
+        reads.append(try await call(.activities) { try await activities(from: first, to: last) })
+        try await save(reads, account: account)
         lastSync = .now
         lastError = nil
-        return GarminData.batch(days: days, dailies: dailies, sleep: sleep, hrv: hrv, activities: activities, calendar: calendar)
     }
 
-    /// Garmin's intraday heart rate as 5-minute averages, one request per day, for days Apple Health has none (#95, #97).
-    /// Days Garmin can't return right now are left out, and nothing is fetched while disconnected, so an offline
-    /// phone leaves those cards empty instead of failing them.
+    private func save(_ reads: [GarminRead], account: String) async throws {
+        let (store, calendar, now) = (store, calendar, clock())
+        try await offMainActor { try await store.save(reads, account: account, calendar: calendar, now: now) }
+    }
+
+    public func prepareResults(missing: Bool) async throws {
+        let (store, calendar) = (store, calendar)
+        try await offMainActor { try await store.prepareResults(missing: missing, calendar: calendar) }
+    }
+
+    public func mustClearResults() async throws -> Bool {
+        let store = store
+        return try await offMainActor { try await store.mustClearResults() }
+    }
+
+    public func resultsCleared() async throws {
+        let store = store
+        try await offMainActor { try await store.resultsCleared() }
+    }
+
+    public func pendingResults(in days: DateInterval?) async throws -> [ResultDays] {
+        let (store, calendar) = (store, calendar)
+        return try await offMainActor { try await store.pendingResults(in: days, calendar: calendar) }
+    }
+
+    public func results(for days: ResultDays) async throws -> HealthBatch {
+        let (store, calendar) = (store, calendar)
+        return try await offMainActor { try await store.results(for: days, calendar: calendar) }
+    }
+
+    public func resultsSaved(_ batch: HealthBatch) async throws {
+        let (store, calendar) = (store, calendar)
+        try await offMainActor { try await store.resultsSaved(batch, calendar: calendar) }
+    }
+
+    /// Garmin's intraday heart rate as 5-minute averages, for days Apple Health has none (#95, #97). Each day is requested
+    /// once and then read from the store, also while disconnected. Days Garmin can't return right now are left out, so an
+    /// offline phone leaves those cards empty instead of failing them.
     public func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
-        guard isAvailable else { return [] }
         var days: [Task<[TimedValue]?, Never>] = []
         var day = calendar.startOfDay(for: interval.start)
         let now = clock()
@@ -175,76 +262,46 @@ public final class GarminSource: HealthSource, GarminConnection {
         return values.filter { interval.start <= $0.date && $0.date < interval.end }
     }
 
-    /// One day's heart rate, nil if the request failed. Requests start at once, so a window's days load in
-    /// parallel, and cards built in parallel share a request in flight.
+    /// One day's heart rate. Requests start at once, so a window's days load in parallel.
     private func heartRate(on day: Date) -> Task<[TimedValue]?, Never> {
         let now = clock()
-        if let cached = heartRateDays[day], isCurrent(cached, day: day, now: now) { return cached.values }
+        // A request in flight is shared; a finished one is asked again only once it's old, or after `failureRetry`.
+        if let request = heartRateRequests[day], now.timeIntervalSince(request.sent) < Self.failureRetry { return request.values }
+        let (store, key) = (store, key(day))
         let values = Task { () -> [TimedValue]? in
+            let stored = try? await offMainActor { try await store.heartRate(on: key) }
+            if let stored, isCurrent(stored.updatedAt, day: day, now: now) { return Self.heartRate(stored.payload) }
+            guard isAvailable else { return stored.flatMap { Self.heartRate($0.payload) } }
             do {
-                let data = try await call(.heartRate) { try await client.get("/wellness-service/wellness/dailyHeartRate", ["date": key(day)]) }
-                return try data.map { GarminData.heartRate(try JSONDecoder().decode(GarminData.DailyHeartRate.self, from: $0)) } ?? []
+                let account = try await currentAccount()
+                // A day without any comes back empty, and is stored so it isn't asked for again.
+                let data = try await call(.heartRate) { () -> Data in
+                    let data = try await client.get(Self.heartRatePath, ["date": key]) ?? Data("{}".utf8)
+                    _ = try JSONDecoder().decode(GarminData.DailyHeartRate.self, from: data)
+                    return data
+                }
+                try await save([GarminRead(kind: .heartRate, first: key, last: key,
+                                           elements: [GarminElement(identity: key, dayKey: key, payload: data)],
+                                           envelope: GarminJSON.envelope(data, without: "heartRateValues"))], account: account)
+                return Self.heartRate(data)
             } catch {
-                if heartRateDays[day]?.fetched == now { heartRateDays[day]?.failed = true }
-                return nil
+                return stored.flatMap { Self.heartRate($0.payload) }
             }
         }
-        heartRateDays[day] = CachedDay(fetched: now, values: values)
+        heartRateRequests[day] = (now, values)
         return values
     }
 
-    /// Each night's bed-to-wake period, without stages: Garmin's API has no stage timeline (#96). Cached and left out
-    /// on failure as heart rate is, with one request per `sleepChunk` days of nights not yet cached.
-    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
-        guard isAvailable else { return [] }
-        let now = clock()
-        // A night that overlaps the interval ends on its first day through the day after its last.
-        var days: [Date] = []
-        var day = calendar.startOfDay(for: interval.start)
-        let last = min(calendar.dayStart(byAdding: 1, to: calendar.startOfDay(for: interval.end)), calendar.startOfDay(for: now))
-        while day <= last {
-            days.append(day)
-            day = calendar.dayStart(byAdding: 1, to: day)
-        }
-        let stale = days.filter { day in sleepDays[day].map { !isCurrent($0, day: day, now: now) } ?? true }
-        // Only runs of consecutive stale days are requested, so a failed request can't replace a day still current.
-        var runs: [[Date]] = []
-        for day in stale {
-            if let previous = runs.last?.last, calendar.dayStart(byAdding: 1, to: previous) == day {
-                runs[runs.count - 1].append(day)
-            } else {
-                runs.append([day])
-            }
-        }
-        for run in runs {
-            for (start, end) in chunks(from: run.first!, to: run.last!, days: Self.sleepChunk) {
-                let chunk = run.filter { $0 >= start && $0 <= end }
-                let nights = Task { () -> [Date: SleepPeriod]? in
-                    do {
-                        return GarminData.sleepPeriods(try await call(.sleep) { try await sleep(from: start, to: end) }, calendar: calendar)
-                    } catch {
-                        for day in chunk where sleepDays[day]?.fetched == now { sleepDays[day]?.failed = true }
-                        return nil
-                    }
-                }
-                for day in chunk { sleepDays[day] = CachedDay(fetched: now, values: nights) }
-            }
-        }
-        var periods: [SleepPeriod] = []
-        for day in days {
-            if let night = await sleepDays[day]?.values.value?[day], night.start < interval.end, night.end > interval.start {
-                periods.append(night)
-            }
-        }
-        return periods
+    private static let heartRatePath = "/wellness-service/wellness/dailyHeartRate"
+
+    private static func heartRate(_ payload: Data) -> [TimedValue]? {
+        (try? JSONDecoder().decode(GarminData.DailyHeartRate.self, from: payload)).map(GarminData.heartRate)
     }
 
     /// Watches can sync hours late, so a day is final only a full day after it ends; until then it's fetched again
-    /// after `refreshInterval`, and after a failure after `failureRetry`.
-    private func isCurrent<Value>(_ cached: CachedDay<Value>, day: Date, now: Date) -> Bool {
-        let age = now.timeIntervalSince(cached.fetched)
-        let final = cached.fetched >= calendar.dayStart(byAdding: 2, to: day)
-        return cached.failed ? age < Self.failureRetry : final || age < refreshInterval
+    /// after `refreshInterval`.
+    private func isCurrent(_ fetched: Date, day: Date, now: Date) -> Bool {
+        fetched >= calendar.dayStart(byAdding: 2, to: day) || now.timeIntervalSince(fetched) < refreshInterval
     }
 
     // Not read live. Workout detail: `StoredHealthData` uses the heart rate over the workout's time. Hourly totals:
@@ -268,36 +325,68 @@ public final class GarminSource: HealthSource, GarminConnection {
         }
     }
 
-    private func dailies(from start: Date, to end: Date) async throws -> [GarminData.Daily] {
+    private func dailies(from start: Date, to end: Date) async throws -> GarminRead {
         let data = try await client.get("/usersummary-service/v2/dailysummaries", ["startDate": key(start), "endDate": key(end)])
-        return try data.map { try JSONDecoder().decode(GarminData.DailySummaries.self, from: $0).data } ?? []
+        return try read(.daily, data, under: "data", from: start, to: end) { try $0.decode(GarminData.DailySummaries.self, from: $1).data } id: {
+            ($0.calendarDate, $0.calendarDate)
+        }
     }
 
-    private func sleep(from start: Date, to end: Date) async throws -> [GarminData.Sleep] {
+    private func sleep(from start: Date, to end: Date) async throws -> GarminRead {
         let data = try await client.get("/sleep-service/sleep/dailySleepSummariesByDate", ["startDate": key(start), "endDate": key(end)])
-        return try data.map { try JSONDecoder().decode([GarminData.Sleep].self, from: $0) } ?? []
+        return try read(.sleep, data, under: nil, from: start, to: end) { try $0.decode([GarminData.Sleep].self, from: $1) } id: {
+            ($0.id.map(String.init) ?? $0.calendarDate, $0.calendarDate)
+        }
     }
 
-    private func hrv(from start: Date, to end: Date) async throws -> [GarminData.HRV] {
-        let data = try await client.get("/hrv-service/hrv/daily/\(key(start))/\(key(end))")
-        return try data.map { try JSONDecoder().decode(GarminData.HRVSummaries.self, from: $0).hrvSummaries } ?? []
+    private func hrv(from start: Date, to end: Date) async throws -> GarminRead {
+        let data = try await client.get(hrvPath(from: start, to: end))
+        return try read(.hrv, data, under: "hrvSummaries", from: start, to: end) { try $0.decode(GarminData.HRVSummaries.self, from: $1).hrvSummaries } id: {
+            ($0.calendarDate, $0.calendarDate)
+        }
     }
+
+    private func hrvPath(from start: Date, to end: Date) -> String { "/hrv-service/hrv/daily/\(key(start))/\(key(end))" }
 
     /// All activities that started between the two days, a page at a time.
-    private func activities(from start: Date, to end: Date) async throws -> [GarminData.Activity] {
-        var activities: [GarminData.Activity] = []
+    private func activities(from start: Date, to end: Date) async throws -> GarminRead {
+        var all = GarminRead(kind: .activity, first: key(start), last: key(end))
         while true {
             let data = try await client.get("/activitylist-service/activities/search/activities", [
                 "startDate": key(start), "endDate": key(end),
-                "start": "\(activities.count)", "limit": "\(Self.activityPage)",
+                "start": "\(all.elements.count)", "limit": "\(Self.activityPage)",
             ])
-            let page = try data.map { try JSONDecoder().decode([GarminData.Activity].self, from: $0) } ?? []
+            let page = try read(.activity, data, under: nil, from: start, to: end) { try $0.decode([GarminData.Activity].self, from: $1) } id: {
+                ($0.activityId.map(String.init), ($0.startTimeLocal ?? $0.startTimeGMT).map { String($0.prefix(10)) })
+            }.elements
             // A page with nothing new means Garmin ignored `start`; asking again would loop forever.
-            let known = Set(activities.compactMap(\.activityId))
-            guard page.contains(where: { $0.activityId.map { !known.contains($0) } ?? true }) else { return activities }
-            activities += page
-            if page.count < Self.activityPage { return activities }
+            let known = Set(all.elements.map(\.identity))
+            guard page.contains(where: { !known.contains($0.identity) }) else {
+                all.isComplete = page.isEmpty
+                return all
+            }
+            all.elements += page
+            if page.count < Self.activityPage { return all }
         }
+    }
+
+    /// Splits a response into its records. Decoding them first fails the import, naming the field, if Garmin changed what
+    /// Grada relies on.
+    private func read<Record>(_ kind: GarminRecordKind, _ data: Data?, under list: String?, from start: Date, to end: Date,
+                              decode: (JSONDecoder, Data) throws -> [Record],
+                              id: (Record) -> (identity: String?, dayKey: String?)) throws -> GarminRead {
+        var read = GarminRead(kind: kind, first: key(start), last: key(end))
+        guard let data else { return read }
+        let records = try decode(JSONDecoder(), data)
+        let payloads = GarminJSON.elements(data, key: list)
+        guard payloads.count == records.count else { throw GarminClient.Failure.http(200) }
+        read.elements = zip(records, payloads).map { record, payload in
+            let (identity, dayKey) = id(record)
+            // Nights without sleep have neither; the same empty record is kept once.
+            return GarminElement(identity: identity ?? "unnamed-\(payload.base64EncodedString())", dayKey: dayKey ?? "", payload: payload)
+        }
+        read.envelope = list.flatMap { GarminJSON.envelope(data, without: $0) }
+        return read
     }
 
     /// Consecutive ranges of at most `days` days covering `first` through `last`, both inclusive.
@@ -341,6 +430,7 @@ nonisolated enum GarminData {
     }
 
     struct Sleep: Decodable {
+        var id: Int64?
         var calendarDate: String?
         /// Milliseconds since 1970.
         var sleepStartTimestampGMT: Double?
@@ -365,6 +455,8 @@ nonisolated enum GarminData {
 
     struct Activity: Decodable {
         var activityId: Int64?
+        /// "yyyy-MM-dd HH:mm:ss" on the watch's clock.
+        var startTimeLocal: String?
         /// "yyyy-MM-dd HH:mm:ss" in UTC.
         var startTimeGMT: String?
         /// Seconds.
@@ -400,16 +492,10 @@ nonisolated enum GarminData {
             .sorted { $0.date < $1.date }
     }
 
-    static func parseDay(_ calendarDate: String?, calendar: Calendar) -> Date? {
-        guard let calendarDate else { return nil }
-        let parts = calendarDate.split(separator: "-").compactMap { Int($0) }
-        guard parts.count == 3 else { return nil }
-        return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
-    }
-
     static func batch(days: DateInterval, dailies: [Daily], sleep: [Sleep], hrv: [HRV], activities: [Activity],
                       calendar: Calendar) -> HealthBatch {
         var batch = HealthBatch(days: days)
+        batch.hrvMethod = .rmssd
         let origin = [GarminSource.originName]
         func add(_ metric: QuantityMetric, _ value: Double?, on day: Date) {
             guard let value else { return }
@@ -423,7 +509,7 @@ nonisolated enum GarminData {
         for night in sleep {
             let start = night.sleepStartTimestampGMT.map { Date(timeIntervalSince1970: $0 / 1000) }
             let end = night.sleepEndTimestampGMT.map { Date(timeIntervalSince1970: $0 / 1000) }
-            guard let day = end.map({ SleepNight.wakeDay(forEnd: $0, calendar: calendar) }) ?? parseDay(night.calendarDate, calendar: calendar),
+            guard let day = end.map({ SleepNight.wakeDay(forEnd: $0, calendar: calendar) }) ?? night.calendarDate.flatMap({ DayKey.date($0, calendar: calendar) }),
                   days.holds(day) else { continue }
             var stages: [SleepStage: TimeInterval] = [:]
             stages[.deep] = night.deepSleepSeconds
@@ -436,19 +522,24 @@ nonisolated enum GarminData {
             batch.sleepNights.append(SleepNight(wakeDay: day, stages: stages, unspecified: unspecified))
             batch.origins[.sleep, default: [:]][day] = origin
             vitals[day] = OvernightVitals(wakeDay: day, bedtime: start, wakeTime: end)
+            // From bed to wake, without stages: Garmin's API has no stage timeline (#96).
+            if let start, let end, start < end {
+                batch.sleepSessions.append(SleepRecording(wakeDay: day, periods: [SleepPeriod(start: start, end: end, stage: nil)],
+                                                          origin: GarminSource.originName))
+            }
             overnightSpO2[day] = night.averageSpO2Value
             overnightRespiration[day] = night.averageRespirationValue
         }
 
         for night in hrv {
-            guard let value = night.lastNightAvg, let day = parseDay(night.calendarDate, calendar: calendar), days.holds(day) else { continue }
+            guard let value = night.lastNightAvg, let day = night.calendarDate.flatMap({ DayKey.date($0, calendar: calendar) }), days.holds(day) else { continue }
             vitals[day, default: OvernightVitals(wakeDay: day)].hrv = value
             batch.origins[.overnightHRV, default: [:]][day] = origin
         }
         batch.overnight = vitals.values.sorted { $0.wakeDay < $1.wakeDay }
 
         for summary in dailies {
-            guard let day = parseDay(summary.calendarDate, calendar: calendar), days.holds(day) else { continue }
+            guard let day = summary.calendarDate.flatMap({ DayKey.date($0, calendar: calendar) }), days.holds(day) else { continue }
             add(.steps, summary.movement?.steps?.value, on: day)
             add(.distance, summary.movement?.steps?.distanceInMeters.map { $0 / 1000 }, on: day)
             add(.activeEnergy, summary.calories?.burnedActive, on: day)
@@ -465,18 +556,6 @@ nonisolated enum GarminData {
 
         batch.workouts = activities.compactMap { workout($0) }.filter { days.holds($0.start) }
         return batch
-    }
-
-    /// Each night's bed-to-wake period by the day it ended, as `batch` keys its nights.
-    static func sleepPeriods(_ sleep: [Sleep], calendar: Calendar) -> [Date: SleepPeriod] {
-        var periods: [Date: SleepPeriod] = [:]
-        for night in sleep {
-            guard let start = night.sleepStartTimestampGMT.map({ Date(timeIntervalSince1970: $0 / 1000) }),
-                  let end = night.sleepEndTimestampGMT.map({ Date(timeIntervalSince1970: $0 / 1000) }), start < end
-            else { continue }
-            periods[SleepNight.wakeDay(forEnd: end, calendar: calendar)] = SleepPeriod(start: start, end: end, stage: nil)
-        }
-        return periods
     }
 
     private static let gmt: DateFormatter = {

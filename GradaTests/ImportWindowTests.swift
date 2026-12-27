@@ -16,17 +16,12 @@ private extension Trait where Self == TimeLimitTrait {
 struct ImportWindowTests {
     private let calendar = Calendar.current
     private let container: ModelContainer
-    private let defaults: UserDefaults
     private let source = ImportSource()
     private let importer: HealthImporter
 
     init() throws {
         container = try ModelStores.makeInMemoryContainer()
-        let suite = "HealthImporterTests.\(UUID().uuidString)"
-        defaults = UserDefaults(suiteName: suite)!
-        defaults.removePersistentDomain(forName: suite)
-        importer = HealthImporter(sources: [source], fitFiles: FITFileSource(timelineURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).json"), deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        importer = HealthImporter(sources: [source], fitFiles: try .inMemory(), container: container)
     }
 
     private var today: Date { calendar.startOfDay(for: .now) }
@@ -57,7 +52,7 @@ struct ImportWindowTests {
 
     /// Makes the next import reach all of last week, whatever day the test runs on.
     private func reachLastWeek() {
-        defaults.set(calendar.dayStart(byAdding: -7, to: weekStart), forKey: "recentImportedThrough.\(source.id)")
+        source.progress.recentThrough = calendar.dayStart(byAdding: -7, to: weekStart)
     }
 
     /// A steps goal still learning, and steps for the 14 days it calibrates from.
@@ -73,14 +68,14 @@ struct ImportWindowTests {
     }
 
     /// Marks the history import done, so none is on its way.
-    private func finishHistory() { defaults.set(true, forKey: "historyImportDone.\(source.id).v7") }
+    private func finishHistory() { source.progress.historyDone = true }
 
     /// Leaves last week's days before `end` to the history import, and the ones from `end` to the recent import.
     /// Recent imports reach further back when the test runs early in the week.
     private func splitLastWeek(at end: Date) {
         source.earliest = calendar.dayStart(byAdding: -7, to: weekStart)
-        defaults.set(end, forKey: "historyImportedFrom.\(source.id).v7")
-        defaults.set(end, forKey: "recentImportedThrough.\(source.id)")
+        source.progress.importedFrom = end
+        source.progress.recentThrough = end
     }
 
     private var lastDayOfLastWeek: Date { calendar.dayStart(byAdding: -1, to: weekStart) }
@@ -115,11 +110,11 @@ struct ImportWindowTests {
         return call!
     }
 
-    @Test func calibrationWaitsForTheOldestHistoryAndRecentRefreshAcrossSources() async {
+    @Test func calibrationWaitsForTheOldestHistoryAndRecentRefreshAcrossSources() async throws {
         source.earliest = day(-800)
         let other = ImportSource(id: "secondSource")
         other.earliest = day(-400)
-        let importer = HealthImporter(sources: [source, other], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [source, other], fitFiles: try .inMemory(), container: container)
         let recent = ImportGate()
         let history = ImportGate()
         source.beforeBatch = { days in
@@ -140,8 +135,8 @@ struct ImportWindowTests {
         #expect(!finished)
         #expect(importer.hasHistoryTotal)
         #expect(importer.historyProgress.map { $0 > 0 && $0 < 1 } == true)
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
-        #expect(!defaults.bool(forKey: "historyImportDone.\(other.id).v7"))
+        #expect(source.progress.historyDone)
+        #expect(!other.progress.historyDone)
 
         let overlap = Task { await importer.importHistoryIfNeeded() }
         history.release()
@@ -168,13 +163,13 @@ struct ImportWindowTests {
         let stopped = await importer.importForCalibration()
         #expect(stopped.failedSources == [source.name])
         #expect(!importer.hasImportsLeft)
-        #expect(defaults.object(forKey: "historyImportedFrom.\(source.id).v7") as? Date == checkpoint)
+        #expect(source.progress.importedFrom == checkpoint)
 
         source.beforeBatch = nil
-        let relaunched = HealthImporter(sources: [source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let relaunched = HealthImporter(sources: [source], fitFiles: try .inMemory(), container: container)
         let resumed = await relaunched.importForCalibration()
         #expect(resumed.failedSources.isEmpty)
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(source.progress.historyDone)
         #expect(source.batches.filter { $0.end == recentStart }.count == 1)
     }
 
@@ -182,21 +177,21 @@ struct ImportWindowTests {
         let empty = await importer.importForCalibration()
         #expect(!empty.foundData)
         #expect(empty.failedSources.isEmpty)
-        #expect(!defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(!source.progress.historyDone)
 
         source.earliest = day(-10)
         let late = await importer.importForCalibration()
         #expect(late.foundData)
         #expect(late.failedSources.isEmpty)
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(source.progress.historyDone)
     }
 
     /// Setup's access step: an empty read isn't an error, and a retry finds data allowed since.
-    @Test func healthAccessCheckFindsDataOnceReadable() async {
+    @Test func healthAccessCheckFindsDataOnceReadable() async throws {
         let health = ImportSource(id: HealthSourceID.appleHealth)
         // Another source's data says nothing about Apple Health.
         source.earliest = day(-10)
-        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [health, source], fitFiles: try .inMemory(), container: container)
         let empty = await importer.checkHealthAccess()
         #expect(!empty.canRead)
         #expect(empty.failures.isEmpty)
@@ -208,11 +203,11 @@ struct ImportWindowTests {
         #expect(health.batches.isEmpty)
     }
 
-    @Test func healthAccessCheckAsksAgainAfterAFailedRequest() async {
+    @Test func healthAccessCheckAsksAgainAfterAFailedRequest() async throws {
         let health = ImportSource(id: HealthSourceID.appleHealth)
         health.earliest = day(-10)
         health.failsAuthorization = true
-        let importer = HealthImporter(sources: [health], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [health], fitFiles: try .inMemory(), container: container)
         let failed = await importer.checkHealthAccess()
         #expect(!failed.canRead)
         #expect(failed.failures == [health.name])
@@ -233,7 +228,7 @@ struct ImportWindowTests {
         let stopped = await importer.importForCalibration()
         #expect(stopped.failedSources == [source.name])
         #expect(!importer.hasImportsLeft)
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(source.progress.historyDone)
 
         source.beforeBatch = nil
         let retried = await importer.importForCalibration()
@@ -258,10 +253,10 @@ struct ImportWindowTests {
         await importer.importRecent()
         #expect(source.batches.last?.start == day(-(HealthImporter.recentDays - 1)))
 
-        defaults.set(day(-10), forKey: "recentImportedThrough.\(source.id)")
+        source.progress.recentThrough = day(-10)
         await importer.importRecent()
         #expect(source.batches.last?.start == day(-10))
-        #expect(defaults.object(forKey: "recentImportedThrough.\(source.id)") as? Date == today)
+        #expect(source.progress.recentThrough == today)
     }
 
     /// Past months that fill in after the history import, e.g. from a slow iCloud sync, are imported again once a
@@ -292,7 +287,7 @@ struct ImportWindowTests {
     /// Installs whose history imported before the check have no saved totals, so their past months import once more,
     /// a year at most per read (#191).
     @Test func monthsWithoutSavedTotalsImportOnce() async throws {
-        defaults.set(true, forKey: "historyImportDone.\(source.id).v7")
+        source.progress.historyDone = true
         source.totals = Dictionary(uniqueKeysWithValues: (1...13).map { (month(-$0), ["steps": Double($0)]) })
         try await importer.reimportChangedMonths(of: source)
         #expect(source.batches == [DateInterval(start: month(-12), end: month(0)), DateInterval(start: month(-13), end: month(-12))])
@@ -316,7 +311,7 @@ struct ImportWindowTests {
         source.earliest = nil
         #expect(await importer.reimportHistory(of: source) == false)
         #expect(!importer.hasImportsLeft)
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7") == false)
+        #expect(source.progress.historyDone == false)
     }
 
     /// Home names the source while its recent days import, and stops once they're in (#260).
@@ -403,8 +398,8 @@ struct ImportWindowTests {
         let due = try insertDueGoal()
         finishHistory()
         let other = ImportSource(id: "secondSource")
-        defaults.set(true, forKey: "historyImportDone.\(other.id).v7")
-        let importer = HealthImporter(sources: [source, other], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        other.progress.historyDone = true
+        let importer = HealthImporter(sources: [source, other], fitFiles: try .inMemory(), container: container)
         let reviews = Reviews(container: container, importer: importer, now: time(11, 59, on: weekStart))
         reachLastWeek()
         source.pastSteps = lastWeek(lastDay: 11_000)
@@ -485,12 +480,12 @@ struct ImportWindowTests {
         finishHistory()
         let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
         // Enough finished days to calibrate from, but not all of them.
-        defaults.set(day(-8), forKey: "recentImportedThrough.\(source.id)")
+        source.progress.recentThrough = day(-8)
         let gate = ImportGate()
         var late: Task<Void, Never>?
         reviews.data.afterNextRead = { [self] in
-            defaults.removeObject(forKey: "historyImportDone.\(source.id).v7")
-            defaults.set(day(-8), forKey: "historyImportedFrom.\(source.id).v7")
+            source.progress.historyDone = false
+            source.progress.importedFrom = day(-8)
             source.earliest = day(-14)
             if !importEnds { source.beforeBatch = { _ in await gate.wait() } }
             late = Task { await importer.importHistoryIfNeeded() }
@@ -510,7 +505,7 @@ struct ImportWindowTests {
     @Test func aFailedHistoryImportDoesntHoldACalibration() async throws {
         try insertLearningGoal()
         let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
-        defaults.set(day(-14), forKey: "recentImportedThrough.\(source.id)")
+        source.progress.recentThrough = day(-14)
         source.earliest = day(-400)
         source.beforeBatch = { days in
             if days.end != day(1) { throw ImportFailure.expected }
@@ -525,7 +520,7 @@ struct ImportWindowTests {
     /// it, though it finds no new data.
     @Test func anImportBeforeSetupSavesGoalsDoesntUseUpTheDaysCalibration() async throws {
         finishHistory()
-        defaults.set(day(-14), forKey: "recentImportedThrough.\(source.id)")
+        source.progress.recentThrough = day(-14)
         source.pastSteps = (-14 ... -1).map { DayValue(day: day($0), value: 6_000) }
         let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: today))
         await importer.importRecent()
@@ -557,7 +552,7 @@ struct ImportWindowTests {
             #expect(reviews.entries == [due])
             await importer.importHistoryIfNeeded()
         }
-        #expect(!defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(!source.progress.historyDone)
         #expect(reviews.entries == raised(from: due))
         #expect(reviews.published == (triedFirst ? [10_500] : [10_000, 10_500]))
         #expect(!importer.hasImportsLeft)
@@ -667,7 +662,7 @@ struct ImportWindowTests {
         let calibration = Task { await importer.importForCalibration() }
         await gate.waitForEntry()
         await importer.importHistoryIfNeeded()
-        #expect(defaults.bool(forKey: "historyImportDone.\(source.id).v7"))
+        #expect(source.progress.historyDone)
         #expect(reviews.entries == [due])
         #expect(importer.hasImportsLeft)
 
@@ -686,7 +681,7 @@ struct ImportWindowTests {
         first.earliest = day(-10)
         source.isAvailable = false
         source.refreshInterval = 15 * 60
-        let importer = HealthImporter(sources: [first, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [first, source], fitFiles: try .inMemory(), container: container)
         let reviews = Reviews(container: container, importer: importer, now: time(12, 0, on: weekStart))
         splitLastWeek(at: lastDayOfLastWeek)
         source.pastSteps = lastWeek(lastDay: 11_000)
@@ -726,8 +721,8 @@ struct ImportWindowTests {
         finishHistory()
         source.refreshInterval = 15 * 60
         let health = ImportSource(id: "health")
-        defaults.set(true, forKey: "historyImportDone.\(health.id).v7")
-        let importer = HealthImporter(sources: [health, source], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        health.progress.historyDone = true
+        let importer = HealthImporter(sources: [health, source], fitFiles: try .inMemory(), container: container)
         let reviews = Reviews(container: container, importer: importer, now: time(11, 59, on: weekStart))
         reachLastWeek()
         source.pastSteps = lastWeek(lastDay: 8_000)
@@ -769,9 +764,9 @@ struct ImportWindowTests {
         let due = try insertDueGoal()
         finishHistory()
         let failing = ImportSource(id: "failingSource")
-        defaults.set(true, forKey: "historyImportDone.\(failing.id).v7")
+        failing.progress.historyDone = true
         failing.beforeBatch = { _ in throw ImportFailure.expected }
-        let importer = HealthImporter(sources: [source, failing], fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
+        let importer = HealthImporter(sources: [source, failing], fitFiles: try .inMemory(), container: container)
         let reviews = Reviews(container: container, importer: importer, now: time(18, 0, on: weekStart))
         reachLastWeek()
         source.pastSteps = lastWeek(lastDay: 11_000)
@@ -853,7 +848,7 @@ struct ImportWindowTests {
         var late: Task<Void, Never>?
         reviews.data.afterNextRead = { [self] in
             // A history import of last week, whose last day was corrected.
-            defaults.removeObject(forKey: "historyImportDone.\(source.id).v7")
+            source.progress.historyDone = false
             splitLastWeek(at: weekStart)
             source.pastSteps = lastWeek(lastDay: 11_000)
             if !importEnds { source.beforeBatch = { _ in await gate.wait() } }
@@ -881,7 +876,7 @@ struct ImportWindowTests {
         #expect(!importer.hasImportsLeft)
     }
 
-    /// A FIT import that can't save its sleep stages ends like any other (#329).
+    /// A FIT import that can't save its files ends like any other (#329).
     @Test func aFailedFileImportLeavesNoImports() async throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).fit")
         defer { try? FileManager.default.removeItem(at: file) }
@@ -892,9 +887,13 @@ struct ImportWindowTests {
         }
         try writer.bytes.write(to: file)
         finishHistory()
-        // A file where the timeline's folder should be.
-        let fitFiles = FITFileSource(timelineURL: file.appendingPathComponent("timeline.json"), deviceLabel: FITImport.deviceLabel)
-        let importer = HealthImporter(sources: [source], fitFiles: fitFiles, container: container, defaults: defaults)
+        // A store that can't be written to.
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).store")
+        let schema = Schema(FITStore.models)
+        _ = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url))
+        let fitFiles = FITFileSource(container: try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, allowsSave: false)),
+                                     deviceLabel: FITImport.deviceLabel)
+        let importer = HealthImporter(sources: [source], fitFiles: fitFiles, container: container)
         await importer.importRecent()
         var reports = 0
         importer.onImportFinished = { _ in reports += 1 }
@@ -1228,16 +1227,27 @@ private final class ImportSource: HealthSource {
     }
     func earliestSampleDate() async throws -> Date? { earliest }
     func monthlyTotals(before end: Date) async throws -> [Date: [String: Double]] { totals.filter { $0.key < end } }
-    func batch(for days: DateInterval) async throws -> HealthBatch {
+    var progress = ImportProgress()
+    private(set) var scopes: [ReadScope] = []
+    /// What was fetched and not saved as results yet.
+    private var fetched: [HealthBatch] = []
+    func fetch(_ days: DateInterval, scope: ReadScope) async throws {
         batches.append(days)
+        scopes.append(scope)
         onBatch?()
         try await beforeBatch?(days)
         var batch = HealthBatch(days: days)
         let daily = pastSteps.filter { days.contains($0.day) }
             + (steps.map { [DayValue(day: Calendar.current.startOfDay(for: .now), value: $0)] } ?? [])
         if !daily.isEmpty { batch.daily[.steps] = daily }
-        return batch
+        fetched.append(batch)
     }
+    func prepareResults(missing: Bool) async throws {}
+    func pendingResults(in days: DateInterval?) async throws -> [ResultDays] {
+        fetched.map { ResultDays(days: $0.days, timeZone: .current) }
+    }
+    func results(for days: ResultDays) async throws -> HealthBatch { fetched.first { $0.days == days.days } ?? HealthBatch(days: days.days) }
+    func resultsSaved(_ batch: HealthBatch) async throws { fetched.removeAll { $0.days == batch.days } }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { heartRate }
 }
 

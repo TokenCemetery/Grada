@@ -1,7 +1,7 @@
 import Foundation
 import GradaDomain
 
-/// Reads the files, and turns what they hold into a batch to store.
+/// Reads FIT files, and turns what they hold into results.
 nonisolated extension FITImport {
     /// Stored with every value imported from files, so it must never change.
     static let sourceID = "fitFiles"
@@ -10,27 +10,36 @@ nonisolated extension FITImport {
     /// The app words it, in the language of the import.
     public typealias DeviceLabel = @Sendable (_ brand: String?) -> String
 
-    var isEmpty: Bool { workouts.isEmpty && sleepNights.isEmpty && overnight.isEmpty && restingHeartRate.isEmpty }
-
-    /// Everything in the files as one batch, spanning the first to the last day found.
-    func batch(calendar: Calendar) -> HealthBatch? {
-        let days = workouts.map { calendar.startOfDay(for: $0.start) } + sleepNights.map(\.wakeDay)
-            + overnight.map(\.wakeDay) + restingHeartRate.map(\.day)
-        guard let first = days.min(), let last = days.max() else { return nil }
-        var batch = HealthBatch(days: DateInterval(start: first, end: calendar.dayStart(byAdding: 1, to: last)))
-        batch.workouts = workouts
-        batch.sleepNights = sleepNights
-        batch.overnight = overnight
-        batch.daily[.restingHeartRate] = restingHeartRate
-        batch.origins = origins
+    /// What the files say about `days`.
+    func batch(for days: DateInterval) -> HealthBatch {
+        func holds(_ date: Date) -> Bool { date >= days.start && date < days.end }
+        var batch = HealthBatch(days: days)
+        batch.workouts = workouts.filter { holds($0.start) }
+        batch.sleepNights = sleepNights.filter { holds($0.wakeDay) }
+        batch.sleepSessions = sleepSessions.filter { holds($0.wakeDay) }
+        batch.overnight = overnight.filter { holds($0.wakeDay) }
+        batch.daily[.restingHeartRate] = restingHeartRate.filter { holds($0.day) }
+        batch.hrvMethod = hrvMethod
+        batch.origins = origins.mapValues { $0.filter { holds($0.key) } }
         return batch
     }
 
-    /// Reads every FIT file in `urls`, looking inside folders such as an unzipped Garmin export.
-    /// The same night, reading or workout found in several files counts once.
+    /// Reads every FIT file in `urls`, looking inside folders such as an unzipped Garmin export, and hands those that
+    /// decode to `store`, some at a time. The same night, reading or workout found in several files counts once.
     /// `deviceLabel` names what recorded a file; see `DeviceLabel`.
-    @concurrent static func read(_ urls: [URL], calendar: Calendar, deviceLabel: @escaping DeviceLabel) async -> FITImport {
+    @concurrent static func read(_ urls: [URL], calendar: Calendar, deviceLabel: @escaping DeviceLabel,
+                                 store: ([FITFileData]) async throws -> Void = { _ in }) async throws -> FITImport {
         var reader = Reader(calendar: calendar, deviceLabel: deviceLabel)
+        var unsaved: [FITFileData] = []
+        func read(_ file: URL) async throws {
+            guard let data = reader.read(file) else { return }
+            unsaved.append(data)
+            // An export can hold thousands of files, too much to keep in memory.
+            if unsaved.count >= 50 {
+                try await store(unsaved)
+                unsaved = []
+            }
+        }
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -40,15 +49,16 @@ nonisolated extension FITImport {
                     .compactMap { $0 as? URL } ?? []
                 for file in files.sorted(by: { $0.path < $1.path }) {
                     switch file.pathExtension.lowercased() {
-                    case "fit": reader.read(file)
+                    case "fit": try await read(file)
                     case "zip": reader.result.failures.append(Failure(file: file.lastPathComponent, reason: .zipped))
                     default: break
                     }
                 }
             } else {
-                reader.read(url)
+                try await read(url)
             }
         }
+        if !unsaved.isEmpty { try await store(unsaved) }
         return reader.finish()
     }
 
@@ -58,7 +68,8 @@ nonisolated extension FITImport {
         static let hrvStatusSummary = 370, hrvValue = 371
     }
 
-    private struct Reader {
+    /// Collects what files hold, whether just picked or stored.
+    struct Reader {
         let calendar: Calendar
         let deviceLabel: DeviceLabel
         var result = FITImport()
@@ -69,20 +80,34 @@ nonisolated extension FITImport {
         var hrvSummaries: [Date: (value: Double, device: String)] = [:]
         var restingHeartRate: [Date: (time: Date, value: Double, device: String)] = [:]
 
-        mutating func read(_ file: URL) {
-            let messages: [FITMessage]
+        init(calendar: Calendar, deviceLabel: @escaping DeviceLabel) {
+            self.calendar = calendar
+            self.deviceLabel = deviceLabel
+        }
+
+        /// Adds `file` and returns it; nil, with a failure noted, if it can't be read.
+        mutating func read(_ file: URL) -> FITFileData? {
             do {
-                messages = try FITDecoder.decode(Data(contentsOf: file))
+                let data = try Data(contentsOf: file)
+                let messages = try FITDecoder.decode(data)
+                add(messages)
+                return FITFileData(name: file.lastPathComponent, data: data, messages: messages)
             } catch let error as FITError {
                 result.failures.append(Failure(file: file.lastPathComponent, reason: .undecodable(error)))
-                return
             } catch {
                 result.failures.append(Failure(file: file.lastPathComponent, reason: .unreadable(error.localizedDescription)))
-                return
             }
+            return nil
+        }
+
+        mutating func add(_ messages: [FITMessage]) {
             result.filesRead += 1
 
             let manufacturer = messages.first { $0.number == Message.fileID }?.fields[1]
+            // The HRV messages are Garmin's own, and its watches measure RMSSD.
+            if manufacturer != 1, messages.contains(where: { [Message.hrvValue, Message.hrvStatusSummary].contains($0.number) }) {
+                result.hrvMethod = .unknown
+            }
             let device = deviceLabel(FITImport.brand(manufacturer))
             var levels: [(time: Date, level: Int64)] = []
             for message in messages {
@@ -117,18 +142,20 @@ nonisolated extension FITImport {
         mutating func finish() -> FITImport {
             result.workouts = workouts.values.sorted { $0.start > $1.start }
 
-            let periods = sleep.values.sorted { $0.period.start < $1.period.start }
-            let nights = Dictionary(grouping: periods) { SleepNight.wakeDay(forEnd: $0.period.end, calendar: calendar) }
-                .mapValues { SleepNight.mainSleep($0, start: { $0.period.start }, end: { $0.period.end }) }
+            let sleeps = SleepNight.separateSleeps(sleep.values.sorted { $0.period.start < $1.period.start },
+                                                   start: { $0.period.start }, end: { $0.period.end })
             var vitals: [Date: OvernightVitals] = [:]
-            for (day, periods) in nights {
-                var stages: [SleepStage: TimeInterval] = [:]
-                for (period, _) in periods { stages[period.stage!, default: 0] += period.end.timeIntervalSince(period.start) }
-                guard stages.keys.contains(where: { $0 != .awake }) else { continue }
-                result.sleepNights.append(SleepNight(wakeDay: day, stages: stages, unspecified: 0))
-                result.sleepPeriods += periods.map(\.period)
-                result.origins[.sleep, default: [:]][day] = Array(Set(periods.map(\.device))).sorted()
-                let asleep = periods.map(\.period).filter { $0.stage != .awake }
+            for sleep in sleeps {
+                let periods = SleepTimeline.withoutOverlaps(sleep.items.map(\.period))
+                guard periods.contains(where: { $0.stage != .awake }) else { continue }
+                result.sleepSessions.append(SleepRecording(wakeDay: SleepNight.wakeDay(forEnd: sleep.span.end, calendar: calendar),
+                                                           periods: periods, origin: Set(sleep.items.map(\.device)).sorted().joined(separator: ", ")))
+            }
+            for (day, recordings) in Dictionary(grouping: result.sleepSessions, by: \.wakeDay) {
+                guard let night = SleepTimeline.night(recordings) else { continue }
+                result.sleepNights.append(night.night)
+                result.origins[.sleep, default: [:]][day] = night.origin.map { [$0] }
+                let asleep = night.periods.filter { $0.stage != .awake }
                 vitals[day] = OvernightVitals(wakeDay: day, bedtime: asleep.map(\.start).min(), wakeTime: asleep.map(\.end).max())
             }
 
@@ -147,7 +174,6 @@ nonisolated extension FITImport {
             }
             result.overnight = vitals.values.sorted { $0.wakeDay < $1.wakeDay }
             result.sleepNights.sort { $0.wakeDay < $1.wakeDay }
-            result.sleepPeriods.sort { $0.start < $1.start }
 
             result.restingHeartRate = restingHeartRate.map { DayValue(day: $0.key, value: $0.value.value) }.sorted { $0.day < $1.day }
             for (day, reading) in restingHeartRate { result.origins[.restingHeartRate, default: [:]][day] = [reading.device] }

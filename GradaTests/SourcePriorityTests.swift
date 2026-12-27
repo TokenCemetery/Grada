@@ -93,7 +93,7 @@ struct SourcePriorityTests {
     @Test func liveHeartRateFollowsTheGroupOrder() async throws {
         let first = LiveSource(id: "first", heartRate: 1)
         let second = LiveSource(id: "second", heartRate: 2)
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let data = StoredHealthData(container: container, sources: [first, second], defaults: defaults)
         let interval = DateInterval(start: Calendar.current.startOfDay(for: .now), duration: 3_600)
@@ -164,7 +164,7 @@ struct SourcePriorityTests {
     /// from `bedtime(_:)`.
     private func stored(_ days: [(offset: Int, bySource: [String: Double])],
                         overnightOrigins: Bool = false) throws -> StoredHealthData {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = ModelContext(container)
         let calendar = Calendar.current

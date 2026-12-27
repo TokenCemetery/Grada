@@ -189,7 +189,7 @@ struct ReadCacheTests {
         func importSteps(_ steps: Double) async throws {
             var batch = HealthBatch(days: DateInterval(start: day, end: stored.calendar.dayStart(byAdding: 1, to: day)))
             batch.daily = [.steps: [DayValue(day: day, value: steps)]]
-            try await writer.save(batch, from: HealthSourceID.appleHealth, merging: false, calendar: stored.calendar)
+            try await writer.save(batch, from: HealthSourceID.appleHealth, calendar: stored.calendar)
             cache.clear()
         }
     }

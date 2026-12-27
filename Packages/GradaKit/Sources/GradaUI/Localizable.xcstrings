@@ -4,6 +4,58 @@
     " " : {
 
     },
+    "Another Account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderes Konto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otra cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autre compte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दूसरा खाता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altro account"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outra conta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Другой аккаунт"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他账户"
+          }
+        }
+      }
+    },
     "Choose which source Grada uses first for each kind of data when several have the same day." : {
       "localizations" : {
         "de" : {
@@ -265,6 +317,110 @@
         }
       }
     },
+    "Garmin didn't say whose account the new key belongs to. With the same account, Grada continues its history. With another one, Grada shows only the new account's data; the earlier data stays on this iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin hat nicht angegeben, zu welchem Konto der neue Schlüssel gehört. Bei demselben Konto setzt Grada dessen Verlauf fort. Bei einem anderen zeigt Grada nur die Daten des neuen Kontos; die früheren Daten bleiben auf diesem iPhone."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin no indicó a qué cuenta pertenece la clave nueva. Si es la misma, Grada continúa su historial. Si es otra, Grada muestra solo los datos de la cuenta nueva; los anteriores se quedan en este iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin n’a pas indiqué à quel compte appartient la nouvelle clé. S’il s’agit du même compte, Grada poursuit son historique. Sinon, Grada affiche uniquement les données du nouveau compte ; les données précédentes restent sur cet iPhone."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin ने नहीं बताया कि नई कुंजी किस खाते की है। वही खाता होने पर Grada उसका इतिहास जारी रखता है। दूसरा खाता होने पर Grada केवल नए खाते का डेटा दिखाता है; पुराना डेटा इसी iPhone पर रहता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin non ha indicato a quale account appartiene la nuova chiave. Se è lo stesso, Grada continua la sua cronologia. Se è un altro, Grada mostra solo i dati del nuovo account; quelli precedenti restano su questo iPhone."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Garmin não informou a qual conta a nova chave pertence. Se for a mesma, o Grada continua o histórico dela. Se for outra, o Grada mostra apenas os dados da nova conta; os anteriores permanecem neste iPhone."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin не сообщил, какому аккаунту принадлежит новый ключ. Если аккаунт тот же, Grada продолжит его историю. Если другой, Grada покажет только данные нового аккаунта, а прежние останутся на этом iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garmin 未说明新密钥属于哪个账户。如果是同一账户，Grada 会延续其历史记录。如果是其他账户，Grada 只显示新账户的数据，之前的数据仍保留在这台 iPhone 上。"
+          }
+        }
+      }
+    },
+    "Is This the Same Garmin Account?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ist das dasselbe Garmin-Konto?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Es la misma cuenta de Garmin?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Est-ce le même compte Garmin ?"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "क्या यह वही Garmin खाता है?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È lo stesso account Garmin?"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "É a mesma conta Garmin?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это тот же аккаунт Garmin?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这是同一个 Garmin 账户吗？"
+          }
+        }
+      }
+    },
     "Priority" : {
       "localizations" : {
         "de" : {
@@ -313,6 +469,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "优先级"
+          }
+        }
+      }
+    },
+    "Same Account" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dasselbe Konto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La misma cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Même compte"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "वही खाता"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stesso account"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mesma conta"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Тот же аккаунт"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同一账户"
           }
         }
       }
@@ -10120,54 +10328,54 @@
         }
       }
     },
-    "Garmin, COROS, Polar and Suunto devices record workouts in FIT files. Import them to bring in data their Apple Health sync leaves out. Files are read on this iPhone and never uploaded, and importing the same files again changes nothing." : {
+    "Garmin, COROS, Polar and Suunto devices record workouts in FIT files. Import them to bring in data their Apple Health sync leaves out. Files are kept on this iPhone and never uploaded, and importing the same files again changes nothing." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garmin-, COROS-, Polar- und Suunto-Geräte zeichnen Workouts in FIT-Dateien auf. Importiere sie, um Daten zu übernehmen, die ihre Apple-Health-Synchronisierung auslässt. Die Dateien werden auf diesem iPhone gelesen und nie hochgeladen; dieselben Dateien erneut zu importieren ändert nichts."
+            "value" : "Garmin-, COROS-, Polar- und Suunto-Geräte zeichnen Workouts in FIT-Dateien auf. Importiere sie, um Daten zu übernehmen, die ihre Apple-Health-Synchronisierung auslässt. Die Dateien werden auf diesem iPhone aufbewahrt und nie hochgeladen; dieselben Dateien erneut zu importieren ändert nichts."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los dispositivos Garmin, COROS, Polar y Suunto registran los entrenamientos en archivos FIT. Impórtalos para traer los datos que su sincronización con la app Salud deja fuera. Los archivos se leen en este iPhone y nunca se suben, e importar los mismos archivos otra vez no cambia nada."
+            "value" : "Los dispositivos Garmin, COROS, Polar y Suunto registran los entrenamientos en archivos FIT. Impórtalos para traer los datos que su sincronización con la app Salud deja fuera. Los archivos se guardan en este iPhone y nunca se suben, e importar los mismos archivos otra vez no cambia nada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les appareils Garmin, COROS, Polar et Suunto enregistrent les entraînements dans des fichiers FIT. Importez-les pour récupérer les données que leur synchronisation avec l’app Santé omet. Les fichiers sont lus sur cet iPhone et jamais envoyés, et réimporter les mêmes fichiers ne change rien."
+            "value" : "Les appareils Garmin, COROS, Polar et Suunto enregistrent les entraînements dans des fichiers FIT. Importez-les pour récupérer les données que leur synchronisation avec l’app Santé omet. Les fichiers sont conservés sur cet iPhone et jamais envoyés, et réimporter les mêmes fichiers ne change rien."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garmin, COROS, Polar और Suunto डिवाइस वर्कआउट FIT फ़ाइलों में रिकॉर्ड करते हैं। उनके Apple Health सिंक में छूटा डेटा लाने के लिए इन्हें इम्पोर्ट करें। फ़ाइलें इसी iPhone पर पढ़ी जाती हैं, कभी अपलोड नहीं होतीं, और वही फ़ाइलें दोबारा इम्पोर्ट करने से कुछ नहीं बदलता।"
+            "value" : "Garmin, COROS, Polar और Suunto डिवाइस वर्कआउट FIT फ़ाइलों में रिकॉर्ड करते हैं। उनके Apple Health सिंक में छूटा डेटा लाने के लिए इन्हें इम्पोर्ट करें। फ़ाइलें इसी iPhone पर रखी जाती हैं, कभी अपलोड नहीं होतीं, और वही फ़ाइलें दोबारा इम्पोर्ट करने से कुछ नहीं बदलता।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I dispositivi Garmin, COROS, Polar e Suunto registrano gli allenamenti in file FIT. Importali per aggiungere i dati che la loro sincronizzazione con l’app Salute non include. I file vengono letti su questo iPhone e non vengono mai caricati; importare di nuovo gli stessi file non cambia nulla."
+            "value" : "I dispositivi Garmin, COROS, Polar e Suunto registrano gli allenamenti in file FIT. Importali per aggiungere i dati che la loro sincronizzazione con l’app Salute non include. I file vengono conservati su questo iPhone e non vengono mai caricati; importare di nuovo gli stessi file non cambia nulla."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dispositivos Garmin, COROS, Polar e Suunto registram treinos em arquivos FIT. Importe-os para trazer dados que a sincronização deles com o app Saúde deixa de fora. Os arquivos são lidos neste iPhone e nunca enviados, e importar os mesmos arquivos de novo não altera nada."
+            "value" : "Dispositivos Garmin, COROS, Polar e Suunto registram treinos em arquivos FIT. Importe-os para trazer dados que a sincronização deles com o app Saúde deixa de fora. Os arquivos são mantidos neste iPhone e nunca enviados, e importar os mesmos arquivos de novo não altera nada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Устройства Garmin, COROS, Polar и Suunto записывают тренировки в файлы FIT. Импортируйте их, чтобы добавить данные, которые не передаёт их синхронизация с приложением «Здоровье». Файлы читаются на этом iPhone и никуда не загружаются, а повторный импорт тех же файлов ничего не меняет."
+            "value" : "Устройства Garmin, COROS, Polar и Suunto записывают тренировки в файлы FIT. Импортируйте их, чтобы добавить данные, которые не передаёт их синхронизация с приложением «Здоровье». Файлы хранятся на этом iPhone и никуда не загружаются, а повторный импорт тех же файлов ничего не меняет."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Garmin、COROS、Polar 和 Suunto 设备会将训练记录在 FIT 文件中。导入它们可补全其“健康”App 同步遗漏的数据。文件仅在这台 iPhone 上读取，绝不会上传，重复导入相同文件不会产生任何变化。"
+            "value" : "Garmin、COROS、Polar 和 Suunto 设备会将训练记录在 FIT 文件中。导入它们可补全其“健康”App 同步遗漏的数据。文件仅保存在这台 iPhone 上，绝不会上传，重复导入相同文件不会产生任何变化。"
           }
         }
       }

@@ -425,7 +425,7 @@ struct MidnightDaylightSavingTests {
         let first = HeartRateSource(id: "first"), second = HeartRateSource(id: "second")
         first.values = days.prefix(2).map { TimedValue(date: $0.addingTimeInterval(10 * 3_600), value: 1) }
         second.values = days.map { TimedValue(date: $0.addingTimeInterval(10 * 3_600), value: 2) }
-        let container = try ModelContainer(for: HomeCard.self, DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: HomeCard.self, DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         var stored = StoredHealthData(container: container, sources: [first, second])
         stored.calendar = calendar
@@ -465,7 +465,7 @@ private func dayStartFromNoon(_ offset: Int, _ noon: Date, _ calendar: Calendar)
 }
 
 /// A live source with fixed heart rate, to see which source each day's heart rate comes from.
-private final class HeartRateSource: HealthSource {
+private final class HeartRateSource: IdleHealthSource {
     let id: String
     var values: [TimedValue] = []
     init(id: String) { self.id = id }
@@ -473,9 +473,7 @@ private final class HeartRateSource: HealthSource {
     var isAvailable: Bool { true }
     func requestAuthorization() async throws {}
     func earliestSampleDate() async throws -> Date? { nil }
-    func batch(for days: DateInterval) async throws -> HealthBatch { HealthBatch(days: days) }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] { values.filter { interval.contains($0.date) } }
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
     func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
     func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
     func highestHeartRate(days: Int) async throws -> Double? { nil }

@@ -23,20 +23,22 @@ public nonisolated struct FITImport: Sendable {
 
     public var workouts: [WorkoutSummary] = []
     public var sleepNights: [SleepNight] = []
-    /// The stage timeline of each night in `sleepNights`.
-    public var sleepPeriods: [SleepPeriod] = []
+    /// Every sleep with its stage timeline, naps included.
+    public var sleepSessions: [SleepRecording] = []
     public var overnight: [OvernightVitals] = []
+    /// How the files' HRV was measured.
+    public var hrvMethod = HRVMethod.rmssd
     public var restingHeartRate: [DayValue] = []
     public var origins: [DataKind: [Date: [String]]] = [:]
     public var filesRead = 0
     public var failures: [Failure] = []
 
-    public init(workouts: [WorkoutSummary] = [], sleepNights: [SleepNight] = [], sleepPeriods: [SleepPeriod] = [],
+    public init(workouts: [WorkoutSummary] = [], sleepNights: [SleepNight] = [], sleepSessions: [SleepRecording] = [],
                 overnight: [OvernightVitals] = [], restingHeartRate: [DayValue] = [],
                 origins: [DataKind: [Date: [String]]] = [:], filesRead: Int = 0, failures: [Failure] = []) {
         self.workouts = workouts
         self.sleepNights = sleepNights
-        self.sleepPeriods = sleepPeriods
+        self.sleepSessions = sleepSessions
         self.overnight = overnight
         self.restingHeartRate = restingHeartRate
         self.origins = origins

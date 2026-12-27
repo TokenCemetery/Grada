@@ -14,8 +14,8 @@ WIDGETS = ROOT / "GradaWidgets"
 
 ALLOWED = {
     "GradaDomain": {"Foundation"},
-    "GradaData": {"GradaDomain", "Foundation", "HealthKit", "SwiftData", "CoreData", "CoreLocation", "Security",
-                  "Combine", "Observation", "os"},
+    "GradaData": {"GradaDomain", "Foundation", "HealthKit", "SwiftData", "CoreData", "CoreLocation", "CryptoKit",
+                  "Security", "Combine", "Observation", "os"},
     "GradaPresentation": {"GradaDomain", "Foundation", "Observation", "UserNotifications", "os"},
     "GradaDesign": {"GradaDomain", "SwiftUI", "UIKit"},
     "GradaUI": {"GradaDesign", "GradaPresentation", "GradaDomain", "SwiftUI", "Charts", "MapKit", "Combine",

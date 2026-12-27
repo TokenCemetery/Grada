@@ -68,7 +68,7 @@ struct MobilityTests {
 
     /// A speed and steadiness from 20 days ago: the speed shows plain with its date, the steadiness not at all.
     @Test func anOldSpeedShowsWithoutColor() async throws {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         let context = ModelContext(container)
         let calendar = Calendar.current
@@ -99,7 +99,7 @@ struct MobilityTests {
     }
 
     @Test func noWalkingSpeedShowsNoData() async throws {
-        let container = try ModelContainer(for: DaySummary.self, WorkoutRecord.self,
+        let container = try ModelContainer(for: DaySummary.self, SleepSession.self, WorkoutRecord.self,
                                            configurations: ModelConfiguration(isStoredInMemoryOnly: true))
         #expect(try await SnapshotBuilder(source: StoredHealthData(container: container)).snapshot(for: .mobility).value == nil)
     }

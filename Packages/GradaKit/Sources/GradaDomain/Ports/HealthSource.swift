@@ -3,8 +3,7 @@ import Foundation
 /// Something `StoredHealthData` reads intraday data, workout screens and the profile from live rather than from
 /// storage. A source serves only what it has: every read defaults to nothing (#122). `StoredHealthData` takes heart
 /// rate per day, and hourly values (one day), the profile and max heart rate from the first source with any,
-/// the profile falling back to `EnteredProfile`; each sleep's periods from the first source with that
-/// sleep; workout detail from the workout's own source, with heart rate over its time when that source has none;
+/// the profile falling back to `EnteredProfile`; workout detail from the workout's own source, with heart rate over its time when that source has none;
 /// activity time, intake and menstrual flow from the first source with any; heart rate recovery and effort from each
 /// workout's own source.
 @MainActor
@@ -12,7 +11,6 @@ public protocol LiveHealthSource: AnyObject, Sendable {
     /// Stored with every value from this source, so it must never change once shipped.
     nonisolated var id: String { get }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue]
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod]
     func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue]
     func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail
     /// Highest heart rate recorded in the last `days` days. Apple Health's is the highest reached on at least 3 days
@@ -39,7 +37,6 @@ public protocol LiveHealthSource: AnyObject, Sendable {
 
 extension LiveHealthSource {
     public func heartRate(in interval: DateInterval) async throws -> [TimedValue] { [] }
-    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
     public func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
     public func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
     public func highestHeartRate(days: Int) async throws -> Double? { nil }
@@ -54,24 +51,87 @@ extension LiveHealthSource {
     public func cycleSigns(during interval: DateInterval) async throws -> [CycleSign]? { nil }
 }
 
-/// Somewhere Grada imports health data from: Apple Health, or a direct connection to a device's service.
-/// Imported data is stored per source and merged when cards read it, in the order sources are listed.
+/// A source that keeps its original data in a store of its own and makes results from it, without a network connection
+/// (#339). Results are what cards read: normalized days, sleeps and workouts, which can be rebuilt at any time.
 @MainActor
-public protocol HealthSource: LiveHealthSource {
+public protocol ResultSource: LiveHealthSource {
+    /// Asks for all results again if the conversion changed since they were made, or if they are `missing`.
+    func prepareResults(missing: Bool) async throws
+    /// Whether every result of this source must go before new ones are saved, as they belong to another account.
+    func mustClearResults() async throws -> Bool
+    func resultsCleared() async throws
+    /// Days whose stored data changed since their results were saved, newest first; with `days`, only those in it.
+    func pendingResults(in days: DateInterval?) async throws -> [ResultDays]
+    /// The results for `days`, from stored data only.
+    func results(for days: ResultDays) async throws -> HealthBatch
+    /// `batch` is saved, so its days are no longer pending, unless their data changed after `batch.revision`.
+    func resultsSaved(_ batch: HealthBatch) async throws
+}
+
+extension ResultSource {
+    public func mustClearResults() async throws -> Bool { false }
+    public func resultsCleared() async throws {}
+}
+
+/// Consecutive days that share a time zone.
+public nonisolated struct ResultDays: Equatable, Sendable {
+    /// Start of the first day ..< start of the day after the last, in `timeZone`.
+    public let days: DateInterval
+    public let timeZone: TimeZone
+
+    public init(days: DateInterval, timeZone: TimeZone) {
+        self.days = days
+        self.timeZone = timeZone
+    }
+}
+
+/// How far a source's import got. Kept with the source's data, not in the app's settings, so the two can't disagree.
+public nonisolated struct ImportProgress: Codable, Equatable, Sendable {
+    /// Oldest day imported so far; lets an interrupted history import resume.
+    public var importedFrom: Date?
+    public var historyDone = false
+    /// The history import reads everything again instead of relying on reported changes.
+    public var rereadsHistory = false
+    /// The day the recent days were last imported through, so a refresh after days away also imports the days between.
+    public var recentThrough: Date?
+    /// Each finished month's `HealthSource.monthlyTotals` when it was last imported, keyed "yyyy-MM".
+    public var monthTotals: [String: [String: Double]] = [:]
+    /// The day finished months were last checked for changes the source didn't report.
+    public var monthsChecked: Date?
+
+    public init() {}
+}
+
+/// What `HealthSource.fetch` reads.
+public nonisolated enum ReadScope: Equatable, Sendable {
+    /// What changed since the last read, for sources that report changes.
+    case changes
+    /// All data of the days asked for, whatever was reported.
+    case everything
+    /// Only the kinds of data behind these `HealthSource.monthlyTotals` keys.
+    case totals(Set<String>)
+}
+
+/// Somewhere Grada imports health data from: Apple Health, or a direct connection to a device's service.
+/// Results are stored per source and merged when cards read them, in the order sources are listed.
+@MainActor
+public protocol HealthSource: ResultSource {
     /// Shown to the user, e.g. while its history imports.
     var name: String { get }
     var isAvailable: Bool { get }
     /// Shortest time between imports of recent days, for sources that charge a network call per import.
     var refreshInterval: TimeInterval { get }
+    var progress: ImportProgress { get set }
     func requestAuthorization() async throws
     /// Whether `requestAuthorization()` would show a permission sheet, which needs the app on screen.
     func needsAuthorizationSheet() async -> Bool
     /// Date of the oldest data the source can import.
     func earliestSampleDate() async throws -> Date?
-    /// Everything the store keeps for `days` (start of day ..< start of day).
-    func batch(for days: DateInterval) async throws -> HealthBatch
-    /// One number per metric for each month that starts before `end` and has data, keyed by the month's start. A
-    /// number changes when data for its month is added or removed, so months that filled in after their import can
+    /// Reads the original data of `days` (start of day ..< start of day) into the source's own store. All of it is saved,
+    /// or none.
+    func fetch(_ days: DateInterval, scope: ReadScope) async throws
+    /// One number per kind of data for each month that starts before `end` and has data, keyed by the month's start. A
+    /// number changes when data for its month is added or removed, so months that changed after their import can
     /// be imported again (#191).
     func monthlyTotals(before end: Date) async throws -> [Date: [String: Double]]
     /// Calls `onChange` when the source gets new data; `onChange` must call its completion handler when done.

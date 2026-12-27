@@ -426,7 +426,7 @@ struct OnboardingViewModelTests {
         _ = try ModelContainer(for: ModelStores.schema, configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
         let container = try ModelContainer(for: ModelStores.schema, configurations: ModelConfiguration(
             url: url, allowsSave: false, cloudKitDatabase: .none))
-        let readOnly = DataStores(container: container)
+        let readOnly = DataStores(container: container, sources: [:])
         let model = OnboardingViewModel(first: .calibration, source: source, goals: readOnly.goalStore(source: source),
                                         home: readOnly.homeStore(), imports: imports, startCalibration: {})
         await model.calibrate()

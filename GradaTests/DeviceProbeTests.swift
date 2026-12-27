@@ -6,9 +6,9 @@ import Testing
 @testable import GradaDomain
 @testable import GradaPresentation
 
-/// Reproduces overnight heart rate depending on the import window (one app's HRV restricts every night's heart rate).
-/// Read-only checks against the real Apple Health data of the device the tests run on. Never writes to Apple Health;
-/// stores go to memory. Prints only counts and aggregates. Skipped on the simulator.
+/// Measures an import of the real Apple Health data of the device the tests run on (#339), and checks that results made
+/// again from stored data are the same. Never writes to Apple Health or to the app's own stores: everything goes to a
+/// temporary folder, deleted at the end. Prints only counts, sizes and times. Skipped on the simulator.
 #if targetEnvironment(simulator)
 private let onDevice = false
 #else
@@ -17,58 +17,49 @@ private let onDevice = true
 
 @MainActor
 @Suite(.enabled(if: onDevice), .serialized)
-struct DeviceOvernightProbeTests {
-    private let calendar = Calendar.autoupdatingCurrent
-    private let reader = HealthKitReader()
+struct DeviceImportProbeTests {
+    @Test(.timeLimit(.minutes(15))) func importsAndRebuildsTheRealHistory() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: "ImportProbe-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let reader = HealthKitReader(container: try ModelStores.makeContainer(for: .appleHealth, in: directory))
+        guard !(await reader.needsAuthorizationSheet()) else { print("DEVICE skipped"); return }
+        let results = try ModelContainer(for: Schema(ModelStores.healthModels), configurations:
+            ModelConfiguration(schema: Schema(ModelStores.healthModels), url: directory.appending(path: "Results.store"), cloudKitDatabase: .none))
+        let importer = HealthImporter(sources: [reader], fitFiles: try .inMemory(), container: results)
 
-    private func counts(_ nights: [OvernightVitals]) -> String {
-        "nights \(nights.count), with HRV \(nights.filter { $0.hrv != nil }.count), with heart rate \(nights.filter { $0.heartRate != nil }.count)"
+        let clock = ContinuousClock()
+        print("DEVICE recent days: \(await clock.measure { await importer.importRecent() })")
+        print("DEVICE history: \(await clock.measure { await importer.importHistoryIfNeeded() })")
+        #expect(reader.progress.historyDone)
+        print("DEVICE refresh: \(await clock.measure { await importer.importRecent() })")
+        for file in try FileManager.default.subpathsOfDirectory(atPath: directory.path).sorted() where file.contains(".store") {
+            let size = try FileManager.default.attributesOfItem(atPath: directory.appending(path: file).path)[.size] as? Int ?? 0
+            print("DEVICE \(file): \((Double(size) / 1_000_000).formatted(.number.precision(.fractionLength(1)))) MB")
+        }
+
+        let before = try snapshot(results)
+        try await HealthStoreWriterProbe.clear(results)
+        print("DEVICE rebuild: \(await clock.measure { await importer.rebuildResults() })")
+        let after = try snapshot(results)
+        print("DEVICE results: \(before.count) rows, \(Set(before).symmetricDifference(after).count) differ after the rebuild")
+        #expect(before == after)
     }
 
-    @Test(.timeLimit(.minutes(15))) func overnightVitalsDependOnTheImportWindow() async throws {
-        guard !(await reader.needsAuthorizationSheet()) else { print("DEVICE skipped"); return }
-        let days = calendar.dayStarts(120, endingOn: .now)
-        let end = calendar.dayStart(byAdding: 1, to: days.last!)
-        let whole = try await reader.overnightVitals(in: DateInterval(start: days[0], end: end)).0
-        print("DEVICE overnight 120-day window: \(counts(whole))")
-
-        // Each night read on its own, as a refresh would after it.
-        var single: [Date: OvernightVitals] = [:]
-        for day in days {
-            for night in try await reader.overnightVitals(in: DateInterval(start: day, end: calendar.dayStart(byAdding: 1, to: day))).0 {
-                single[night.wakeDay] = night
-            }
+    private func snapshot(_ container: ModelContainer) throws -> [String] {
+        let context = ModelContext(container)
+        let days = try context.fetch(FetchDescriptor<DaySummary>()).filter { StoredDay($0).hasReading }.map { day in
+            let metrics = QuantityMetric.allCases.map { "\(day.value(for: $0)?.description ?? "-")" }.joined(separator: ",")
+            return "\(day.dayKey) \(day.timeZone) \(metrics) \(day.standHours ?? -1) \(day.overnightHRV ?? -1) \(day.sleepingHeartRate ?? -1) \(day.sleepNight?.asleep ?? -1)"
         }
-        print("DEVICE overnight one-day windows: \(counts(Array(single.values)))")
-        var hrvDiff = 0, hrDiff = 0, hrLost = 0
-        for night in whole {
-            let other = single[night.wakeDay]
-            if night.hrv != other?.hrv { hrvDiff += 1 }
-            if night.heartRate != other?.heartRate { hrDiff += 1 }
-            if night.heartRate == nil && other?.heartRate != nil { hrLost += 1 }
-        }
-        print("DEVICE whole vs one-day: HRV differs \(hrvDiff), heart rate differs \(hrDiff), heart rate missing only in whole \(hrLost)")
+        let workouts = try context.fetch(FetchDescriptor<WorkoutRecord>()).map { "\($0.healthID) \($0.start) \($0.duration)" }
+        let sleeps = try context.fetch(FetchDescriptor<SleepSession>()).map { "\($0.start) \($0.end) \($0.origin ?? "")" }
+        return (days + workouts + sleeps).sorted()
+    }
+}
 
-        // The app's own flow: history import, then the refresh, into memory with private settings.
-        let suite = "DeviceProbe.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { UserDefaults.standard.removePersistentDomain(forName: suite) }
-        let container = try ModelStores.makeInMemoryContainer()
-        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("probe-\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: timeline) }
-        let importer = HealthImporter(sources: [reader], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container, defaults: defaults)
-        let clock = ContinuousClock()
-        let took = await clock.measure {
-            await importer.importHistoryIfNeeded()
-            await importer.importRecent()
-        }
-        let stored = StoredHealthData(container: container, sources: [reader], calendar: calendar)
-        let app = try await stored.overnight(days: 120).filter { $0.hrv != nil || $0.heartRate != nil || $0.bedtime != nil }
-        print("DEVICE app import took \(took); stored overnight: \(counts(app))")
-        let builder = SnapshotBuilder(source: stored)
-        let recoveries = try await builder.scores.recoveryDays(30)
-        print("DEVICE Recovery last 30 days after app import: rated \(recoveries.filter { $0.result != nil }.count)")
-
-        #expect(hrvDiff == 0 && hrDiff == 0)
+private enum HealthStoreWriterProbe {
+    static func clear(_ container: ModelContainer) async throws {
+        _ = try await HealthStoreWriter(modelContainer: container).removeResults(of: HealthSourceID.appleHealth)
     }
 }

@@ -39,7 +39,7 @@ public nonisolated struct WidgetCard: Codable, Hashable, Identifiable, Sendable 
 }
 
 /// The cards the app last wrote for the widgets. Stays in the App Group container on this device: no iCloud,
-/// no network (#129).
+/// no backup, no network (#129).
 public nonisolated struct WidgetCards: Codable, Sendable {
     static let appGroup = "group.com.GitHub.TokenCemetery.Grada"
     /// The widget's kind in WidgetKit.
@@ -81,7 +81,11 @@ public nonisolated struct WidgetCards: Codable, Sendable {
     }
 
     public func save() throws {
-        guard let url = Self.url else { throw CocoaError(.fileNoSuchFile) }
+        guard var url = Self.url else { throw CocoaError(.fileNoSuchFile) }
         try JSONEncoder().encode(self).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        // Health data stays out of device backups too (#339). Set each time, as an atomic write makes a new file.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try url.setResourceValues(values)
     }
 }

@@ -13,6 +13,7 @@ struct GarminConnectView: View {
     var body: some View {
         Form {
             if let garmin = imports.garmin {
+                if garmin.needsAccountChoice { accountChoice(garmin) }
                 if garmin.isConnected { status(garmin) }
                 if !garmin.isConnected || garmin.needsReconnect {
                     keyEntry(garmin)
@@ -38,7 +39,7 @@ struct GarminConnectView: View {
                     Text(lastError.text).font(.caption).foregroundStyle(.red)
                 }
             }
-            if !garmin.needsReconnect {
+            if !garmin.needsReconnect, !garmin.needsAccountChoice {
                 Button(String(localized: "Sync Now", bundle: .module)) { sync() }
                     .disabled(progress != nil)
             }
@@ -51,6 +52,20 @@ struct GarminConnectView: View {
                  ? String(localized: "Garmin no longer accepts the saved key. Create a new one and paste it below. Data already imported stays.", bundle: .module)
                  : String(localized: "Grada checks Garmin for new data at most every 15 minutes, when the app refreshes. Disconnecting deletes the key from this iPhone; data already imported stays.", bundle: .module))
         }
+    }
+
+    /// Two accounts' histories must not mix, so nothing is imported until the user answers.
+    private func accountChoice(_ garmin: any GarminConnection) -> some View {
+        Section {
+            Button(String(localized: "Same Account", bundle: .module)) { choose(garmin, isSame: true) }
+            Button(String(localized: "Another Account", bundle: .module)) { choose(garmin, isSame: false) }
+            if let error { Text(error).foregroundStyle(.red) }
+        } header: {
+            Text("Is This the Same Garmin Account?", bundle: .module)
+        } footer: {
+            Text("Garmin didn't say whose account the new key belongs to. With the same account, Grada continues its history. With another one, Grada shows only the new account's data; the earlier data stays on this iPhone.", bundle: .module)
+        }
+        .disabled(progress != nil)
     }
 
     private func keyEntry(_ garmin: any GarminConnection) -> some View {
@@ -94,6 +109,20 @@ struct GarminConnectView: View {
         }
     }
 
+    private func choose(_ garmin: any GarminConnection, isSame: Bool) {
+        error = nil
+        progress = String(localized: "Importing from Garmin…", bundle: .module)
+        Task {
+            do {
+                try await garmin.chooseAccount(isSame: isSame)
+                await imports.syncGarmin()
+            } catch {
+                self.error = error.localizedDescription
+            }
+            progress = nil
+        }
+    }
+
     private func connect(_ garmin: any GarminConnection) {
         error = nil
         progress = String(localized: "Checking the key…", bundle: .module)
@@ -101,6 +130,10 @@ struct GarminConnectView: View {
             do {
                 try await garmin.connect(key: key)
                 key = ""
+                guard !garmin.needsAccountChoice else {
+                    progress = nil
+                    return
+                }
                 progress = String(localized: "Importing from Garmin…", bundle: .module)
                 await imports.syncGarmin()
             } catch {

@@ -45,8 +45,7 @@ struct BackgroundStoreTests {
 
     init() throws {
         container = try ModelStores.makeInMemoryContainer()
-        importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: FileManager.default.temporaryDirectory
-            .appendingPathComponent("\(UUID().uuidString).json"), deviceLabel: FITImport.deviceLabel), container: container)
+        importer = HealthImporter(sources: [], fitFiles: try .inMemory(), container: container)
     }
 
     private func steps(_ value: Double) -> HealthBatch {
@@ -69,24 +68,30 @@ struct BackgroundStoreTests {
         #expect(try main.fetch(FetchDescriptor<DaySummary>()).map(\.steps) == [5000])
     }
 
-    /// A refresh that re-reads a workout stored before types were kept saves its type, and one without a type doesn't
-    /// clear it (#196).
-    @Test func refreshFillsInAStoredWorkoutsType() async throws {
-        let main = container.mainContext
-        let today = calendar.startOfDay(for: .now)
-        func batch(type: Int?) -> HealthBatch {
-            var batch = HealthBatch(days: DateInterval(start: today, end: calendar.date(byAdding: .day, value: 1, to: today)!))
-            batch.workouts = [WorkoutSummary(id: "w1", start: today.addingTimeInterval(3600), duration: 1800, storedName: "Walk",
-                                             symbol: "figure.walk", energyKcal: nil, averageHeartRate: nil, activityType: type)]
-            return batch
+    /// A workout corrected at its source is updated in full and stays one, also when its start moves to another day (#339).
+    @Test func aCorrectedWorkoutIsUpdatedInFull() async throws {
+        let today = calendar.startOfDay(for: .now), yesterday = calendar.dayStart(byAdding: -1, to: today)
+        func batch(_ day: Date, _ workouts: [WorkoutSummary]) -> HealthBatch {
+            HealthBatch(days: DateInterval(start: day, end: calendar.dayStart(byAdding: 1, to: day)), workouts: workouts)
         }
-        main.insert(WorkoutRecord(batch(type: nil).workouts[0]))
-        try main.save()
+        try await importer.save(batch(today, [WorkoutSummary(id: "w1", start: today + 3600, duration: 1800, symbol: "figure.walk", energyKcal: 100,
+                                                             averageHeartRate: 90, origin: "Watch", activityType: 52)]), from: "appleHealth")
+        let corrected = WorkoutSummary(id: "w1", start: yesterday + 7200, duration: 2400, symbol: "figure.run", energyKcal: 300,
+                                       averageHeartRate: nil, origin: "Phone", activityType: 37)
+        // Whichever of the two days is saved first.
+        try await importer.save(batch(yesterday, [corrected]), from: "appleHealth")
+        #expect(try container.mainContext.fetch(FetchDescriptor<WorkoutRecord>()).map(\.summary) == [corrected])
+        try await importer.save(batch(today, []), from: "appleHealth")
+        #expect(try container.mainContext.fetch(FetchDescriptor<WorkoutRecord>()).map(\.summary) == [corrected])
+    }
 
-        try await importer.save(batch(type: 52), from: "appleHealth")
-        #expect(try main.fetch(FetchDescriptor<WorkoutRecord>()).map(\.activityType) == [52])
-        try await importer.save(batch(type: nil), from: "appleHealth")
-        #expect(try main.fetch(FetchDescriptor<WorkoutRecord>()).map(\.activityType) == [52])
+    /// A metric missing from all of a batch is cleared too (#339).
+    @Test func aMetricTheSourceNoLongerHasIsCleared() async throws {
+        var both = steps(4000)
+        both.daily[.oxygenSaturation] = [DayValue(day: both.days.start, value: 96)]
+        try await importer.save(both, from: "garminConnect")
+        try await importer.save(steps(4000), from: "garminConnect")
+        #expect(try container.mainContext.fetch(FetchDescriptor<DaySummary>()).map(\.oxygenSaturation) == [nil])
     }
 
     /// Most refreshes read back what's stored; those mustn't make every screen, widget and notification rebuild (#268).

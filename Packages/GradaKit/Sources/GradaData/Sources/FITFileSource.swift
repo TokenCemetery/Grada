@@ -1,63 +1,56 @@
 import Foundation
 import GradaDomain
-import os
+import SwiftData
 
-/// FIT files the user picks in Settings › Data Sources › FIT Files. Their daily values and workouts are stored with every
-/// other source's; each night's sleep stage timeline is kept in a file on this device, so cards that read sleep
-/// periods, such as Sleep Score, see the stages (#96). Not a `HealthSource`: the files aren't kept, so there's nothing
-/// to import again on a schedule, and a scheduled import's empty batch would clear the days they filled. Files arrive
-/// through `read(_:)` only, and `HealthImporter` is handed this source separately (#122).
-public final class FITFileSource: LiveHealthSource {
+/// FIT files the user picks in Settings › Data Sources › FIT Files. The files themselves are kept, and results are made
+/// from them as from any source's data (#339). Not a `HealthSource`: there's nothing to import again on a schedule. Files
+/// arrive through `read(_:)` only, and `HealthImporter` is handed this source separately (#122).
+public final class FITFileSource: ResultSource {
     public nonisolated var id: String { FITImport.sourceID }
 
-    private let timelineURL: URL
+    private let store: FITStore
     private let calendar: Calendar
     private let deviceLabel: FITImport.DeviceLabel
-    /// Loaded from `timelineURL` on first use.
-    private var timeline: [SleepPeriod]?
-    private let logger = Logger(subsystem: "Grada", category: "FITFileSource")
 
-    public nonisolated static let defaultTimelineURL = URL.applicationSupportDirectory.appending(path: "FIT sleep stages.json")
-
-    public init(timelineURL: URL = defaultTimelineURL, calendar: Calendar = .autoupdatingCurrent,
-                deviceLabel: @escaping FITImport.DeviceLabel) {
-        self.timelineURL = timelineURL
+    init(container: ModelContainer, calendar: Calendar = .autoupdatingCurrent, deviceLabel: @escaping FITImport.DeviceLabel) {
+        store = FITStore(modelContainer: container)
         self.calendar = calendar
         self.deviceLabel = deviceLabel
     }
 
-    /// Reads the FIT files in `urls` and keeps their nights' stage timelines, replacing what earlier files had for
-    /// the same nights.
+    /// Reads the FIT files in `urls` and stores those not stored yet. If that fails, none of them stay.
     func read(_ urls: [URL]) async throws -> FITImport {
-        let files = await FITImport.read(urls, calendar: calendar, deviceLabel: deviceLabel)
-        guard !files.sleepPeriods.isEmpty else { return files }
-        let nights = Set(files.sleepPeriods.map(wakeDay))
-        let kept = storedTimeline().filter { !nights.contains(wakeDay($0)) }
-        let updated = (kept + files.sleepPeriods).sorted { $0.start < $1.start }
-        try FileManager.default.createDirectory(at: timelineURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(updated).write(to: timelineURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-        timeline = updated
-        return files
-    }
-
-    public func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
-        storedTimeline().filter { $0.start < interval.end && $0.end > interval.start }
-    }
-
-    /// An unreadable file counts as empty, so the next import replaces it instead of every import and sleep read failing.
-    private func storedTimeline() -> [SleepPeriod] {
-        if let timeline { return timeline }
-        var loaded: [SleepPeriod] = []
-        if FileManager.default.fileExists(atPath: timelineURL.path) {
+        let (store, calendar, deviceLabel) = (store, calendar, deviceLabel)
+        return try await offMainActor {
+            var added: [String] = []
             do {
-                loaded = try JSONDecoder().decode([SleepPeriod].self, from: Data(contentsOf: timelineURL))
+                return try await FITImport.read(urls, calendar: calendar, deviceLabel: deviceLabel) { files in
+                    added += try await store.add(files, calendar: calendar, now: .now)
+                }
             } catch {
-                logger.error("FIT sleep stages unreadable, starting over: \(error.localizedDescription)")
+                try? await store.remove(added, calendar: calendar)
+                throw error
             }
         }
-        timeline = loaded
-        return loaded
     }
 
-    private func wakeDay(_ period: SleepPeriod) -> Date { SleepNight.wakeDay(forEnd: period.end, calendar: calendar) }
+    public func prepareResults(missing: Bool) async throws {
+        let (store, calendar) = (store, calendar)
+        try await offMainActor { try await store.prepareResults(missing: missing, calendar: calendar) }
+    }
+
+    public func pendingResults(in days: DateInterval?) async throws -> [ResultDays] {
+        let (store, calendar) = (store, calendar)
+        return try await offMainActor { try await store.pendingResults(in: days, calendar: calendar) }
+    }
+
+    public func results(for days: ResultDays) async throws -> HealthBatch {
+        let (store, calendar, deviceLabel) = (store, calendar, deviceLabel)
+        return try await offMainActor { try await store.results(for: days, calendar: calendar, deviceLabel: deviceLabel) }
+    }
+
+    public func resultsSaved(_ batch: HealthBatch) async throws {
+        let (store, calendar) = (store, calendar)
+        try await offMainActor { try await store.resultsSaved(batch, calendar: calendar) }
+    }
 }

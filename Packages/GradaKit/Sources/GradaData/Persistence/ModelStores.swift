@@ -5,8 +5,11 @@ import os
 import SwiftData
 
 /// The app's SwiftData stores. App data (home layout, goals, journal) may sync through the user's private
-/// iCloud database; health data never does, because App Review 5.1.3 forbids keeping personal health
-/// information in iCloud (#111).
+/// iCloud database; health data never leaves the device (#339, and App Review 5.1.3, #111).
+///
+/// Health data has a store per source with the data as the source gave it, and one with the results made from them, which
+/// screens read. All are files in `healthDirectory`, which device backups leave out. Results live in the same container as
+/// app data; the sources' containers are their own, so one can be deleted without touching the rest.
 ///
 /// The app store uses `.automatic`, which syncs with the iCloud container from the app's entitlements and
 /// stays local-only without one. iCloud is off for now: personal (free) teams can't sign the iCloud capability.
@@ -14,64 +17,83 @@ import SwiftData
 /// `iCloud.com.GitHub.TokenCemetery.Grada`, and Background Modes › Remote notifications (#20).
 enum ModelStores {
     static let appModels: [any PersistentModel.Type] = [HomeCard.self, GoalChange.self, JournalEntry.self]
-    nonisolated static var healthModels: [any PersistentModel.Type] { [DaySummary.self, WorkoutRecord.self] }
+    nonisolated static var healthModels: [any PersistentModel.Type] { [DaySummary.self, SleepSession.self, WorkoutRecord.self] }
     static var schema: Schema { Schema(appModels + healthModels) }
 
     private static let logger = Logger(subsystem: "Grada", category: "Storage")
 
-    /// Health data stays in the file every model used to share, so imported Garmin and FIT days are kept;
-    /// app data moves out of it into its own file the first time, before the shared file drops its tables.
-    static func makeContainer(in directory: URL = .applicationSupportDirectory) throws -> ModelContainer {
-        let healthURL = directory.appending(path: "default.store")
-        let appURL = directory.appending(path: "App.store")
-        // Opening the health store drops the app tables from the shared file, so they're read from a copy made
-        // first. The copy stays until the move is saved, so a launch that fails or quits in between tries again.
-        let copyURL = directory.appending(path: "AppMigration.store")
-        let files = FileManager.default
-        if !files.fileExists(atPath: appURL.path), files.fileExists(atPath: healthURL.path), !files.fileExists(atPath: copyURL.path) {
-            try copyStore(from: healthURL, to: copyURL)
-        }
-        let moved = try legacyAppData(at: copyURL)
+    /// A source's store of original data.
+    enum Source: String, CaseIterable {
+        case appleHealth = "AppleHealth", garmin = "Garmin", fit = "FIT"
 
-        func open(cloudKit: Bool) throws -> ModelContainer {
-            let app = ModelConfiguration("App", schema: Schema(appModels), url: appURL,
-                                         cloudKitDatabase: cloudKit ? .automatic : .none)
-            let health = ModelConfiguration("Health", schema: Schema(healthModels), url: healthURL, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: app, health)
+        var models: [any PersistentModel.Type] {
+            switch self {
+            case .appleHealth: AppleHealthStore.models
+            case .garmin: GarminStore.models
+            case .fit: FITStore.models
+            }
         }
-        let container: ModelContainer
+    }
+
+    static func healthDirectory(in directory: URL) -> URL { directory.appending(path: "Health", directoryHint: .isDirectory) }
+
+    /// App data and results.
+    static func makeContainer(in directory: URL = .applicationSupportDirectory) throws -> ModelContainer {
+        let health = try makeHealthDirectory(in: directory)
+        func open(cloudKit: Bool) throws -> ModelContainer {
+            let app = ModelConfiguration("App", schema: Schema(appModels), url: directory.appending(path: "App.store"),
+                                         cloudKitDatabase: cloudKit ? .automatic : .none)
+            let results = ModelConfiguration("Results", schema: Schema(healthModels), url: health.appending(path: "Results.store"),
+                                             cloudKitDatabase: .none)
+            return try ModelContainer(for: schema, configurations: app, results)
+        }
         do {
-            container = try open(cloudKit: true)
+            return try open(cloudKit: true)
         } catch {
             logger.error("iCloud store unavailable, using local store: \(error.localizedDescription)")
-            container = try open(cloudKit: false)
-        }
-        if let moved {
-            moved.insert(into: container.mainContext)
-            try container.mainContext.save()
-            removeStore(at: copyURL)
-        }
-        return container
-    }
-
-    /// A SQLite store is up to three files: the store, its write-ahead log and its shared memory.
-    private static func storeFiles(_ url: URL) -> [URL] {
-        ["", "-wal", "-shm"].map { url.deletingLastPathComponent().appending(path: url.lastPathComponent + $0) }
-    }
-
-    private static func copyStore(from source: URL, to destination: URL) throws {
-        for (from, to) in zip(storeFiles(source), storeFiles(destination)) where FileManager.default.fileExists(atPath: from.path) {
-            try FileManager.default.copyItem(at: from, to: to)
+            return try open(cloudKit: false)
         }
     }
 
-    private static func removeStore(at url: URL) {
-        for file in storeFiles(url) { try? FileManager.default.removeItem(at: file) }
+    static func makeContainer(for source: Source, in directory: URL = .applicationSupportDirectory) throws -> ModelContainer {
+        let url = try makeHealthDirectory(in: directory).appending(path: "\(source.rawValue).store")
+        let schema = Schema(source.models)
+        return try ModelContainer(for: schema, configurations: ModelConfiguration(source.rawValue, schema: schema, url: url, cloudKitDatabase: .none))
+    }
+
+    /// The directory's exclusion covers every file in it, SQLite's logs and FIT files kept beside their store included.
+    private static func makeHealthDirectory(in directory: URL) throws -> URL {
+        var health = healthDirectory(in: directory)
+        try FileManager.default.createDirectory(at: health, withIntermediateDirectories: true)
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try health.setResourceValues(values)
+        return health
+    }
+
+    /// Deletes health data as it was stored before each source had its own store. It's imported again. Never touches
+    /// `App.store`: goals and the journal can't be.
+    static func removeOldHealthData(in directory: URL = .applicationSupportDirectory, defaults: UserDefaults = .standard) {
+        let files = FileManager.default
+        let old = directory.appending(path: "default.store")
+        // Without an app store of its own, or while a move to it was unfinished, that file also holds the only goals and
+        // journal of a very old install, so it stays.
+        guard files.fileExists(atPath: old.path), files.fileExists(atPath: directory.appending(path: "App.store").path),
+              !files.fileExists(atPath: directory.appending(path: "AppMigration.store").path) else { return }
+        let progress = ["historyImportedFrom.", "historyImportDone.", "recentImportedThrough.", "monthTotals.", "monthsChecked."]
+        for key in defaults.dictionaryRepresentation().keys where progress.contains(where: key.hasPrefix) { defaults.removeObject(forKey: key) }
+        try? files.removeItem(at: directory.appending(path: "FIT sleep stages.json"))
+        // The store last, as it's what says there's something to delete. A SQLite store is up to three files.
+        for suffix in ["-wal", "-shm", ""] { try? files.removeItem(at: directory.appending(path: "default.store\(suffix)")) }
     }
 
     /// In memory, for tests and for a launch whose store can't be opened.
     static func makeInMemoryContainer() throws -> ModelContainer {
         try ModelContainer(for: schema, configurations: ModelConfiguration(isStoredInMemoryOnly: true))
+    }
+
+    static func makeInMemoryContainer(for source: Source) throws -> ModelContainer {
+        try ModelContainer(for: Schema(source.models), configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
 
     /// Fires on the main queue after app data may have changed: `didSave` for a save by any context of `container`, and
@@ -102,49 +124,5 @@ enum ModelStores {
         let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
         let saved = keys.flatMap { save.userInfo?[$0.rawValue] as? [PersistentIdentifier] ?? [] }
         return !saved.isEmpty && saved.allSatisfy { entities.contains($0.entityName) }
-    }
-
-    /// App data from the store all models shared before #111, copied out so it survives the move.
-    private static func legacyAppData(at url: URL) throws -> LegacyAppData? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let legacy = try ModelContainer(for: schema, configurations: ModelConfiguration(url: url, cloudKitDatabase: .none))
-        let data = try LegacyAppData(legacy.mainContext)
-        logger.info("Moving \(data.count) app records to their own store")
-        return data
-    }
-}
-
-/// Plain copies of app models, so they outlive the container they were read from.
-private struct LegacyAppData {
-    var cards: [(kind: String, position: Int, variant: String)]
-    var goals: [(metric: String, value: Double, effectiveFrom: Date, reason: String, observationCount: Int,
-                 reviewBoundary: Date?, strongWeeks: Int)]
-    var journal: [(dayKey: String, day: Date, tag: String, amount: Double?, updatedAt: Date)]
-
-    var count: Int { cards.count + goals.count + journal.count }
-
-    init(_ context: ModelContext) throws {
-        cards = try context.fetch(FetchDescriptor<HomeCard>()).map { ($0.kindRawValue, $0.position, $0.variantRawValue) }
-        goals = try context.fetch(FetchDescriptor<GoalChange>())
-            .map { ($0.metricRawValue, $0.value, $0.effectiveFrom, $0.reasonRawValue, $0.observationCount,
-                    $0.reviewBoundary, $0.strongWeeks) }
-        journal = try context.fetch(FetchDescriptor<JournalEntry>())
-            .map { ($0.dayKey, $0.day, $0.tagRawValue, $0.amount, $0.updatedAt) }
-    }
-
-    func insert(into context: ModelContext) {
-        for card in cards {
-            context.insert(HomeCard(kindRawValue: card.kind, position: card.position, variantRawValue: card.variant))
-        }
-        for goal in goals {
-            context.insert(GoalChange(metricRawValue: goal.metric, value: goal.value, effectiveFrom: goal.effectiveFrom,
-                                      reasonRawValue: goal.reason, observationCount: goal.observationCount,
-                                      reviewBoundary: goal.reviewBoundary, strongWeeks: goal.strongWeeks))
-        }
-        for entry in journal {
-            let model = JournalEntry(dayKey: entry.dayKey, day: entry.day, tagRawValue: entry.tag, amount: entry.amount)
-            model.updatedAt = entry.updatedAt
-            context.insert(model)
-        }
     }
 }

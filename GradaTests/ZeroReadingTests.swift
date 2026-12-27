@@ -25,7 +25,7 @@ struct ZeroReadingTests {
         var batch = HealthBatch(days: DateInterval(start: days[0], end: calendar.dayStart(byAdding: 1, to: days.last!)))
         batch.daily = daily.mapValues { values in zip(days, values).map { DayValue(day: $0, value: $1) } }
         batch.overnight = overnight
-        try await writer.save(batch, from: source, merging: false, calendar: calendar)
+        try await writer.save(batch, from: source, calendar: calendar)
     }
 
     private var stored: StoredHealthData { StoredHealthData(container: container, calendar: calendar) }
@@ -82,9 +82,7 @@ struct ZeroReadingTests {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         try file.bytes.write(to: folder.appendingPathComponent("monitor.fit"))
-        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        defer { try? FileManager.default.removeItem(at: timeline) }
-        let importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container)
+        let importer = HealthImporter(sources: [], fitFiles: try .inMemory(), container: container)
         _ = try await importer.importFiles([folder])
 
         let card = try await SnapshotBuilder(source: StoredHealthData(container: container)).healthStatus()

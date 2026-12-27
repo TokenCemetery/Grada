@@ -2,20 +2,25 @@ import Foundation
 import GradaDomain
 import SwiftData
 
-/// One day of data imported from one source. Defaults on every property and no unique constraints
-/// keep it ready for CloudKit sync; `dayKey` and `source` together are the identity used to merge duplicates.
+/// One day's results from one source, made from its original data and rebuilt from it at any time (#339). `dayKey` and
+/// `source` together are the identity.
 @Model
 nonisolated final class DaySummary {
-    /// "yyyy-MM-dd" in the calendar the day was imported with.
-    var dayKey: String = ""
-    /// The `HealthSource.id` this row came from. The default fills in rows imported before sources existed,
-    /// which all came from Apple Health; it must stay a literal for SwiftData's migration.
-    var source: String = "appleHealth"
-    var day: Date = Date.distantPast
+    /// "yyyy-MM-dd" in `timeZone`.
+    var dayKey: String
+    /// The `HealthSource.id` this row came from.
+    var source: String
+    var day: Date
+    /// The identifier of the time zone that decided what counts toward the day.
+    var timeZone: String = ""
+    /// The version of the source's conversion that made this row.
+    var version: Int = 0
     var updatedAt: Date = Date.distantPast
 
     var restingHeartRate: Double?
     var hrv: Double?
+    /// An `HRVMethod` raw value, for `hrv` and `overnightHRV`; nil without either.
+    var hrvMethod: String?
     var oxygenSaturation: Double?
     var respiratoryRate: Double?
     var wristTemperature: Double?
@@ -110,24 +115,51 @@ nonisolated final class DaySummary {
     }
 }
 
+/// One sleep from one source, a night or a nap, with its timeline.
+@Model
+nonisolated final class SleepSession {
+    var source: String
+    /// The day it counts toward, "yyyy-MM-dd" in `timeZone`.
+    var dayKey: String
+    var start: Date
+    var end: Date
+    /// `[SleepPeriod]` as JSON, oldest first.
+    var periods: Data
+    /// The app or device inside the source that recorded it.
+    var origin: String?
+    var timeZone: String
+    var version: Int
+
+    init(_ recording: SleepRecording, periods: Data, source: String, dayKey: String, timeZone: String, version: Int) {
+        self.source = source
+        self.dayKey = dayKey
+        start = recording.start
+        end = recording.end
+        self.periods = periods
+        origin = recording.origin
+        self.timeZone = timeZone
+        self.version = version
+    }
+}
+
 /// An imported workout; `healthID` is its ID in its source, e.g. the Apple Health sample UUID.
 @Model
 nonisolated final class WorkoutRecord {
-    var healthID: String = ""
-    /// The `HealthSource.id` this workout came from; see `DaySummary.source` for the default.
-    var source: String = "appleHealth"
-    var start: Date = Date.distantPast
-    var duration: TimeInterval = 0
-    /// Shown only when the type is unknown, and empty otherwise; older versions saved it for every workout, in the
-    /// language it was imported in.
-    var name: String = ""
-    var symbol: String = ""
+    var healthID: String
+    /// The `HealthSource.id` this workout came from.
+    var source: String
+    /// The version of the source's conversion that made this row.
+    var version: Int = 0
+    var start: Date
+    var duration: TimeInterval
+    /// Shown only when the type is unknown, and empty otherwise.
+    var name: String
+    var symbol: String
     var energyKcal: Double?
     var averageHeartRate: Double?
     /// The app or device inside the source that recorded it.
     var origin: String?
-    /// Apple's `HKWorkoutActivityType` raw value, which names the workout in the current language; nil for workouts
-    /// stored before it was kept (#196).
+    /// Apple's `HKWorkoutActivityType` raw value, which names the workout in the current language; nil when unknown (#196).
     var activityType: Int?
 
     init(_ workout: WorkoutSummary) {
@@ -202,7 +234,7 @@ nonisolated struct StoredDay {
 /// Card data read from the imported store, so cards load instantly and work offline. Each source's
 /// rows are merged in the order the user set for the data's `SourceGroup`, which is `sources`' order until they
 /// change it (#277): per day and metric, the first source with a value wins.
-/// Intraday data (5-minute heart rate, sleep timing) isn't stored here; it's read live from the sources.
+/// Heart rate through the day isn't in the results; it's read live from the sources.
 /// Reads and merges on whatever executor calls it, never the main actor's by itself: each read opens its own
 /// `ModelContext` on `container`, because a context and its models belong to one actor.
 nonisolated struct StoredHealthData: HealthDataSource {
@@ -284,16 +316,18 @@ nonisolated struct StoredHealthData: HealthDataSource {
     }
 
     /// Each sleep comes whole from the first source that has it, as nights do in `sleepNights(days:)`, so stages from
-    /// different devices aren't mixed (#96). A sleep is a stretch of periods with no `SleepNight.separateSleepGap`;
-    /// a later source's sleep that overlaps one already taken is the same sleep, so a nap doesn't hide a night.
+    /// different devices aren't mixed (#96). A later source's sleep that overlaps one already taken is the same sleep, so
+    /// a nap doesn't hide a night.
     func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
-        var periods: [SleepPeriod] = []
+        let start = interval.start, end = interval.end
+        let sessions = try ModelContext(container).fetch(FetchDescriptor<SleepSession>(predicate: #Predicate { $0.start < end && $0.end > start }))
+        let rank = rank(.sleep)
         var taken: [DateInterval] = []
-        for source in ordered(.sleep) {
-            let sleeps = SleepNight.separateSleeps(try await source.sleepPeriods(in: interval), start: \.start, end: \.end)
-                .filter { sleep in !taken.contains { $0.start < sleep.span.end && sleep.span.start < $0.end } }
-            periods += sleeps.flatMap(\.items)
-            taken += sleeps.map(\.span)
+        var periods: [SleepPeriod] = []
+        for session in sessions.sorted(by: { rank($0.source) == rank($1.source) ? $0.start < $1.start : rank($0.source) < rank($1.source) })
+        where !taken.contains(where: { $0.start < session.end && session.start < $0.end }) {
+            taken.append(DateInterval(start: session.start, end: session.end))
+            periods += try JSONDecoder().decode([SleepPeriod].self, from: session.periods).filter { $0.start < end && $0.end > start }
         }
         return periods.sorted { $0.start < $1.start }
     }
@@ -520,7 +554,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
         rows[DayKey.make(day, calendar: calendar)]?.filter(matches).min { rank($0.source) < rank($1.source) }
     }
 
-    /// Rows by day key. If iCloud delivered a source's day twice, the first wins.
+    /// Rows by day key.
     private func rows(days: Int) throws -> [String: [StoredDay]] {
         let start = lastDays(days).first!
         // Extra days in `loadedRows` are harmless: callers look rows up by day.

@@ -76,16 +76,6 @@ struct GradaApp: App {
         }
     }
 
-    /// How far imports got, which must describe the store they went into. An in-memory store starts empty on every
-    /// launch, so its progress does too; saved progress would skip the history it no longer has, and progress saved
-    /// against it would skip history the disk store never got.
-    private static func importProgressDefaults(stores: DataStores) -> UserDefaults {
-        guard stores.isInMemory else { return .standard }
-        let suite = "Grada.inMemoryImport"
-        UserDefaults.standard.removePersistentDomain(forName: suite)
-        return UserDefaults(suiteName: suite) ?? .standard
-    }
-
     /// Unit tests run inside the app. Skipping iCloud and HealthKit setup there keeps CI from
     /// stalling on the main actor for minutes before the tests can start.
     private static var isTestHost: Bool {
@@ -118,14 +108,15 @@ struct GradaApp: App {
             return (home, CalendarModel(source: source), source, goals, refresh, imports)
         }
 #endif
-        let reader = HealthKitReader()
         // The default order, which Settings › Data Sources › Priority changes per group (#277). Apple Health first:
         // Garmin direct fills what its Apple Health sync leaves out, such as overnight HRV.
-        let importer = stores.healthImporter(sources: [reader, GarminSource()],
-                                             fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel),
-                                             defaults: importProgressDefaults(stores: stores))
+        let importer = stores.healthImporter(sources: [stores.appleHealth(), stores.garmin()],
+                                             fitFiles: stores.fitFiles(deviceLabel: FITImport.deviceLabel))
         // Started here, not from a view: iOS may relaunch the app in the background with no UI.
-        Task { await importer.startBackgroundUpdates() }
+        Task {
+            await importer.rebuildResults()
+            await importer.startBackgroundUpdates()
+        }
         // One cache for every screen, the notifications and the widgets, so each read is made once (#258).
         let source = CachedHealthSource(base: stores.healthData(sources: importer.liveSources),
                                         cache: importer.readCache)

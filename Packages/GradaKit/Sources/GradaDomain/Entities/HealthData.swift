@@ -261,6 +261,47 @@ public nonisolated struct SleepPeriod: Equatable, Codable, Sendable {
     }
 }
 
+/// One sleep as one device recorded it: a night or a nap.
+public nonisolated struct SleepRecording: Equatable, Sendable {
+    /// The day it counts toward; see `SleepNight.wakeDay`.
+    public let wakeDay: Date
+    /// Oldest first and never overlapping.
+    public let periods: [SleepPeriod]
+    /// The app or device inside the source that recorded it.
+    public var origin: String?
+    public let start: Date
+    public let end: Date
+
+    /// `periods` must not be empty.
+    public init(wakeDay: Date, periods: [SleepPeriod], origin: String? = nil) {
+        self.wakeDay = wakeDay
+        self.periods = periods
+        self.origin = origin
+        start = periods.map(\.start).min()!
+        end = periods.map(\.end).max()!
+    }
+
+    /// Time per stage, with asleep time that has no stage kept apart.
+    public var night: SleepNight {
+        var night = SleepNight(wakeDay: wakeDay, stages: [:], unspecified: 0)
+        for period in periods {
+            let duration = period.end.timeIntervalSince(period.start)
+            if let stage = period.stage { night.stages[stage, default: 0] += duration } else { night.unspecified += duration }
+        }
+        return night
+    }
+}
+
+/// How a device turns heartbeats into one HRV number. The two aren't comparable.
+public nonisolated enum HRVMethod: String, Sendable {
+    /// Apple Health's.
+    case sdnn
+    /// Garmin's.
+    case rmssd
+    /// From a file whose device doesn't say.
+    case unknown
+}
+
 /// Vitals measured while asleep, for the night that ended on `wakeDay`. Daytime readings are
 /// left out: they move with stress, caffeine and activity, which makes them noisy for recovery.
 public nonisolated struct OvernightVitals: Equatable, Sendable {
@@ -325,7 +366,7 @@ public nonisolated struct OvernightVitals: Equatable, Sendable {
             let end = calendar.dayStart(byAdding: 1, to: night.wakeDay)
             let start = calendar.dayStart(byAdding: -SourceMerge.coverageDays, to: end)
             let counts = hrvDays.mapValues { days in days.filter { $0 >= start && $0 < end }.count }.filter { $0.value > 0 }
-            // Most days first, then by ID, as `SourceMerge.rankByCoverage` orders apps.
+            // Most days first, then by ID, as `SourceMerge.preferredByDay` orders apps.
             guard let main = counts.keys.max(by: { (counts[$0]!, $1) < (counts[$1]!, $0) }) else { return night }
             let ownHRV = byApp[main]?[night.wakeDay]?.hrv
             let ownHeartRate = heartRateByApp[main]?[night.wakeDay] ?? nil

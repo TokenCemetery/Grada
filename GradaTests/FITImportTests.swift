@@ -66,7 +66,7 @@ struct FITImportTests {
     }
 
     private func read(_ files: [String: Data]) async throws -> FITImport {
-        await FITImport.read([try self.files(files)], calendar: calendar, deviceLabel: FITImport.deviceLabel)
+        try await FITImport.read([try self.files(files)], calendar: calendar, deviceLabel: FITImport.deviceLabel)
     }
 
     static func activity(start: Date, sport: Int64 = 1) -> Data {

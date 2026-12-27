@@ -132,12 +132,11 @@ struct HealthImporterTests {
 
     init() throws {
         container = try ModelContainer(
-            for: HomeCard.self, DaySummary.self, WorkoutRecord.self,
+            for: HomeCard.self, DaySummary.self, SleepSession.self, WorkoutRecord.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         context = ModelContext(container)
-        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        importer = HealthImporter(sources: [], fitFiles: FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel), container: container)
+        importer = HealthImporter(sources: [], fitFiles: try .inMemory(), container: container)
     }
 
     private var today: Date { calendar.startOfDay(for: .now) }
@@ -238,35 +237,21 @@ struct HealthImporterTests {
              SleepPeriod(start: self.day(wake) + 3 * hour, end: self.day(wake) + 7 * hour, stage: stage == nil ? nil : .rem)]
         }
         let nap = SleepPeriod(start: day(0) + 13 * hour, end: day(0) + 14 * hour, stage: .core)
-        let health = FakeSource(id: HealthSourceID.appleHealth)
-        health.sleep = night(-1, .core) + [nap]
-        let garmin = FakeSource(id: GarminSource.sourceID)
-        garmin.sleep = [SleepPeriod(start: day(-1) - 2 * hour, end: day(-1) + 6 * hour, stage: nil),
-                        SleepPeriod(start: day(0) - 2 * hour, end: day(0) + 6 * hour, stage: nil)]
-        let files = FakeSource(id: FITImport.sourceID)
-        files.sleep = night(0, .deep)
-        let stored = StoredHealthData(container: container, sources: [health, garmin, files])
+        let garmin = [SleepPeriod(start: day(-1) - 2 * hour, end: day(-1) + 6 * hour, stage: nil),
+                      SleepPeriod(start: day(0) - 2 * hour, end: day(0) + 6 * hour, stage: nil)]
+        func save(_ sleeps: [(Int, [SleepPeriod])], from source: String) async throws {
+            var batch = HealthBatch(days: DateInterval(start: day(-2), end: day(1)))
+            batch.sleepSessions = sleeps.map { SleepRecording(wakeDay: day($0.0), periods: $0.1) }
+            try await importer.save(batch, from: source)
+        }
+        try await save([(-1, night(-1, .core)), (0, [nap])], from: health)
+        try await save([(-1, [garmin[0]]), (0, [garmin[1]])], from: GarminSource.sourceID)
+        try await save([(0, night(0, .deep))], from: FITImport.sourceID)
+        let sources = [health, GarminSource.sourceID, FITImport.sourceID].map { FakeSource(id: $0) }
+        let stored = StoredHealthData(container: container, sources: sources)
 
         // Apple Health's night and nap, and Garmin's night Apple Health lacks; stages from the FIT file aren't mixed in.
-        #expect(try await stored.sleepPeriods(in: DateInterval(start: day(-2), end: .now))
-                == night(-1, .core) + [garmin.sleep[1], nap])
-    }
-
-    @Test func unreadableFITTimelineIsReplacedByTheNextImport() async throws {
-        let timeline = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-        try Data("not JSON".utf8).write(to: timeline)
-        let window = DateInterval(start: day(-1), end: day(1))
-        #expect(try await FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel).sleepPeriods(in: window).isEmpty)
-
-        var writer = FITWriter()
-        writer.fileID()
-        writer.message(275, [(253, 4, FITWriter.time(day(0) - 3600)), (0, 1, 2)])
-        writer.message(275, [(253, 4, FITWriter.time(day(0) + 6 * 3600)), (0, 1, 1)])
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).fit")
-        try writer.bytes.write(to: file)
-        _ = try await FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel).read([file])
-        #expect(try await FITFileSource(timelineURL: timeline, deviceLabel: FITImport.deviceLabel).sleepPeriods(in: window)
-                == [SleepPeriod(start: day(0) - 3600, end: day(0) + 6 * 3600, stage: .core)])
+        #expect(try await stored.sleepPeriods(in: DateInterval(start: day(-2), end: day(1))) == night(-1, .core) + [garmin[1], nap])
     }
 
     @Test func importedFITNightReachesSleepScore() async throws {
@@ -431,7 +416,7 @@ struct HealthImporterTests {
         try await importer.save(fromHealth, from: health)
         var fromFile = batch(steps: [nil])
         fromFile.overnight = [OvernightVitals(wakeDay: today, hrv: 50)]
-        try await importer.save(fromFile, from: FITImport.sourceID, merging: true)
+        try await importer.save(fromFile, from: FITImport.sourceID)
 
         let nights = try await StoredHealthData(container: container, sources: [FakeSource(id: health)]).overnight(days: 1)
         #expect(nights.map(\.hrv) == [50])
@@ -449,9 +434,8 @@ struct HealthImporterTests {
 }
 
 /// A source that only exists to set the merge order.
-private final class FakeSource: HealthSource {
+private final class FakeSource: IdleHealthSource {
     let id: String
-    var sleep: [SleepPeriod] = []
     var heartRate: [TimedValue] = []
     private(set) var heartRateAsked: [DateInterval] = []
     init(id: String) { self.id = id }
@@ -459,12 +443,10 @@ private final class FakeSource: HealthSource {
     var isAvailable: Bool { true }
     func requestAuthorization() async throws {}
     func earliestSampleDate() async throws -> Date? { nil }
-    func batch(for days: DateInterval) async throws -> HealthBatch { HealthBatch(days: days) }
     func heartRate(in interval: DateInterval) async throws -> [TimedValue] {
         heartRateAsked.append(interval)
         return heartRate.filter { interval.contains($0.date) }
     }
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { sleep }
     func hourly(_ metric: QuantityMetric, in interval: DateInterval) async throws -> [TimedValue] { [] }
     func workoutDetail(_ summary: WorkoutSummary) async throws -> WorkoutDetail { WorkoutDetail() }
     func highestHeartRate(days: Int) async throws -> Double? { nil }
@@ -765,7 +747,7 @@ struct EmptyHomeTests {
         func save(steps: Double?) async throws {
             var batch = HealthBatch(days: DateInterval(start: today, end: calendar.dayStart(byAdding: 1, to: today)))
             batch.daily = [.steps: [DayValue(day: today, value: steps)]]
-            try await writer.save(batch, from: HealthSourceID.appleHealth, merging: false, calendar: calendar)
+            try await writer.save(batch, from: HealthSourceID.appleHealth, calendar: calendar)
         }
         let model = HomeModel(source: StoredHealthData(container: container, calendar: calendar))
 

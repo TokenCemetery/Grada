@@ -149,42 +149,62 @@ struct SourceMergeTests {
         #expect(SourceMerge.uniqueWorkouts([run, walk]).map(\.id) == ["walk", "run"])
     }
 
-    @Test func shortWorkoutInsideALongOneIsADuplicate() {
+    /// Such as a stretch inside a strength workout (#339).
+    @Test func shortWorkoutInsideALongOneStaysSeparate() {
         let long = workout("long", duration: 7200)
         let short = workout("short", offset: 600, duration: 1200)
-        #expect(SourceMerge.uniqueWorkouts([long, short]).map(\.id) == ["long"])
+        #expect(SourceMerge.uniqueWorkouts([long, short]).map(\.id) == ["short", "long"])
+    }
+
+    /// Apps can label one workout differently, so another type only asks for a closer match (#339).
+    @Test func aDifferentTypeNeedsACloserMatch() {
+        var run = workout("run"), walk = workout("walk", offset: 60, heartRate: nil)
+        (run.activityType, walk.activityType) = (37, 52)
+        #expect(SourceMerge.uniqueWorkouts([run, walk]).map(\.id) == ["run"])
+        var late = workout("late", offset: 1300, heartRate: nil)
+        late.activityType = 52
+        #expect(SourceMerge.uniqueWorkouts([run, late]).count == 2)
+        late.activityType = 37
+        #expect(SourceMerge.uniqueWorkouts([run, late]).map(\.id) == ["run"])
     }
 
     private func days(_ count: Int, before end: Date) -> [Date] {
         (1...count).reversed().map { calendar.date(byAdding: .day, value: -$0, to: end)! }
     }
 
-    @Test func mainAppIsTheOneWithMostDays() {
-        let end = calendar.startOfDay(for: start)
-        let recent = days(10, before: end)
+    @Test func theAppWithMostDaysWinsAndOthersFillDaysItMissed() {
+        let recent = days(10, before: calendar.startOfDay(for: start))
         let values = [
-            "watch": recent.map { DayValue(day: $0, value: 50) },
+            "watch": recent.dropLast().map { DayValue(day: $0, value: 50) },
             "band": recent.suffix(3).map { DayValue(day: $0, value: 70) },
         ]
-        #expect(SourceMerge.rankByCoverage(values, endingBefore: end, calendar: calendar) == ["watch", "band"])
-    }
-
-    @Test func otherAppsFillDaysTheMainAppMissed() {
-        let end = calendar.startOfDay(for: start)
-        let recent = days(3, before: end)
-        let values = [
-            "watch": [DayValue(day: recent[0], value: 50), DayValue(day: recent[2], value: 52)],
-            "band": recent.map { DayValue(day: $0, value: 70) },
-        ]
-        let merged = SourceMerge.firstAvailable(values, order: ["watch", "band"], days: recent)
-        #expect(merged.map(\.value) == [50, 70, 52])
+        let merged = SourceMerge.preferredByDay(values, days: recent.suffix(3), calendar: calendar)
+        #expect(merged.map(\.value.value) == [50, 50, 70])
+        #expect(merged.map(\.app) == ["watch", "watch", "band"])
     }
 
     @Test func coverageTiesBreakByNameForAStableOrder() {
-        let end = calendar.startOfDay(for: start)
-        let day = days(1, before: end)
+        let day = days(1, before: calendar.startOfDay(for: start))
         let values = ["b": day.map { DayValue(day: $0, value: 1) }, "a": day.map { DayValue(day: $0, value: 2) }]
-        #expect(SourceMerge.rankByCoverage(values, endingBefore: end, calendar: calendar) == ["a", "b"])
+        #expect(SourceMerge.preferredByDay(values, days: day, calendar: calendar).map(\.app) == ["a"])
+    }
+
+    /// A day's app doesn't depend on which days are read with it (#339).
+    @Test func preferredAppIsTheSameWhateverTheSpan() {
+        let all = days(90, before: calendar.startOfDay(for: start))
+        // "a" stops after 50 days, "b" starts on day 40.
+        let values = ["a": all.prefix(50).map { DayValue(day: $0, value: 1) }, "b": all.dropFirst(40).map { DayValue(day: $0, value: 2) }]
+        let whole = SourceMerge.preferredByDay(values, days: all, calendar: calendar).map(\.app)
+        #expect(all.map { SourceMerge.preferredByDay(values, days: [$0], calendar: calendar)[0].app } == whole)
+        #expect(whole[45] == "a" && whole[60] == "b")
+    }
+
+    @Test func heartRateUsesOneAppAndFillsItsGaps() {
+        let day = calendar.startOfDay(for: start)
+        func at(_ minutes: Double, _ value: Double) -> TimedValue { TimedValue(date: day + minutes * 60, value: value) }
+        let watch = [at(0, 60), at(5, 61), at(10, 62), at(60, 63)], band = [at(5, 90), at(15, 91), at(30, 92)]
+        #expect(SourceMerge.heartRate(["watch": watch, "band": band], calendar: calendar)
+                == [at(0, 60), at(5, 61), at(10, 62), at(30, 92), at(60, 63)])
     }
 }
 
@@ -610,5 +630,30 @@ struct GoalTests {
         for offset in 0..<70 { daily[day(offset)] = 0 }
         let result = Goals.review(steps(8_000, from: 0), daily: daily, today: day(70), calendar: calendar, increaseVeto: false)
         #expect(result.changes.map(\.effectiveFrom) == [42, 49, 56, 63, 70].map(day))
+    }
+}
+
+/// Sleep samples as apps write them, made into sleeps (#339).
+struct SleepTimelineTests {
+    private let calendar = Calendar.current
+    private let midnight = Calendar.current.startOfDay(for: Date(timeIntervalSince1970: 1_750_000_000))
+    private func period(_ start: Double, _ end: Double, _ stage: SleepStage?) -> SleepPeriod {
+        SleepPeriod(start: midnight + start * 3600, end: midnight + end * 3600, stage: stage)
+    }
+
+    @Test func overlapInsideOneAppCountsOnce() throws {
+        // Written twice with shifted times, over a whole-night sample without stages.
+        let periods = [period(-1, 7, nil), period(-1, 3, .core), period(2, 4, .deep), period(2, 4, .deep), period(4, 7, .core)]
+        let sleep = try #require(SleepTimeline.recordings(["app": periods], calendar: calendar).first?.recording)
+        #expect(sleep.periods == [period(-1, 2, .core), period(2, 4, .deep), period(4, 7, .core)])
+        #expect(sleep.night.asleep == 8 * 3600)
+    }
+
+    @Test func eachSleepComesFromOneAppAndNapsStaySeparate() {
+        let watch = [period(-1, 3, .core), period(3, 7, .deep)]
+        let phone = [period(-2, 8, nil), period(13, 14, nil)]
+        let sleeps = SleepTimeline.recordings(["watch": watch, "phone": phone], calendar: calendar)
+        #expect(sleeps.map(\.app) == ["watch", "phone"], "Stages win the night; only the phone has the nap")
+        #expect(SleepTimeline.night(sleeps.map(\.recording))?.periods == watch)
     }
 }

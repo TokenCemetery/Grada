@@ -359,7 +359,7 @@ private struct ImportFilesView: View {
                     Text(error).foregroundStyle(.red)
                 }
             } footer: {
-                Text("Garmin, COROS, Polar and Suunto devices record workouts in FIT files. Import them to bring in data their Apple Health sync leaves out. Files are read on this iPhone and never uploaded, and importing the same files again changes nothing.", bundle: .module)
+                Text("Garmin, COROS, Polar and Suunto devices record workouts in FIT files. Import them to bring in data their Apple Health sync leaves out. Files are kept on this iPhone and never uploaded, and importing the same files again changes nothing.", bundle: .module)
             }
             if let result {
                 Section {
