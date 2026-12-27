@@ -318,9 +318,8 @@ struct AppleHealthView: View {
                     Text("Apple Health returned no data. Allow Grada to read it in Health › Sharing › Apps › Grada, then try again.", bundle: .module)
                         .foregroundStyle(.red)
                 }
-            } header: {
+            } footer: {
                 Text("Grada imports Apple Health's history once, on first launch, then only new data. If older data is missing, for example after allowing more types in Health or after a new device synced its history, import it all again. Days already imported are updated as it goes, and it can take several minutes.", bundle: .module)
-                    .textCase(nil)
             }
         }
         .navigationTitle(Text("Apple Health", bundle: .module))
@@ -355,9 +354,8 @@ private struct ImportFilesView: View {
                 if let error {
                     Text(error).foregroundStyle(.red)
                 }
-            } header: {
+            } footer: {
                 Text("Garmin, COROS, Polar and Suunto devices record workouts in FIT files. Import them to bring in data their Apple Health sync leaves out. Files are read on this iPhone and never uploaded, and importing the same files again changes nothing.", bundle: .module)
-                    .textCase(nil)
             }
             if let result {
                 Section {

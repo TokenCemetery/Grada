@@ -66,11 +66,11 @@ struct GarminConnectView: View {
             if let error {
                 Text(error).foregroundStyle(.red)
             }
-        } header: {
-            Text("Garmin's Apple Health sync leaves out overnight HRV, resting heart rate, blood oxygen and respiration. With your own Garmin key, Grada reads them, with sleep, steps and workouts, straight from Garmin Connect. Apple Health data comes first; Garmin fills in what it lacks.", bundle: .module)
-                .textCase(nil)
         } footer: {
-            Text("The key stays in this iPhone's Keychain and is sent only to Garmin. Garmin's terms let you use your key in apps you use for yourself, and forbid sharing it with anyone.", bundle: .module)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Garmin's Apple Health sync leaves out overnight HRV, resting heart rate, blood oxygen and respiration. With your own Garmin key, Grada reads them, with sleep, steps and workouts, straight from Garmin Connect. Apple Health data comes first; Garmin fills in what it lacks.", bundle: .module)
+                Text("The key stays in this iPhone's Keychain and is sent only to Garmin. Garmin's terms let you use your key in apps you use for yourself, and forbid sharing it with anyone.", bundle: .module)
+            }
         }
     }
 
