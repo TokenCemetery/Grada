@@ -319,7 +319,8 @@ public final class GarminSource: HealthSource, GarminConnection {
     private func sleep(from start: Date, to end: Date) async throws -> GarminRead {
         let data = try await client.get("/sleep-service/sleep/dailySleepSummariesByDate", ["startDate": key(start), "endDate": key(end)])
         return try read(.sleep, data, under: nil, from: start, to: end) { try $0.decode([GarminData.Sleep].self, from: $1) } id: {
-            ($0.id.map(String.init) ?? $0.calendarDate, $0.calendarDate)
+            let day = $0.day(calendar: calendar)
+            return ($0.id.map(String.init) ?? day, day)
         }
     }
 
@@ -366,7 +367,7 @@ public final class GarminSource: HealthSource, GarminConnection {
         guard payloads.count == records.count else { throw GarminClient.Failure.http(200) }
         read.elements = zip(records, payloads).map { record, payload in
             let (identity, dayKey) = id(record)
-            // Nights without sleep have neither; the same empty record is kept once.
+            // A record that names neither is kept once.
             return GarminElement(identity: identity ?? "unnamed-\(payload.base64EncodedString())", dayKey: dayKey ?? "", payload: payload)
         }
         read.envelope = list.flatMap { GarminJSON.envelope(data, without: $0) }
@@ -426,6 +427,19 @@ nonisolated enum GarminData {
         var awakeSleepSeconds: Double?
         var averageSpO2Value: Double?
         var averageRespirationValue: Double?
+        var sleepNeed: Need?
+        /// For the day after.
+        var nextSleepNeed: Need?
+
+        struct Need: Decodable { var calendarDate: String? }
+
+        /// The day Garmin files it under. A day without sleep names it only in its sleep need; without it, the empty
+        /// record would stay after the night syncs.
+        func day(calendar: Calendar) -> String? {
+            calendarDate ?? sleepNeed?.calendarDate ?? nextSleepNeed?.calendarDate
+                .flatMap { DayKey.date($0, calendar: calendar) }
+                .map { DayKey.make(calendar.dayStart(byAdding: -1, to: $0), calendar: calendar) }
+        }
     }
 
     struct HRVSummaries: Decodable { var hrvSummaries: [HRV] }
@@ -490,6 +504,7 @@ nonisolated enum GarminData {
         // Blood oxygen and respiration: the overnight averages, else the day's.
         var overnightSpO2: [Date: Double] = [:], overnightRespiration: [Date: Double] = [:]
         var vitals: [Date: OvernightVitals] = [:]
+        var nights: [Date: (length: TimeInterval, night: SleepNight)] = [:]
         for night in sleep {
             let start = night.sleepStartTimestampGMT.map { Date(timeIntervalSince1970: $0 / 1000) }
             let end = night.sleepEndTimestampGMT.map { Date(timeIntervalSince1970: $0 / 1000) }
@@ -503,17 +518,23 @@ nonisolated enum GarminData {
             let staged = [SleepStage.deep, .core, .rem].contains { (stages[$0] ?? 0) > 0 }
             let unspecified = staged ? 0 : night.sleepTimeSeconds ?? 0
             guard staged || unspecified > 0 else { continue }
-            batch.sleepNights.append(SleepNight(wakeDay: day, stages: stages, unspecified: unspecified))
-            batch.origins[.sleep, default: [:]][day] = origin
-            vitals[day] = OvernightVitals(wakeDay: day, bedtime: start, wakeTime: end)
             // From bed to wake, without stages: Garmin's API has no stage timeline (#96).
             if let start, let end, start < end {
                 batch.sleepSessions.append(SleepRecording(wakeDay: day, periods: [SleepPeriod(start: start, end: end, stage: nil)],
                                                           origin: GarminSource.originName))
             }
+            // Garmin files an evening sleep under its own day, but it counts toward the next, as the night after it does.
+            // The longest is the night, as in `SleepTimeline.night`.
+            var length = night.sleepTimeSeconds ?? 0
+            if let start, let end { length = end.timeIntervalSince(start) }
+            if let longest = nights[day], longest.length >= length { continue }
+            nights[day] = (length, SleepNight(wakeDay: day, stages: stages, unspecified: unspecified))
+            batch.origins[.sleep, default: [:]][day] = origin
+            vitals[day] = OvernightVitals(wakeDay: day, bedtime: start, wakeTime: end)
             overnightSpO2[day] = night.averageSpO2Value
             overnightRespiration[day] = night.averageRespirationValue
         }
+        batch.sleepNights = nights.values.map(\.night).sorted { $0.wakeDay < $1.wakeDay }
 
         for night in hrv {
             guard let value = night.lastNightAvg, let day = night.calendarDate.flatMap({ DayKey.date($0, calendar: calendar) }), days.holds(day) else { continue }

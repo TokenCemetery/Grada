@@ -24,6 +24,7 @@ final class GarminStoreTests {
     private var steps: Int? = 9_000
     private var spO2 = true
     private var activityStart: String?
+    private var sleep = "[]"
     private var failing: String?
     private var requests: [String] = []
 
@@ -84,7 +85,7 @@ final class GarminStoreTests {
         }
         if path.contains("hrv") { return (200, #"{"hrvSummaries": [{"calendarDate":"\#(day(-1))","lastNightAvg":64,"status":"BALANCED"}]\#(owner)}"#) }
         if path.contains("dailyHeartRate") { return (200, #"{"heartRateValues": []\#(owner)}"#) }
-        return (200, "[]")
+        return (200, path.contains("dailySleepSummariesByDate") ? sleep : "[]")
     }
 
     private var records: [GarminRecord] { get throws { try ModelContext(container).fetch(FetchDescriptor<GarminRecord>(sortBy: [SortDescriptor(\.kind)])) } }
@@ -137,6 +138,17 @@ final class GarminStoreTests {
         await importer.sourceConnected(source)
         #expect(try workouts.isEmpty)
         #expect(try !records.contains { $0.kind == "activity" })
+    }
+
+    /// Before a night syncs, Garmin returns a record that names its day only in its sleep need (#339).
+    @Test(arguments: [true, false]) func aNightReplacesItsEmptyRecord(hasOwnNeed: Bool) async throws {
+        let need = hasOwnNeed ? #""sleepNeed": {"calendarDate": "\#(day(-1))"}"# : #""nextSleepNeed": {"calendarDate": "\#(day(0))"}"#
+        sleep = #"[{"id": null, "calendarDate": null, \#(need)}]"#
+        await importer.sourceConnected(source)
+        #expect(try records.filter { $0.kind == "sleep" }.map(\.dayKey) == [day(-1)])
+        sleep = #"[{"id": 5, "calendarDate": "\#(day(-1))", "sleepTimeSeconds": 27000}]"#
+        await importer.sourceConnected(source)
+        #expect(try records.filter { $0.kind == "sleep" }.map(\.identity) == ["5"])
     }
 
     @Test func aMovedActivityStaysOne() async throws {

@@ -202,6 +202,21 @@ struct GarminTests {
                                                                     end: Date(timeIntervalSince1970: 1_794_294_000), stage: nil)]])
     }
 
+    /// Garmin files an evening sleep under its own day, but it counts toward the next, as the night after it does (#339).
+    @Test(arguments: [true, false]) func theLongestSleepIsTheNight(eveningFirst: Bool) throws {
+        func sleep(_ filed: String, from start: Double, hours: Double) -> GarminData.Sleep {
+            let start = day("2026-11-10").timeIntervalSince1970 + start * 3600
+            return GarminData.Sleep(calendarDate: filed, sleepStartTimestampGMT: start * 1000,
+                                    sleepEndTimestampGMT: (start + hours * 3600) * 1000, deepSleepSeconds: hours * 3600)
+        }
+        let evening = sleep("2026-11-09", from: -5, hours: 2), night = sleep("2026-11-10", from: 1, hours: 6)
+        let batch = GarminData.batch(days: DateInterval(start: day("2026-11-10"), end: day("2026-11-11")), dailies: [],
+                                     sleep: eveningFirst ? [evening, night] : [night, evening], hrv: [], activities: [], calendar: calendar)
+        #expect(batch.sleepNights.map(\.asleep) == [6 * 3600])
+        #expect(batch.overnight.map(\.bedtime) == [day("2026-11-10") + 3600])
+        #expect(batch.sleepSessions.count == 2, "The evening sleep stays as a nap")
+    }
+
     /// Garmin's API has no sleeping heart rate, so its nights give Recovery their daily resting heart rate (#242).
     @Test func garminNightsGiveRecoveryTheirRestingHeartRate() async throws {
         let calendar = Calendar.current

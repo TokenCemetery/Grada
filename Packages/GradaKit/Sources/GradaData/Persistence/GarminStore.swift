@@ -167,7 +167,7 @@ nonisolated enum GarminJSON {
 actor GarminStore: AccountStore {
     typealias Account = GarminAccount
     typealias StateRow = GarminImportState
-    static let resultsVersion = 1
+    static let resultsVersion = 2
     static let models: [any PersistentModel.Type] = [GarminAccount.self, GarminRecord.self, GarminImportState.self]
 
     // MARK: Records
