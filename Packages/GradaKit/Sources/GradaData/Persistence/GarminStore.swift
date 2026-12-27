@@ -2,18 +2,20 @@ import Foundation
 import GradaDomain
 import SwiftData
 
-/// A Garmin account whose data Grada has. Two accounts' histories never mix (#339).
+/// A Garmin account whose data Grada has.
 @Model
-nonisolated final class GarminAccount {
+nonisolated final class GarminAccount: AccountRow {
     var id: String
+    /// The `garmin_guid` in Garmin's access tokens, which says whose key it is; nil until a token names it.
+    var serviceID: String?
     /// Garmin's `userProfilePk`; nil until a response names it.
     var profileID: String?
-    /// The account results are made from: the connected one, or the last one after disconnecting.
     var isCurrent: Bool
     var added: Date
 
-    init(id: String, profileID: String?, added: Date) {
+    init(id: String, serviceID: String?, profileID: String?, added: Date) {
         self.id = id
+        self.serviceID = serviceID
         self.profileID = profileID
         self.added = added
         isCurrent = true
@@ -162,89 +164,20 @@ nonisolated enum GarminJSON {
 
 /// Garmin's responses, complete and per account. What Grada doesn't use is left out only when results are made (#339).
 @ModelActor
-actor GarminStore: RawStore {
+actor GarminStore: AccountStore {
+    typealias Account = GarminAccount
     typealias StateRow = GarminImportState
     static let resultsVersion = 1
     static let models: [any PersistentModel.Type] = [GarminAccount.self, GarminRecord.self, GarminImportState.self]
 
-    // MARK: Accounts
-
-    private func currentAccount() throws -> GarminAccount? {
-        try modelContext.fetch(FetchDescriptor<GarminAccount>(predicate: #Predicate { $0.isCurrent })).first
-    }
-
-    var hasAccount: Bool { get throws { try modelContext.fetchCount(FetchDescriptor<GarminAccount>()) > 0 } }
-
-    /// The current account's ID, for its `ImportProgress`.
-    func currentAccountID() throws -> String? { try currentAccount()?.id }
-
-    /// Adds the first account if there's none.
-    func addAccountIfNone(now: Date) throws -> String {
-        if let current = try currentAccount() { return current.id }
-        return try startAccount(profileID: nil, now: now)
-    }
-
-    /// Makes the account Garmin calls `profileID` the current one. Returns false, changing nothing, if that can't be told
-    /// from an account whose ID isn't known: then the user has to say.
-    func useAccount(profileID: String?, now: Date) throws -> Bool {
-        let accounts = try modelContext.fetch(FetchDescriptor<GarminAccount>())
-        if let profileID, let known = accounts.first(where: { $0.profileID == profileID }) {
-            try switchTo(known)
-            return true
-        }
-        guard accounts.isEmpty || (profileID != nil && accounts.allSatisfy { $0.profileID != nil }) else { return false }
-        _ = try startAccount(profileID: profileID, now: now)
-        return true
-    }
-
-    /// The user's answer: the current account under its new key, or another one. Garmin's ID, if it came by now, decides
-    /// over the answer: a known account continues, and two IDs are never one account.
-    func chooseAccount(isSame: Bool, profileID: String?, now: Date) throws {
-        if let profileID, let known = try modelContext.fetch(FetchDescriptor<GarminAccount>()).first(where: { $0.profileID == profileID }) {
-            return try switchTo(known)
-        }
-        guard isSame, let current = try currentAccount(), current.profileID == nil || profileID == nil else {
-            _ = try startAccount(profileID: profileID, now: now)
-            return
-        }
-        try modelContext.commit { if current.profileID == nil { current.profileID = profileID } }
-    }
-
-    private func startAccount(profileID: String?, now: Date) throws -> String {
-        let account = GarminAccount(id: UUID().uuidString, profileID: profileID, added: now)
-        try switchTo(account)
-        return account.id
-    }
-
-    /// Results of the account before are cleared, then made from `account`'s records.
-    private func switchTo(_ account: GarminAccount) throws {
-        try modelContext.commit {
-            let previous = try currentAccount()
-            guard previous?.id != account.id else { return }
-            previous?.isCurrent = false
-            if account.modelContext == nil { modelContext.insert(account) }
-            account.isCurrent = true
-            var pending = PendingDays()
-            pending.version = Self.resultsVersion
-            pending.revision = try self.pending.revision + 1
-            pending.clearsFirst = previous != nil
-            pending.add(try days(of: account.id))
-            try setPending(pending)
-        }
-    }
-
     // MARK: Records
 
-    /// Saves everything `reads` hold for `account`, or nothing.
+    /// Saves everything `reads` hold for `account`, or nothing. See `requireOwner`.
     func save(_ reads: [GarminRead], account: String, calendar: Calendar, now: Date) throws {
         try modelContext.commit {
-            guard let owner = try currentAccount(), owner.id == account else { throw CancellationError() }
+            try requireOwner(account, profileIDs: Set(reads.compactMap { GarminJSON.profileID($0.envelope) }))
             var changed = Set<String>()
             for read in reads { changed.formUnion(try save(read, account: account, calendar: calendar, now: now)) }
-            if owner.profileID == nil, let profileID = reads.lazy.compactMap({ GarminJSON.profileID($0.envelope) }).first,
-               try modelContext.fetch(FetchDescriptor<GarminAccount>()).allSatisfy({ $0.profileID != profileID }) {
-                owner.profileID = profileID
-            }
             try addPending(changed)
         }
     }
@@ -305,8 +238,7 @@ actor GarminStore: RawStore {
         }
     }
 
-    private func days(of account: String) throws -> Set<String> {
-        let calendar = Calendar.autoupdatingCurrent
+    func days(of account: String, calendar: Calendar) throws -> Set<String> {
         var days = Set<String>()
         for kind in GarminRecordKind.allCases {
             let name = kind.rawValue
@@ -316,8 +248,6 @@ actor GarminStore: RawStore {
         }
         return days
     }
-
-    func allDays(calendar: Calendar) throws -> Set<String> { try currentAccount().map { try days(of: $0.id) } ?? [] }
 
     /// The current account's heart rate for the day `key`, and when it was read.
     func heartRate(on key: String) throws -> (payload: Data, updatedAt: Date)? {

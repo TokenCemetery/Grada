@@ -4,58 +4,6 @@
     " " : {
 
     },
-    "Another Account" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anderes Konto"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otra cuenta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autre compte"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "दूसरा खाता"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Altro account"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Outra conta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Другой аккаунт"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他账户"
-          }
-        }
-      }
-    },
     "Choose which source Grada uses first for each kind of data when several have the same day." : {
       "localizations" : {
         "de" : {
@@ -317,110 +265,6 @@
         }
       }
     },
-    "Garmin didn't say whose account the new key belongs to. With the same account, Grada continues its history. With another one, Grada shows only the new account's data; the earlier data stays on this iPhone." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin hat nicht angegeben, zu welchem Konto der neue Schlüssel gehört. Bei demselben Konto setzt Grada dessen Verlauf fort. Bei einem anderen zeigt Grada nur die Daten des neuen Kontos; die früheren Daten bleiben auf diesem iPhone."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin no indicó a qué cuenta pertenece la clave nueva. Si es la misma, Grada continúa su historial. Si es otra, Grada muestra solo los datos de la cuenta nueva; los anteriores se quedan en este iPhone."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin n’a pas indiqué à quel compte appartient la nouvelle clé. S’il s’agit du même compte, Grada poursuit son historique. Sinon, Grada affiche uniquement les données du nouveau compte ; les données précédentes restent sur cet iPhone."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin ने नहीं बताया कि नई कुंजी किस खाते की है। वही खाता होने पर Grada उसका इतिहास जारी रखता है। दूसरा खाता होने पर Grada केवल नए खाते का डेटा दिखाता है; पुराना डेटा इसी iPhone पर रहता है।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin non ha indicato a quale account appartiene la nuova chiave. Se è lo stesso, Grada continua la sua cronologia. Se è un altro, Grada mostra solo i dati del nuovo account; quelli precedenti restano su questo iPhone."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Garmin não informou a qual conta a nova chave pertence. Se for a mesma, o Grada continua o histórico dela. Se for outra, o Grada mostra apenas os dados da nova conta; os anteriores permanecem neste iPhone."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin не сообщил, какому аккаунту принадлежит новый ключ. Если аккаунт тот же, Grada продолжит его историю. Если другой, Grada покажет только данные нового аккаунта, а прежние останутся на этом iPhone."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Garmin 未说明新密钥属于哪个账户。如果是同一账户，Grada 会延续其历史记录。如果是其他账户，Grada 只显示新账户的数据，之前的数据仍保留在这台 iPhone 上。"
-          }
-        }
-      }
-    },
-    "Is This the Same Garmin Account?" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ist das dasselbe Garmin-Konto?"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "¿Es la misma cuenta de Garmin?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Est-ce le même compte Garmin ?"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "क्या यह वही Garmin खाता है?"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "È lo stesso account Garmin?"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "É a mesma conta Garmin?"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Это тот же аккаунт Garmin?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这是同一个 Garmin 账户吗？"
-          }
-        }
-      }
-    },
     "Priority" : {
       "localizations" : {
         "de" : {
@@ -469,58 +313,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "优先级"
-          }
-        }
-      }
-    },
-    "Same Account" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dasselbe Konto"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La misma cuenta"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Même compte"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "वही खाता"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Stesso account"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mesma conta"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Тот же аккаунт"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "同一账户"
           }
         }
       }
@@ -3588,6 +3380,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Grada 可以读取你的“健康”数据。"
+          }
+        }
+      }
+    },
+    "Grada couldn't open its stored data from %@. Nothing new is imported from there for now. Close Grada and open it again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada konnte die gespeicherten Daten von %@ nicht öffnen. Von dort wird vorerst nichts Neues importiert. Schließe Grada und öffne es erneut."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada no pudo abrir los datos guardados de %@. Por ahora no se importa nada nuevo de ahí. Cierra Grada y vuelve a abrirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada n’a pas pu ouvrir les données enregistrées de %@. Rien de nouveau n’en est importé pour l’instant. Fermez Grada, puis rouvrez-la."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada %@ का सहेजा गया डेटा नहीं खोल सका। फ़िलहाल वहाँ से कुछ नया आयात नहीं होगा। Grada बंद करके फिर से खोलें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada non è riuscita ad aprire i dati salvati di %@. Per ora da lì non viene importato nulla di nuovo. Chiudi Grada e riaprila."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada não conseguiu abrir os dados salvos de %@. Por enquanto, nada novo é importado de lá. Feche o Grada e abra-o novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada не удалось открыть сохранённые данные: %@. Новые данные оттуда пока не импортируются. Закройте Grada и откройте снова."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada 无法打开来自%@的已存储数据，暂时不会从中导入新数据。请关闭 Grada 后重新打开。"
           }
         }
       }

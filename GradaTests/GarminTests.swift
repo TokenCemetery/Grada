@@ -63,6 +63,13 @@ struct GarminTests {
         #expect(fake.requests[1].url?.query == "endDate=2026-11-02&startDate=2026-11-01")
     }
 
+    @Test func tokenNamesItsAccount() {
+        // {"garmin_guid":"a?b>c"}, whose URL-safe Base64 has no padding.
+        #expect(GarminClient.accountID(from: "x.eyJnYXJtaW5fZ3VpZCI6ImE_Yj5jIn0.y") == "a?b>c")
+        #expect(GarminClient.accountID(from: jwt) == nil)
+        #expect(GarminClient.accountID(from: "not a token") == nil)
+    }
+
     @Test func tokenIsReusedAndNoContentMeansNoData() async throws {
         let fake = FakeGarmin()
         fake.answer = { $0.httpMethod == "POST" ? (200, self.jwt) : (204, "") }

@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import GradaDomain
 import Observation
@@ -41,11 +42,8 @@ public final class GarminSource: HealthSource, GarminConnection {
     /// Why the last import from Garmin failed, naming the request; nil once one succeeds.
     public private(set) var lastError: GarminSyncError?
 
-    public private(set) var needsAccountChoice: Bool {
-        didSet { defaults.set(needsAccountChoice, forKey: Self.needsAccountChoiceKey) }
-    }
-
-    public var isAvailable: Bool { isConnected && !needsReconnect && !needsAccountChoice }
+    public let isStoreOpen: Bool
+    public var isAvailable: Bool { isStoreOpen && isConnected && !needsReconnect }
     /// Garmin publishes no rate limits, and Apple Health changes can trigger imports many times an hour.
     public var refreshInterval: TimeInterval { 15 * 60 }
 
@@ -55,9 +53,7 @@ public final class GarminSource: HealthSource, GarminConnection {
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let logger = Logger(subsystem: "Grada", category: "Garmin")
     @ObservationIgnored private let store: GarminStore
-    @ObservationIgnored private let progressStore: ProgressStore<GarminImportState>
-    /// The current account, once known; its import progress is kept under it.
-    @ObservationIgnored private var account: String?
+    @ObservationIgnored private let account: ConnectedAccount<GarminStore>
     /// When heart rate is read, for the days it covers and each stored day's age; tests hold it still, since a slow
     /// machine can take longer than `failureRetry` between two reads.
     @ObservationIgnored var clock: () -> Date = { .now }
@@ -65,7 +61,6 @@ public final class GarminSource: HealthSource, GarminConnection {
     @ObservationIgnored private var heartRateRequests: [Date: (sent: Date, values: Task<[TimedValue]?, Never>)] = [:]
     /// How long a failed day's request waits before it's sent again, so an offline phone doesn't retry on every card.
     nonisolated static let failureRetry: TimeInterval = 60
-    private static let needsAccountChoiceKey = "garmin.needsAccountChoice"
     private static let needsReconnectKey = "garmin.needsReconnect"
     private static let lastSyncKey = "garmin.lastSync"
 
@@ -76,98 +71,79 @@ public final class GarminSource: HealthSource, GarminConnection {
     nonisolated static let maxHistoryYears = 10
 
     init(container: ModelContainer, keyStore: any GarminKeyStoring = GarminKeyStore(), transport: GarminClient.Transport? = nil,
-         calendar: Calendar = .autoupdatingCurrent, defaults: UserDefaults = .standard) {
+         calendar: Calendar = .autoupdatingCurrent, defaults: UserDefaults = .standard, isStoreOpen: Bool = true) {
+        self.isStoreOpen = isStoreOpen
         store = GarminStore(modelContainer: container)
-        progressStore = ProgressStore(container: container)
-        account = try? ModelContext(container).fetch(FetchDescriptor<GarminAccount>(predicate: #Predicate { $0.isCurrent })).first?.id
+        account = ConnectedAccount(store: store, container: container)
         self.keyStore = keyStore
         self.calendar = calendar
         self.defaults = defaults
         client = transport.map { GarminClient(key: { keyStore.key }, transport: $0) } ?? GarminClient(key: { keyStore.key })
         isConnected = keyStore.key != nil
         needsReconnect = defaults.bool(forKey: Self.needsReconnectKey)
-        needsAccountChoice = defaults.bool(forKey: Self.needsAccountChoiceKey)
         lastSync = defaults.object(forKey: Self.lastSyncKey) as? Date
     }
 
-    /// Per account, so another account starts from nothing and a known one continues.
     public var progress: ImportProgress {
-        get { account.map { progressStore[progressName($0)] } ?? ImportProgress() }
-        set { if let account { progressStore[progressName(account)] = newValue } }
+        get { account.progress }
+        set { account.progress = newValue }
     }
 
-    private func progressName(_ account: String) -> String { "\(ImportStateName.progress).\(account)" }
-
-    /// Saves `key` once Garmin accepts it; a key Garmin refuses, or that can't be checked, isn't kept.
+    /// Saves `key` once Garmin accepts it and its account is known; a key Garmin refuses, or that can't be checked, isn't kept.
     public func connect(key: String) async throws {
+        // Without its store, the key's account would be forgotten by the next launch.
+        guard isStoreOpen else { throw CocoaError(.persistentStoreOpen) }
         let key = key.trimmingCharacters(in: .whitespacesAndNewlines)
         let previous = keyStore.key
-        try keyStore.save(key)
-        client.reset()
         do {
+            try keyStore.save(key)
+            keyChanged()
             try await client.verify()
+            _ = try await currentAccount()
         } catch {
             // Puts back the key that was there, so a new key that fails, e.g. while offline, doesn't also lose a
             // working one.
             if let previous { try? keyStore.save(previous) } else { keyStore.delete() }
-            client.reset()
+            keyChanged()
             isConnected = previous != nil
             throw error
         }
         isConnected = true
         needsReconnect = false
         heartRateRequests = [:]
-        // Until it's known whose key this is, nothing may be imported.
-        needsAccountChoice = true
-        if try await findAccount() { needsAccountChoice = false }
     }
 
-    public func chooseAccount(isSame: Bool) async throws {
-        let (store, profileID, now) = (store, await profileID(), clock())
-        account = try await offMainActor {
-            try await store.chooseAccount(isSame: isSame, profileID: profileID, now: now)
-            return try await store.currentAccountID()
-        }
-        needsAccountChoice = false
+    private func keyChanged() {
+        client.reset()
+        account.credentialsChanged()
     }
 
-    /// Makes the new key's account the current one. False if only the user can tell which it is.
-    private func findAccount() async throws -> Bool {
-        let (store, now) = (store, clock())
-        // The first account needs no name yet: there's no other to mix it with.
-        let id = try await offMainActor { try await store.hasAccount } ? await profileID() : nil
-        let (found, current) = try await offMainActor {
-            (try await store.useAccount(profileID: id, now: now), try await store.currentAccountID())
-        }
-        account = current
-        return found
-    }
-
-    /// Garmin's ID of the account behind the key, from whichever small response has it; nil if none does.
-    private func profileID() async -> String? {
-        let today = calendar.startOfDay(for: clock())
-        let day = try? await client.get(Self.heartRatePath, ["date": key(today)])
-        if let id = GarminJSON.profileID(day ?? nil) { return id }
-        let hrv = try? await client.get(hrvPath(from: calendar.dayStart(byAdding: -27, to: today), to: today))
-        return GarminJSON.profileID(hrv ?? nil)
-    }
-
-    /// The account to save under; the first import adds the first one.
+    /// The key's account, to save under: a known one continues its history, another one starts its own (#339).
     private func currentAccount() async throws -> String {
-        if let account { return account }
-        let (store, now) = (store, clock())
-        let added = try await offMainActor { try await store.addAccountIfNone(now: now) }
-        account = added
-        return added
+        let previous = account.id
+        let current = try await account.current(calendar: calendar, now: clock(), serviceID: client.accountID, profileID: profileID)
+        if let previous, previous != current { heartRateRequests = [:] }
+        return current
+    }
+
+    /// Garmin's profile ID of the account behind the key, from whichever small response has it; nil if none does. Throws
+    /// if that can't be told, as a guess could mix two accounts.
+    private func profileID() async throws -> String? {
+        let today = calendar.startOfDay(for: clock())
+        let day: Result<Data?, any Error>
+        do { day = .success(try await client.get(Self.heartRatePath, ["date": key(today)])) } catch { day = .failure(error) }
+        if let id = GarminJSON.profileID((try? day.get()) ?? nil) { return id }
+        if let id = GarminJSON.profileID(try await client.get(hrvPath(from: calendar.dayStart(byAdding: -27, to: today), to: today))) { return id }
+        _ = try day.get()
+        return nil
     }
 
     /// Removes the key from the Keychain. Data already imported stays, as the last account's.
     func disconnect() {
         keyStore.delete()
-        client.reset()
+        keyChanged()
         isConnected = false
         needsReconnect = false
-        needsAccountChoice = false
         lastSync = nil
         lastError = nil
         heartRateRequests = [:]
@@ -177,6 +153,8 @@ public final class GarminSource: HealthSource, GarminConnection {
 
     /// Garmin has no "first day" endpoint: looks back a year at a time until a year has no data.
     public func earliestSampleDate() async throws -> Date? {
+        // First, as the importer goes on from this account's progress.
+        _ = try await call(.dailySummaries) { try await currentAccount() }
         var end = calendar.startOfDay(for: .now)
         var earliest: Date?
         for _ in 0..<Self.maxHistoryYears {
@@ -192,7 +170,7 @@ public final class GarminSource: HealthSource, GarminConnection {
     }
 
     public func fetch(_ days: DateInterval, scope: ReadScope) async throws {
-        let account = try await currentAccount()
+        let account = try await call(.dailySummaries) { try await currentAccount() }
         let first = days.start
         let last = calendar.dayStart(byAdding: -1, to: days.end)
         var reads: [GarminRead] = []
@@ -213,7 +191,13 @@ public final class GarminSource: HealthSource, GarminConnection {
 
     private func save(_ reads: [GarminRead], account: String) async throws {
         let (store, calendar, now) = (store, calendar, clock())
-        try await offMainActor { try await store.save(reads, account: account, calendar: calendar, now: now) }
+        do {
+            try await offMainActor { try await store.save(reads, account: account, calendar: calendar, now: now) }
+        } catch let error as AccountMismatch {
+            // The next import looks up whose key this is again.
+            self.account.recheck()
+            throw error
+        }
     }
 
     public func prepareResults(missing: Bool) async throws {
@@ -273,7 +257,7 @@ public final class GarminSource: HealthSource, GarminConnection {
             if let stored, isCurrent(stored.updatedAt, day: day, now: now) { return Self.heartRate(stored.payload) }
             guard isAvailable else { return stored.flatMap { Self.heartRate($0.payload) } }
             do {
-                let account = try await currentAccount()
+                let account = try await call(.heartRate) { try await currentAccount() }
                 // A day without any comes back empty, and is stored so it isn't asked for again.
                 let data = try await call(.heartRate) { () -> Data in
                     let data = try await client.get(Self.heartRatePath, ["date": key]) ?? Data("{}".utf8)

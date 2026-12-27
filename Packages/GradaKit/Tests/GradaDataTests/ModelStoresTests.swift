@@ -43,6 +43,36 @@ struct ModelStoresTests {
         #expect(Set(synced?.schema?.entities.map(\.name) ?? []) == ["HomeCard", "GoalChange", "JournalEntry"])
     }
 
+    /// The journal and the other sources open without it, and its file is left alone (#339).
+    @Test(arguments: ModelStores.Source.allCases) func aDamagedSourceStoreStopsOnlyThatSource(damaged: ModelStores.Source) async throws {
+        let directory = try directory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        do {
+            let stores = try DataStores.open(in: directory)
+            stores.container.mainContext.insert(JournalEntry(day: .now, tag: .caffeine, amount: nil))
+            try stores.container.mainContext.save()
+        }
+        let health = ModelStores.healthDirectory(in: directory)
+        for suffix in ["-wal", "-shm"] { try? FileManager.default.removeItem(at: health.appending(path: "\(damaged.rawValue).store\(suffix)")) }
+        let file = health.appending(path: "\(damaged.rawValue).store"), garbage = Data(repeating: 0x5A, count: 8192)
+        try garbage.write(to: file)
+
+        let stores = try DataStores.open(in: directory)
+        #expect(!stores.isInMemory)
+        #expect(try stores.container.mainContext.fetchCount(FetchDescriptor<JournalEntry>()) == 1)
+        #expect(stores.unopened == [damaged])
+        let (apple, garmin, fit) = (stores.appleHealth(), stores.garmin(), stores.fitFiles { _ in "" })
+        #expect([apple.isStoreOpen, garmin.isStoreOpen, fit.isStoreOpen] == ModelStores.Source.allCases.map { $0 != damaged })
+        let importer = stores.healthImporter(sources: [apple, garmin], fitFiles: fit)
+        #expect(importer.unopenedSources == [[.appleHealth: .named("Apple Health"), .garmin: .named("Garmin Connect"), .fit: .fitFiles][damaged]!])
+        switch damaged {
+        case .appleHealth: #expect(!apple.isAvailable)
+        case .garmin: await #expect(throws: CocoaError.self) { try await garmin.connect(key: "key") }
+        case .fit: await #expect(throws: CocoaError.self) { try await fit.read([]) }
+        }
+        #expect(try Data(contentsOf: file) == garbage)
+    }
+
     /// Opening again keeps app data.
     @Test func secondLaunchKeepsAppDataOnce() throws {
         let directory = try directory()

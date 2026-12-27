@@ -177,6 +177,12 @@ struct DataSourcesView: View {
 
     var body: some View {
         Form {
+            if !imports.unopenedSources.isEmpty {
+                Section {
+                    Text("Grada couldn't open its stored data from \(imports.unopenedSources.map(\.text).formatted(.list(type: .and))). Nothing new is imported from there for now. Close Grada and open it again.", bundle: .module)
+                        .foregroundStyle(.red)
+                }
+            }
             Section {
                 NavigationLink { AppleHealthView() } label: { SettingsRow(Text("Apple Health", bundle: .module), icon: "heart.fill", color: .pink) }
                 NavigationLink { GarminConnectView() } label: { SettingsRow(Text("Garmin Connect", bundle: .module), icon: "arrow.triangle.2.circlepath", color: .teal) }
@@ -351,7 +357,7 @@ private struct ImportFilesView: View {
         Form {
             Section {
                 Button(String(localized: "Choose Files or Folder", bundle: .module)) { isPicking = true }
-                    .disabled(isImporting || !imports.canImport)
+                    .disabled(isImporting || !imports.canImport || imports.unopenedSources.contains(.fitFiles))
                 if isImporting {
                     LabeledContent(String(localized: "Reading files…", bundle: .module)) { ProgressView() }
                 }

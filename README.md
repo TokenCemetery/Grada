@@ -43,7 +43,7 @@ Grada reads Apple Health and never writes to it. Garmin, Suunto and other device
 
 **Settings > Data Sources > Data by Type** lists each data type with its source apps and devices and the last day each sent data; detail screens name them under "Data from". When Apple Health, Garmin Connect and FIT files have the same day, Grada uses them in the order set in **Settings > Data Sources > Priority**, separately for sleep, heart rate, HRV and overnight vitals, activity, workouts and body, with the data in each group listed below it; lower sources fill the days the first one lacks. Health Status and Recovery details add "HRV Sources": where last night's HRV came from, and how many of the 30 nights before it each source supplied or had no reading. Inside Apple Health, when several apps record the same readings, Grada picks the one with the most days last month (for sleep, one app per sleep; for heart rate, one app per day, with others filling its gaps).
 
-Each source keeps its original data in a store of its own, and Grada makes the daily values, sleeps and workouts on screen from it. They can be made again at any time without a new import or a network connection, for example after an update changes how they are worked out ([#339](https://github.com/TokenCemetery/Grada/issues/339)).
+Each source keeps its original data in a store of its own, and Grada makes the daily values, sleeps and workouts on screen from it. They can be made again at any time without a new import or a network connection, for example after an update changes how they are worked out ([#339](https://github.com/TokenCemetery/Grada/issues/339)). If one source's store can't be opened, the rest of the app keeps working, and Data Sources names the source that isn't imported.
 
 ## Privacy
 

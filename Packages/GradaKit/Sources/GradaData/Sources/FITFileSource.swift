@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import GradaDomain
 import SwiftData
@@ -8,11 +9,14 @@ import SwiftData
 public final class FITFileSource: ResultSource {
     public nonisolated var id: String { FITImport.sourceID }
 
+    public let isStoreOpen: Bool
     private let store: FITStore
     private let calendar: Calendar
     private let deviceLabel: FITImport.DeviceLabel
 
-    init(container: ModelContainer, calendar: Calendar = .autoupdatingCurrent, deviceLabel: @escaping FITImport.DeviceLabel) {
+    init(container: ModelContainer, calendar: Calendar = .autoupdatingCurrent, deviceLabel: @escaping FITImport.DeviceLabel,
+         isStoreOpen: Bool = true) {
+        self.isStoreOpen = isStoreOpen
         store = FITStore(modelContainer: container)
         self.calendar = calendar
         self.deviceLabel = deviceLabel
@@ -20,6 +24,8 @@ public final class FITFileSource: ResultSource {
 
     /// Reads the FIT files in `urls` and stores those not stored yet. If that fails, none of them stay.
     func read(_ urls: [URL]) async throws -> FITImport {
+        // The files would be gone after this launch.
+        guard isStoreOpen else { throw CocoaError(.persistentStoreOpen) }
         let (store, calendar, deviceLabel) = (store, calendar, deviceLabel)
         return try await offMainActor {
             var added: [String] = []

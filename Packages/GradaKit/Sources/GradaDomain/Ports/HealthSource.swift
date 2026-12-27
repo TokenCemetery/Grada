@@ -55,6 +55,8 @@ extension LiveHealthSource {
 /// (#339). Results are what cards read: normalized days, sleeps and workouts, which can be rebuilt at any time.
 @MainActor
 public protocol ResultSource: LiveHealthSource {
+    /// False when the store on disk couldn't be opened: nothing may be imported or rebuilt until a launch that opens it.
+    var isStoreOpen: Bool { get }
     /// Asks for all results again if the conversion changed since they were made, or if they are `missing`.
     func prepareResults(missing: Bool) async throws
     /// Whether every result of this source must go before new ones are saved, as they belong to another account.
@@ -69,6 +71,7 @@ public protocol ResultSource: LiveHealthSource {
 }
 
 extension ResultSource {
+    public var isStoreOpen: Bool { true }
     public func mustClearResults() async throws -> Bool { false }
     public func resultsCleared() async throws {}
 }

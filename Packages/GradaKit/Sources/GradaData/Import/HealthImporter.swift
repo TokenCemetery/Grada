@@ -579,17 +579,33 @@ public final class HealthImporter: HealthImports {
         return try await build.value
     }
 
+    /// Run once, at launch, which iOS may do in the background for a change in Apple Health. A long rebuild mustn't keep the
+    /// importer from hearing of it, so updates start in between. Not before the marking: an import would save some results,
+    /// and then all of them no longer look missing.
+    public func start() async {
+        await rebuildResults { await self.startBackgroundUpdates() }
+    }
+
     /// Finishes results that were interrupted, lost, or made by an older version of the app, from stored data and without
-    /// a network connection. Run once, at launch.
-    public func rebuildResults() async {
+    /// a network connection. Marks the days first, then runs `onceMarked`, then makes their results.
+    func rebuildResults(onceMarked: () async -> Void = {}) async {
         let changed = await beforeImportEnds {
             var changed = false
-            for source in sources as [any ResultSource] + [fitFiles] {
+            var marked: [any ResultSource] = []
+            for source in resultSources where source.isStoreOpen {
                 do {
                     let id = source.id
                     try await source.prepareResults(missing: !(try await withWriter { try await $0.hasResults(of: id) }))
-                    // The history import makes the results of the days it reads.
-                    if let source = source as? any HealthSource, source.isAvailable, missesHistory(source) { continue }
+                    marked.append(source)
+                } catch {
+                    logger.error("Preparing results of \(source.id) failed: \(String(describing: error))")
+                }
+            }
+            await onceMarked()
+            for source in marked {
+                // The history import makes the results of the days it reads.
+                if let source = source as? any HealthSource, source.isAvailable, missesHistory(source) { continue }
+                do {
                     if try await buildResults(of: source) { changed = true }
                 } catch {
                     logger.error("Rebuilding results of \(source.id) failed: \(String(describing: error))")
@@ -597,8 +613,11 @@ public final class HealthImporter: HealthImports {
             }
             return changed
         }
-        if changed { await onImportFinished?(ImportReport(storedDataChanged: true)) }
+        // Also without a change: an import that ended meanwhile left goal reviews to this.
+        await onImportFinished?(ImportReport(storedDataChanged: changed))
     }
+
+    private var resultSources: [any ResultSource] { sources as [any ResultSource] + [fitFiles] }
 
     /// Reads and keeps FIT files the user picked, and adds what they hold to the results.
     public func importFiles(_ urls: [URL]) async throws -> FITImport {
@@ -645,9 +664,13 @@ public final class HealthImporter: HealthImports {
             var workouts = FetchDescriptor<WorkoutRecord>(predicate: #Predicate { $0.source == id })
             workouts.fetchLimit = 1
             return ((try? context.fetchCount(days)) ?? 0) + ((try? context.fetchCount(workouts)) ?? 0) > 0
-        }.map { source in
-            HealthSourceConnection(id: source.id, name: (source as? any HealthSource).map { .named($0.name) } ?? .fitFiles)
-        }
+        }.map { HealthSourceConnection(id: $0.id, name: Self.name(of: $0)) }
+    }
+
+    public var unopenedSources: [HealthSourceName] { resultSources.filter { !$0.isStoreOpen }.map(Self.name) }
+
+    private static func name(of source: any LiveHealthSource) -> HealthSourceName {
+        (source as? any HealthSource).map { .named($0.name) } ?? .fitFiles
     }
 
     /// The user reordered sources: stored rows merge differently, so every screen, report and widget reloads.

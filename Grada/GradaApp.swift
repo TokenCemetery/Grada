@@ -113,10 +113,7 @@ struct GradaApp: App {
         let importer = stores.healthImporter(sources: [stores.appleHealth(), stores.garmin()],
                                              fitFiles: stores.fitFiles(deviceLabel: FITImport.deviceLabel))
         // Started here, not from a view: iOS may relaunch the app in the background with no UI.
-        Task {
-            await importer.rebuildResults()
-            await importer.startBackgroundUpdates()
-        }
+        Task { await importer.start() }
         // One cache for every screen, the notifications and the widgets, so each read is made once (#258).
         let source = CachedHealthSource(base: stores.healthData(sources: importer.liveSources),
                                         cache: importer.readCache)

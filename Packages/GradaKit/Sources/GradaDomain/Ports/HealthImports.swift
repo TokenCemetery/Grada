@@ -28,6 +28,8 @@ public protocol HealthImports: AnyObject {
     /// Drops the reads screens share, so the next reload reads afresh.
     func clearReadCache()
 
+    /// Sources whose stored data couldn't be opened at launch, so nothing is imported from them.
+    var unopenedSources: [HealthSourceName] { get }
     func connectionsInUse() -> [HealthSourceConnection]
     func priorityChanged()
 
@@ -47,20 +49,21 @@ public protocol HealthImports: AnyObject {
 #endif
 }
 
+extension HealthImports {
+    public var unopenedSources: [HealthSourceName] { [] }
+}
+
 /// The state of the direct Garmin Connect connection, for its settings screen.
 @MainActor
 public protocol GarminConnection: AnyObject {
+    /// See `ResultSource.isStoreOpen`; without it no key can be connected.
+    var isStoreOpen: Bool { get }
     var isConnected: Bool { get }
     var needsReconnect: Bool { get }
     var lastSync: Date? { get }
     var lastError: GarminSyncError? { get }
-    /// Garmin didn't say whose account the new key is for, and Grada already has one's data: importing waits for
-    /// `chooseAccount(isSame:)`.
-    var needsAccountChoice: Bool { get }
     /// Saves `key` once Garmin accepts it. Importing is left to `HealthImports.syncGarmin()`.
     func connect(key: String) async throws
-    /// Continues the last account's history, or starts another one. Importing is left to `HealthImports.syncGarmin()`.
-    func chooseAccount(isSame: Bool) async throws
 }
 
 /// For sample data and previews: nothing to import, and nothing to ask for, so setup goes straight through.

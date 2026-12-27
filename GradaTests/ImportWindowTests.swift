@@ -1108,6 +1108,25 @@ struct ImportWindowTests {
         #expect(!HealthImporter.sameTotals(["steps": 1_000], ["steps": 1_000, "hrv": 40]))
     }
 
+    /// A long rebuild mustn't keep a background launch from hearing of new data (#339).
+    @Test(.failsWhenStuck) func launchObservesChangesBeforeItRebuilds() async throws {
+        source.progress.historyDone = true
+        let gate = ImportGate()
+        source.beforePending = { await gate.wait() }
+        var reports = 0
+        importer.onImportFinished = { _ in reports += 1 }
+        let start = Task { await importer.start() }
+        await gate.waitForEntry()
+        #expect(source.observing)
+        #expect(source.preparedBeforeObserving == true)
+        #expect(importer.hasImportsLeft)
+        #expect(reports == 0)
+        source.beforePending = nil
+        gate.release()
+        await start.value
+        #expect(reports == 1, "Also without a change, for goal reviews that waited")
+    }
+
     /// At launch there's no window for a permission sheet, so background updates wait until the app asked on
     /// screen (#177).
     @Test func backgroundUpdatesWaitForThePermissionSheet() async {
@@ -1242,9 +1261,12 @@ private final class ImportSource: HealthSource {
         if !daily.isEmpty { batch.daily[.steps] = daily }
         fetched.append(batch)
     }
-    func prepareResults(missing: Bool) async throws {}
+    private(set) var preparedBeforeObserving: Bool?
+    var beforePending: (() async -> Void)?
+    func prepareResults(missing: Bool) async throws { preparedBeforeObserving = !observing }
     func pendingResults(in days: DateInterval?) async throws -> [ResultDays] {
-        fetched.map { ResultDays(days: $0.days, timeZone: .current) }
+        await beforePending?()
+        return fetched.map { ResultDays(days: $0.days, timeZone: .current) }
     }
     func results(for days: ResultDays) async throws -> HealthBatch { fetched.first { $0.days == days.days } ?? HealthBatch(days: days.days) }
     func resultsSaved(_ batch: HealthBatch) async throws { fetched.removeAll { $0.days == batch.days } }

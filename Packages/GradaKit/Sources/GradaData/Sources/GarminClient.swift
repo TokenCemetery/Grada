@@ -81,6 +81,9 @@ final class GarminClient {
         _ = try await validToken()
     }
 
+    /// Garmin's ID of the account behind the key, nil if the token doesn't name one.
+    func accountID() async throws -> String? { Self.accountID(from: try await validToken()) }
+
     /// GETs `path` and returns the body, or nil when Garmin answers 204 No Content, as it does for HRV
     /// ranges without data. An expired token is replaced once.
     func get(_ path: String, _ query: [String: String] = [:]) async throws -> Data? {
@@ -134,6 +137,17 @@ final class GarminClient {
             return value.flatMap { $0.isEmpty ? nil : $0 }
         }
         return text.split(separator: ".").count == 3 ? text : nil
+    }
+
+    /// The `garmin_guid` in the token's claims. The signature isn't checked: the token comes straight from Garmin.
+    nonisolated static func accountID(from token: String) -> String? {
+        let parts = token.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return nil }
+        var claims = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        claims += String(repeating: "=", count: (4 - claims.count % 4) % 4)
+        guard let data = Data(base64Encoded: claims), let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let id = object["garmin_guid"] as? String, !id.isEmpty else { return nil }
+        return id
     }
 
     nonisolated static func url(_ path: String, _ query: [String: String] = [:]) -> URL {

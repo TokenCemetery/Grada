@@ -18,7 +18,8 @@ public final class HealthKitReader: HealthSource {
     /// Reading what changed, shared by imports that overlap.
     private var changes: Task<Void, any Error>?
 
-    init(container: ModelContainer) {
+    init(container: ModelContainer, isStoreOpen: Bool = true) {
+        self.isStoreOpen = isStoreOpen
         samples = AppleHealthStore(modelContainer: container)
         progressStore = ProgressStore(container: container)
     }
@@ -32,7 +33,8 @@ public final class HealthKitReader: HealthSource {
     public var name: String { "Apple Health" }
 
     static var isAvailable: Bool { HKHealthStore.isHealthDataAvailable() }
-    public var isAvailable: Bool { Self.isAvailable }
+    public let isStoreOpen: Bool
+    public var isAvailable: Bool { Self.isAvailable && isStoreOpen }
 
     /// Every type the app reads.
     static let readTypes: [HKSampleType] =

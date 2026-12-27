@@ -15,9 +15,12 @@ final class GarminStoreTests {
     private let source: GarminSource
     private let importer: HealthImporter
     private let keys = Keys()
+    private let defaults = UserDefaults(suiteName: UUID().uuidString)!
 
     /// Who the key belongs to, nil when Garmin doesn't say; and yesterday's data.
     private var profile: Int? = 1
+    /// The account the token names, nil when it names none.
+    private var guid: String? = "guid-1"
     private var steps: Int? = 9_000
     private var spO2 = true
     private var activityStart: String?
@@ -34,14 +37,14 @@ final class GarminStoreTests {
         container = try ModelStores.makeInMemoryContainer(for: .garmin)
         // Known from the start, so its progress can be set below.
         let context = ModelContext(container)
-        context.insert(GarminAccount(id: "first", profileID: nil, added: .now))
+        context.insert(GarminAccount(id: "first", serviceID: nil, profileID: nil, added: .now))
         try context.save()
         results = try ModelStores.makeInMemoryContainer()
         var answer: ((URLRequest) -> (Int, String))!
         source = GarminSource(container: container, keyStore: keys, transport: { request in
             let (status, body) = answer(request)
             return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
-        }, defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        }, defaults: defaults)
         importer = HealthImporter(sources: [source], fitFiles: try .inMemory(), container: results)
         source.progress.historyDone = true
         activityStart = "\(day(-1)) 07:30:00"
@@ -51,8 +54,22 @@ final class GarminStoreTests {
     private func date(_ offset: Int) -> Date { calendar.dayStart(byAdding: offset, to: .now) }
     private func day(_ offset: Int) -> String { DayKey.make(date(offset), calendar: calendar) }
 
+    private var token: String {
+        let claims = Data((guid.map { #"{"garmin_guid":"\#($0)"}"# } ?? "{}").utf8).base64EncodedString()
+        return "a.\(claims.replacingOccurrences(of: "=", with: "")).c"
+    }
+
+    private var accounts: [GarminAccount] { get throws { try ModelContext(container).fetch(FetchDescriptor<GarminAccount>(sortBy: [SortDescriptor(\.added)])) } }
+
+    private func relaunched() -> GarminSource {
+        GarminSource(container: container, keyStore: keys, transport: { [unowned self] request in
+            let (status, body) = respond(request)
+            return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }, defaults: defaults)
+    }
+
     private func respond(_ request: URLRequest) -> (Int, String) {
-        if request.httpMethod == "POST" { return (200, "a.b.c") }
+        if request.httpMethod == "POST" { return (200, token) }
         let path = request.url!.path
         requests.append(path)
         if let failing, path.contains(failing) { return (500, "") }
@@ -159,7 +176,6 @@ final class GarminStoreTests {
         importer.disconnectGarmin()
         #expect(try days.map(\.steps) == [9_000], "The last account's data stays")
         try await source.connect(key: "new key")
-        #expect(!source.needsAccountChoice)
         #expect(source.progress.historyDone, "Continues where it stopped")
         await importer.syncGarmin()
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<GarminAccount>()) == 1)
@@ -169,7 +185,7 @@ final class GarminStoreTests {
     @Test func twoAccountsNeverMix() async throws {
         await importer.importRecent()
         importer.disconnectGarmin()
-        (profile, steps, activityStart) = (2, nil, nil)
+        (guid, profile, steps, activityStart) = ("guid-2", 2, nil, nil)
         try await source.connect(key: "someone else's")
         #expect(!source.progress.historyDone)
         await importer.importRecent(.userRefresh)
@@ -178,7 +194,7 @@ final class GarminStoreTests {
 
         // And back: the first account's data is still there, and only its.
         importer.disconnectGarmin()
-        profile = 1
+        (guid, profile) = ("guid-1", 1)
         try await source.connect(key: "the first again")
         await importer.rebuildResults()
         #expect(try days.map(\.steps) == [9_000])
@@ -186,32 +202,91 @@ final class GarminStoreTests {
         #expect(try ModelContext(container).fetchCount(FetchDescriptor<GarminAccount>()) == 2)
     }
 
-    @Test(arguments: [true, false]) func anUnnamedAccountIsAskedAbout(isSame: Bool) async throws {
+    /// The token names the account even when no response does.
+    @Test(arguments: [true, false]) func theTokenNamesTheAccount(isSame: Bool) async throws {
         await importer.importRecent()
         importer.disconnectGarmin()
         profile = nil
+        if !isSame { guid = "guid-2" }
         try await source.connect(key: "new key")
-        #expect(source.needsAccountChoice)
-        #expect(!source.isAvailable, "Nothing is imported until the user answers")
-        try await source.chooseAccount(isSame: isSame)
         #expect(source.isAvailable)
         #expect(source.progress.historyDone == isSame)
-        #expect(try ModelContext(container).fetchCount(FetchDescriptor<GarminAccount>()) == (isSame ? 1 : 2))
+        #expect(try accounts.compactMap(\.serviceID) == (isSame ? ["guid-1"] : ["guid-1", "guid-2"]))
     }
 
-    /// Garmin names the account only after the user was asked: its ID decides over the answer.
-    @Test(arguments: [true, false]) func garminsIDDecidesOverTheAnswer(isSame: Bool) async throws {
+    /// Without an ID in the token, the profile ID decides, and with neither the current account continues.
+    @Test(arguments: [(1, 1), (2, 2), (nil, 1)] as [(Int?, Int)]) func aTokenWithoutAnIDFallsBackToTheProfile(profile: Int?, count: Int) async throws {
         await importer.importRecent()
         importer.disconnectGarmin()
-        profile = nil
+        (guid, self.profile) = (nil, profile)
         try await source.connect(key: "new key")
-        #expect(source.needsAccountChoice)
-        // The answer is wrong both times: "same" for another account, "another" for the same one.
-        profile = isSame ? 2 : 1
-        try await source.chooseAccount(isSame: isSame)
-        #expect(source.progress.historyDone == !isSame)
-        let accounts = try ModelContext(container).fetch(FetchDescriptor<GarminAccount>())
-        #expect(accounts.compactMap(\.profileID).sorted() == (isSame ? ["1", "2"] : ["1"]))
-        #expect(accounts.filter(\.isCurrent).map(\.profileID) == [isSame ? "2" : "1"])
+        #expect(source.isAvailable)
+        #expect(try accounts.count == count)
+        #expect(source.progress.historyDone == (count == 1))
+    }
+
+    /// Data stored before Grada read the token's ID: the profile ID links it, or shows it's another account's.
+    @Test(arguments: [1, 2]) func anAccountWithoutATokenIDIsLinked(profile: Int) async throws {
+        guid = nil
+        await importer.importRecent()
+        importer.disconnectGarmin()
+        (guid, self.profile) = ("guid-\(profile)", profile)
+        try await source.connect(key: "new key")
+        #expect(try accounts.map(\.serviceID) == (profile == 1 ? ["guid-1"] : [nil, "guid-2"]))
+        #expect(try accounts.map(\.profileID) == (profile == 1 ? ["1"] : ["1", "2"]))
+    }
+
+    /// A lookup that fails could mix two accounts, so the key isn't kept.
+    @Test func aKeyWhoseAccountCantBeLookedUpIsntKept() async throws {
+        guid = nil
+        await importer.importRecent()
+        importer.disconnectGarmin()
+        failing = "service"
+        await #expect(throws: GarminFailure.self) { try await source.connect(key: "new key") }
+        #expect(keys.key == nil)
+        #expect(!source.isConnected)
+        #expect(try accounts.count == 1)
+    }
+
+    /// iOS stops the app while a new key is checked: the next launch has the key, and the account before is still current.
+    @Test(arguments: [true, false]) func aKeyWhoseCheckWasInterruptedFindsItsAccount(isSame: Bool) async throws {
+        await importer.importRecent()
+        importer.disconnectGarmin()
+        keys.key = "new key"
+        if !isSame { (guid, profile, steps) = ("guid-2", 2, 5_000) }
+        let next = relaunched()
+        #expect(next.isAvailable)
+        let launch = HealthImporter(sources: [next], fitFiles: try .inMemory(), container: results)
+        await launch.importRecent()
+        #expect(next.progress.historyDone == isSame)
+        #expect(try accounts.filter(\.isCurrent).map(\.serviceID) == [isSame ? "guid-1" : "guid-2"])
+        #expect(try days.map(\.steps) == [isSame ? 9_000 : 5_000])
+        #expect(try records.filter { $0.account == "first" && $0.kind == "daily" }.allSatisfy { String(decoding: $0.payload, as: UTF8.self).contains("9000") })
+    }
+
+    /// The first key, stopped the same way, imports on every launch after.
+    @Test func aFirstKeyWhoseCheckWasInterruptedKeepsImporting() async throws {
+        let fresh = try ModelStores.makeInMemoryContainer(for: .garmin)
+        for _ in 0..<2 {
+            let next = GarminSource(container: fresh, keyStore: keys, transport: { [unowned self] request in
+                let (status, body) = respond(request)
+                return (Data(body.utf8), HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+            }, defaults: defaults)
+            #expect(next.isAvailable)
+            try await next.fetch(DateInterval(start: date(-2), end: date(1)), scope: .changes)
+        }
+        #expect(try ModelContext(fresh).fetch(FetchDescriptor<GarminAccount>()).map(\.serviceID) == ["guid-1"])
+    }
+
+    /// Whatever let another account's data in, it isn't saved under this one (#339).
+    @Test func dataGarminNamesAnotherAccountsIsRefused() async throws {
+        await importer.importRecent()
+        let before = try records.map(\.payload)
+        (profile, steps) = (2, 5_000)
+        await #expect(throws: AccountMismatch.self) {
+            try await source.fetch(DateInterval(start: date(-2), end: date(1)), scope: .changes)
+        }
+        #expect(try records.map(\.payload) == before)
+        #expect(try accounts.map(\.profileID) == ["1"])
     }
 }
