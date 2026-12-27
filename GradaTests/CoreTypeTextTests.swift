@@ -5,7 +5,8 @@ import Testing
 @testable import GradaDomain
 @testable import GradaPresentation
 
-/// The English text of core types' results, which `GradaPresentation/Text` gives them (#315).
+/// The English text of core types' results, which `GradaPresentation/Text` gives them (#315). The scheme sets the
+/// language but not the region, so expected numbers are formatted for the active region (#184).
 struct CoreTypeTextTests {
     @Test func dataKindsAndSourceGroups() {
         #expect(DataKind.vo2Max.title == "VO₂ Max")
@@ -71,10 +72,10 @@ struct CoreTypeTextTests {
         let readiness = TrainingReadiness.Result(rating: .poor, measured: 4, off: [.sleepScore, .load])
         let reasons: [(TrainingPlan.Basis, String)] = [
             (.bodyWarning(.hrvLow), Recommendation.hrvLow.reason),
-            (.loadVeryHigh(ratio: 1.62), "This week's load is 1.6× your 4-week average, so give it a few calmer days."),
+            (.loadVeryHigh(ratio: 1.62), "This week's load is \(1.6.formatted())× your 4-week average, so give it a few calmer days."),
             (.lowReadiness(readiness), "Training readiness is low (Poor sleep · 1 more factor)."),
             (.recovering(until: recovered), "Still recovering from your last workout until \(time)."),
-            (.loadHigh(ratio: 1.4), "This week's load is 1.4× your 4-week average, so hold it steady."),
+            (.loadHigh(ratio: 1.4), "This week's load is \(1.4.formatted())× your 4-week average, so hold it steady."),
             (.goalsMet, "Your week's training goals are met, so today's session is a bonus."),
             (.keepMoving, "A comfortable session keeps you moving."),
             (.workoutsBehind(done: 1, goal: 3), "1 of 3 workouts in the last 7 days."),
@@ -91,14 +92,14 @@ struct CoreTypeTextTests {
     /// Each recommendation's text and reason; `RecommendationTests` has the bedtime's reasons.
     @Test func recommendations() {
         let pace = "A brisk walk is about 100 steps a minute."
-        let sweetSpot = "Athletes had the fewest injuries when it stayed at 0.8–1.3×."
+        let sweetSpot = "Athletes had the fewest injuries when it stayed at \(0.8.formatted())–\(1.3.formatted())×."
         let expected: [(Recommendation, text: String, reason: String)] = [
             (.stepsGoalReached(today: 12_000, goal: 10_000, over: 2_000), "Steps goal reached",
-             "12,000 steps today, 2,000 over your goal of 10,000."),
-            (.stepsGoalReached(today: 10_000, goal: 10_000, over: nil), "Steps goal reached", "10,000 steps today, right on your goal."),
-            (.stepsLeft(1_580, goal: 10_000, minutes: 16), "Walk about 16 more minutes", "1,580 steps to today's goal of 10,000. \(pace)"),
-            (.stepsLeft(50, goal: 10_000, minutes: 1), "Walk about 1 more minute", "50 steps to today's goal of 10,000. \(pace)"),
-            (.stepsGoal(8_000), "Reach 8,000 steps", "Your daily goal. \(pace)"),
+             "\(12_000.formatted()) steps today, \(2_000.formatted()) over your goal of \(10_000.formatted())."),
+            (.stepsGoalReached(today: 10_000, goal: 10_000, over: nil), "Steps goal reached", "\(10_000.formatted()) steps today, right on your goal."),
+            (.stepsLeft(1_580, goal: 10_000, minutes: 16), "Walk about 16 more minutes", "\(1_580.formatted()) steps to today's goal of \(10_000.formatted()). \(pace)"),
+            (.stepsLeft(50, goal: 10_000, minutes: 1), "Walk about 1 more minute", "50 steps to today's goal of \(10_000.formatted()). \(pace)"),
+            (.stepsGoal(8_000), "Reach \(8_000.formatted()) steps", "Your daily goal. \(pace)"),
             (.intensityGoalReached(total: 150, target: 150), "Weekly goal reached", "150 of 150 intensity minutes in the last 7 days."),
             (.intensityMinutesLeft(58, total: 92, target: 150), "Get about 58 more intensity minutes",
              "92 of 150 intensity minutes in the last 7 days. Each brisk minute counts once, and each vigorous minute, like running, counts twice."),
@@ -108,11 +109,11 @@ struct CoreTypeTextTests {
              "Resting heart rate 62 bpm is above your normal 52–58. It rises with illness, stress, alcohol and too little recovery."),
             (.hrvLow, "Keep training easy",
              "Your 7-night HRV is well below your baseline. HRV-guided training switches to easy days when it drops this far."),
-            (.loadHigh(ratio: 1.6), "Ease off for a few days", "This week's load is 1.6× your 4-week average. \(sweetSpot)"),
-            (.loadHigh(ratio: 1.4), "Hold your load steady", "This week's load is 1.4× your 4-week average. \(sweetSpot)"),
-            (.loadLow(ratio: 0.6), "Build back up gradually", "This week's load is 0.6× your 4-week average. \(sweetSpot)"),
+            (.loadHigh(ratio: 1.6), "Ease off for a few days", "This week's load is \(1.6.formatted())× your 4-week average. \(sweetSpot)"),
+            (.loadHigh(ratio: 1.4), "Hold your load steady", "This week's load is \(1.4.formatted())× your 4-week average. \(sweetSpot)"),
+            (.loadLow(ratio: 0.6), "Build back up gradually", "This week's load is \(0.6.formatted())× your 4-week average. \(sweetSpot)"),
             (.monotonousLoad(2.13), "Mix hard and easy days",
-             "Your load has barely changed over the last 7 days (monotony 2.1, above 2). Athletes fell ill most often after hard weeks with too few easy days, so make some days easier and others harder."),
+             "Your load has barely changed over the last 7 days (monotony \(2.1.formatted()), above 2). Athletes fell ill most often after hard weeks with too few easy days, so make some days easier and others harder."),
             (.training(.rest, reason: "Saved this morning."), "Rest day", "Saved this morning."),
         ]
         for (recommendation, text, reason) in expected {
