@@ -227,7 +227,7 @@ final class GradaUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Health Status"].exists)
         XCTAssertFalse(app.staticTexts["My Day"].exists)
         attachScreenshot("Home empty")
-        for (link, title) in [(checkAccess, "Data Source"), (app.buttons["Import Data"], "Import")] {
+        for (link, title) in [(checkAccess, "Apple Health"), (app.buttons["Import Data"], "Data Sources")] {
             let bar = app.navigationBars[title]
             tap(link, until: "\(title) opens") { bar.exists }
             tap(bar.buttons.firstMatch, until: "\(title) closes") { !bar.exists && link.isHittable }

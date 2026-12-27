@@ -44,7 +44,7 @@ struct SourcePriorityTests {
         #expect(try await data.overnight(days: 1).last?.hrv == 40)
     }
 
-    /// A night's HRV and heart rate come from one device, the one Data Source names for them, whatever the heart
+    /// A night's HRV and heart rate come from one device, the one Data by Type names for them, whatever the heart
     /// rate order.
     @Test func nightHeartRateFollowsTheOvernightVitalsOrder() async throws {
         let data = try stored([(0, ["first": 50, "second": 60])])

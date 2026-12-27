@@ -1,6 +1,6 @@
 import Foundation
 
-/// Groups of data whose order of sources the user sets in Settings › Data Source › Priority (#277). Readings that
+/// Groups of data whose order of sources the user sets in Settings › Data Sources › Priority (#277). Readings that
 /// belong together share a group, so one device supplies them: a night's stages and timing, or the vitals Recovery
 /// compares. Heart rate while asleep has no `DataKind` of its own: it shares `.overnightHRV` and its order, so the
 /// night's HRV and heart rate come from one device. Raw values are stored by `SourcePriority`, so they must never

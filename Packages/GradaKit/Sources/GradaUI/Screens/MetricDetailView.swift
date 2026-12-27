@@ -282,7 +282,7 @@ struct HRVSourcesView: View {
                     row(String(localized: "No reading", bundle: .module), nights: summary.missingNights).foregroundStyle(.secondary)
                 }
             }
-            Text("Each night uses the first source in Settings › Data Source › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements.", bundle: .module)
+            Text("Each night uses the first source in Settings › Data Sources › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements.", bundle: .module)
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

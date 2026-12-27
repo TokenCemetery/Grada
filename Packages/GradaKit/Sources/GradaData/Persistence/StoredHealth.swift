@@ -356,7 +356,7 @@ nonisolated struct StoredHealthData: HealthDataSource {
 
     /// HRV and heart rate each come from the first source that has them, as daily values do: Garmin writes sleep and
     /// heart rate to Apple Health, but its HRV only comes from its files. Both follow the overnight vitals order, so
-    /// when two sources have both they come from one device, as Recovery compares them and Data Source names one
+    /// when two sources have both they come from one device, as Recovery compares them and Data by Type names one
     /// origin for them. Bed and wake time come together from one source in the sleep order, so a night's timing isn't
     /// mixed between devices. Heart rate is `nightHeartRate`.
     func overnight(days: Int) async throws -> [OvernightVitals] {

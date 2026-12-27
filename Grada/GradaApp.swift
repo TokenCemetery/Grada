@@ -119,7 +119,7 @@ struct GradaApp: App {
         }
 #endif
         let reader = HealthKitReader()
-        // The default order, which Settings › Data Source › Priority changes per group (#277). Apple Health first:
+        // The default order, which Settings › Data Sources › Priority changes per group (#277). Apple Health first:
         // Garmin direct fills what its Apple Health sync leaves out, such as overnight HRV.
         let importer = stores.healthImporter(sources: [reader, GarminSource()],
                                              fitFiles: FITFileSource(deviceLabel: FITImport.deviceLabel),

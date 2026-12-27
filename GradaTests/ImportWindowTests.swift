@@ -301,7 +301,7 @@ struct ImportWindowTests {
         #expect(source.batches.count == 2)
     }
 
-    /// Settings › Import › Apple Health imports the whole history again after it was marked done, then the recent
+    /// Settings › Data Sources › Apple Health imports the whole history again after it was marked done, then the recent
     /// days; with nothing readable it reports failure and stays pending for the next launch (#259).
     @Test func historyImportsAgainOnRequest() async {
         source.earliest = day(-10)

@@ -3228,24 +3228,24 @@
         }
       }
     },
-    "Each night uses the first source in Settings › Data Source › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements." : {
+    "Each night uses the first source in Settings › Data Sources › Priority that has HRV for it, so the baseline can mix sources. Nights without a reading are left out of it, not counted as measurements." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Für jede Nacht gilt die erste Quelle unter Einstellungen › Datenquelle › Priorität, die HRV dafür hat, daher kann der Basiswert Quellen mischen. Nächte ohne Messwert bleiben außen vor und zählen nicht als Messungen."
+            "value" : "Für jede Nacht gilt die erste Quelle unter Einstellungen › Datenquellen › Priorität, die HRV dafür hat, daher kann der Basiswert Quellen mischen. Nächte ohne Messwert bleiben außen vor und zählen nicht als Messungen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada noche usa la primera fuente de Ajustes › Fuente de datos › Prioridad que tenga HRV para ella, así que la referencia puede mezclar fuentes. Las noches sin medición quedan fuera y no cuentan como mediciones."
+            "value" : "Cada noche usa la primera fuente de Ajustes › Fuentes de datos › Prioridad que tenga HRV para ella, así que la referencia puede mezclar fuentes. Las noches sin medición quedan fuera y no cuentan como mediciones."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chaque nuit utilise la première source de Réglages › Source de données › Priorité qui a une VFC pour elle : la base peut donc mêler des sources. Les nuits sans mesure en sont exclues et ne comptent pas comme des mesures."
+            "value" : "Chaque nuit utilise la première source de Réglages › Sources de données › Priorité qui a une VFC pour elle : la base peut donc mêler des sources. Les nuits sans mesure en sont exclues et ne comptent pas comme des mesures."
           }
         },
         "hi" : {
@@ -3257,19 +3257,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ogni notte usa la prima fonte in Impostazioni › Fonte dei dati › Priorità che ha l’HRV per quella notte, quindi la base può mescolare fonti. Le notti senza misurazione restano fuori e non contano come misurazioni."
+            "value" : "Ogni notte usa la prima fonte in Impostazioni › Fonti dei dati › Priorità che ha l’HRV per quella notte, quindi la base può mescolare fonti. Le notti senza misurazione restano fuori e non contano come misurazioni."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Cada noite usa a primeira fonte em Ajustes › Fonte de dados › Prioridade que tenha VFC para ela, então a referência pode misturar fontes. Noites sem medição ficam de fora e não contam como medições."
+            "value" : "Cada noite usa a primeira fonte em Ajustes › Fontes de dados › Prioridade que tenha VFC para ela, então a referência pode misturar fontes. Noites sem medição ficam de fora e não contam como medições."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Для каждой ночи берётся первый источник в Настройки › Источник данных › Приоритет, у которого есть HRV за эту ночь, поэтому базовый уровень может сочетать источники. Ночи без измерения в него не входят и не считаются измерениями."
+            "value" : "Для каждой ночи берётся первый источник в Настройки › Источники данных › Приоритет, у которого есть HRV за эту ночь, поэтому базовый уровень может сочетать источники. Ночи без измерения в него не входят и не считаются измерениями."
           }
         },
         "zh-Hans" : {
@@ -8818,24 +8818,76 @@
         }
       }
     },
-    "Data Source" : {
+    "Data by Type" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Datenquelle"
+            "value" : "Daten nach Typ"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fuente de datos"
+            "value" : "Datos por tipo"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Source de données"
+            "value" : "Données par type"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "प्रकार के अनुसार डेटा"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dati per tipo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dados por tipo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Данные по типам"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按类型查看数据"
+          }
+        }
+      }
+    },
+    "Data Sources" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenquellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fuentes de datos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources de données"
           }
         },
         "hi" : {
@@ -8847,19 +8899,19 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonte dei dati"
+            "value" : "Fonti dei dati"
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fonte de dados"
+            "value" : "Fontes de dados"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Источник данных"
+            "value" : "Источники данных"
           }
         },
         "zh-Hans" : {
@@ -10536,54 +10588,54 @@
         }
       }
     },
-    "Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly, all in Settings › Import. Manage what Grada can read in Health › Sharing › Apps." : {
+    "Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada liest aus Apple Health. Um Garmin, Oura oder andere Geräte einzubeziehen, aktiviere die Apple-Health-Synchronisierung in deren Apps, importiere deren FIT-Dateien oder verbinde Garmin direkt, alles unter Einstellungen › Import. Was Grada lesen darf, verwaltest du unter Health › Teilen › Apps."
+            "value" : "Grada liest aus Apple Health. Um Garmin, Oura oder andere Geräte einzubeziehen, aktiviere die Apple-Health-Synchronisierung in deren Apps, importiere deren FIT-Dateien oder verbinde Garmin direkt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada lee datos de la app Salud. Para incluir Garmin, Oura u otros dispositivos, activa la sincronización con la app Salud en sus apps, importa sus archivos FIT o conecta Garmin directamente, todo en Ajustes › Importar. Gestiona lo que Grada puede leer en Salud › Compartir › Apps."
+            "value" : "Grada lee datos de la app Salud. Para incluir Garmin, Oura u otros dispositivos, activa la sincronización con la app Salud en sus apps, importa sus archivos FIT o conecta Garmin directamente."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada lit les données de l’app Santé. Pour inclure Garmin, Oura ou d’autres appareils, activez la synchronisation avec l’app Santé dans leurs apps, importez leurs fichiers FIT ou connectez Garmin directement, le tout dans Réglages › Importer. Gérez ce que Grada peut lire dans Santé › Partage › Apps."
+            "value" : "Grada lit les données de l’app Santé. Pour inclure Garmin, Oura ou d’autres appareils, activez la synchronisation avec l’app Santé dans leurs apps, importez leurs fichiers FIT ou connectez Garmin directement."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada Apple Health से पढ़ता है। Garmin, Oura या दूसरे डिवाइस शामिल करने के लिए उनके ऐप में Apple Health सिंक चालू करें, उनकी FIT फ़ाइलें इम्पोर्ट करें, या Garmin को सीधे कनेक्ट करें, सब सेटिंग › इम्पोर्ट में। Grada क्या पढ़ सकता है, यह Health › शेयरिंग › ऐप्स में प्रबंधित करें।"
+            "value" : "Grada Apple Health से पढ़ता है। Garmin, Oura या दूसरे डिवाइस शामिल करने के लिए उनके ऐप में Apple Health सिंक चालू करें, उनकी FIT फ़ाइलें इम्पोर्ट करें, या Garmin को सीधे कनेक्ट करें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada legge dall’app Salute. Per includere Garmin, Oura o altri dispositivi, attiva la sincronizzazione con l’app Salute nelle loro app, importa i loro file FIT o collega direttamente Garmin, tutto in Impostazioni › Importa. Gestisci ciò che Grada può leggere in Salute › Condivisione › App."
+            "value" : "Grada legge dall’app Salute. Per includere Garmin, Oura o altri dispositivi, attiva la sincronizzazione con l’app Salute nelle loro app, importa i loro file FIT o collega direttamente Garmin."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Grada lê dados do app Saúde. Para incluir Garmin, Oura ou outros dispositivos, ative a sincronização com o app Saúde nos apps deles, importe os arquivos FIT ou conecte a Garmin diretamente, tudo em Ajustes › Importar. Gerencie o que o Grada pode ler em Saúde › Compartilhamento › Apps."
+            "value" : "O Grada lê dados do app Saúde. Para incluir Garmin, Oura ou outros dispositivos, ative a sincronização com o app Saúde nos apps deles, importe os arquivos FIT ou conecte a Garmin diretamente."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada читает данные из приложения «Здоровье». Чтобы добавить Garmin, Oura или другие устройства, включите синхронизацию с приложением «Здоровье» в их приложениях, импортируйте их файлы FIT или подключите Garmin напрямую — всё это в «Настройки › Импорт». Что может читать Grada, настраивается в «Здоровье › Доступ › Приложения»."
+            "value" : "Grada читает данные из приложения «Здоровье». Чтобы добавить Garmin, Oura или другие устройства, включите синхронизацию с приложением «Здоровье» в их приложениях, импортируйте их файлы FIT или подключите Garmin напрямую."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Grada 从“健康”App 读取数据。若要纳入 Garmin、Oura 或其他设备，请在它们的 App 中开启“健康”App 同步、导入它们的 FIT 文件，或直接连接 Garmin，均在“设置 › 导入”中操作。在“健康 › 共享 › App”中管理 Grada 可读取的内容。"
+            "value" : "Grada 从“健康”App 读取数据。若要纳入 Garmin、Oura 或其他设备，请在它们的 App 中开启“健康”App 同步、导入它们的 FIT 文件，或直接连接 Garmin。"
           }
         }
       }
@@ -11364,58 +11416,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如何获取 FIT 文件"
-          }
-        }
-      }
-    },
-    "Import" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Import"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "इम्पोर्ट"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importa"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importar"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Импорт"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入"
           }
         }
       }
@@ -13206,6 +13206,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "男性"
+          }
+        }
+      }
+    },
+    "Manage what Grada can read in Health › Sharing › Apps." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was Grada lesen darf, verwaltest du unter Health › Teilen › Apps."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestiona lo que Grada puede leer en Salud › Compartir › Apps."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérez ce que Grada peut lire dans Santé › Partage › Apps."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada क्या पढ़ सकता है, यह Health › शेयरिंग › ऐप्स में प्रबंधित करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestisci ciò che Grada può leggere in Salute › Condivisione › App."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerencie o que o Grada pode ler em Saúde › Compartilhamento › Apps."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Что может читать Grada, настраивается в «Здоровье › Доступ › Приложения»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在“健康 › 共享 › App”中管理 Grada 可读取的内容。"
           }
         }
       }

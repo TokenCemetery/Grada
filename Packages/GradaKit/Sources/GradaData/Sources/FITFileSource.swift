@@ -2,7 +2,7 @@ import Foundation
 import GradaDomain
 import os
 
-/// FIT files the user picks in Settings › Import › FIT Files. Their daily values and workouts are stored with every
+/// FIT files the user picks in Settings › Data Sources › FIT Files. Their daily values and workouts are stored with every
 /// other source's; each night's sleep stage timeline is kept in a file on this device, so cards that read sleep
 /// periods, such as Sleep Score, see the stages (#96). Not a `HealthSource`: the files aren't kept, so there's nothing
 /// to import again on a schedule, and a scheduled import's empty batch would clear the days they filled. Files arrive

@@ -10,7 +10,7 @@ Text to paste into App Store Connect for each Grada submission, and the answers 
 >
 > Without readable Health data, the access screen explains where to allow it and offers Retry and Continue Without Data. Calibration then shows starting goals that adapt as more measurements arrive. Cards say "No data yet" and what they need, calendar days show as "No data", and the journal still works.
 >
-> Settings › Import is optional:
+> In Settings › Data Sources, two sources are optional:
 > - FIT Files reads workout files the user picks in Files, on the device, with no network access.
 > - Garmin Connect reads the user's own Garmin data with a Personal API key the user creates on their Garmin account. The key stays in the device's Keychain and is sent only to Garmin. Reviewers don't need it to use the app.
 >

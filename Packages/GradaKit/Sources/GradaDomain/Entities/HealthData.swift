@@ -351,7 +351,7 @@ public nonisolated struct OvernightVitals: Equatable, Sendable {
     }
 }
 
-/// The kinds of imported data Grada keeps origins for, in the order Settings › Data Source lists them.
+/// The kinds of imported data Grada keeps origins for, in the order Settings › Data Sources › Data by Type lists them.
 /// Raw values are stored with each day, so they must never change.
 public nonisolated enum DataKind: String, CaseIterable, Identifiable, Sendable {
     case restingHeartRate, hrv, overnightHRV, oxygenSaturation, respiratoryRate, wristTemperature, vo2Max

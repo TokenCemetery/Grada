@@ -23,7 +23,7 @@ nonisolated extension GarminSyncError.Cause {
 public final class GarminSource: HealthSource, GarminConnection {
     /// Stored with every value from this source, so it must never change.
     nonisolated static let sourceID = "garminConnect"
-    /// Shown in Settings › Data Source and on each metric's "Data from".
+    /// Shown in Settings › Data Sources › Data by Type and on each metric's "Data from".
     nonisolated static let originName = "Garmin Connect (direct)"
     public nonisolated var id: String { Self.sourceID }
     public var name: String { "Garmin Connect" }

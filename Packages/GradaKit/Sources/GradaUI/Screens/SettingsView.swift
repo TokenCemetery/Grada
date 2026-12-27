@@ -26,8 +26,7 @@ public struct SettingsView: View {
                     NavigationLink { ProfileView() } label: { SettingsRow(Text("Profile", bundle: .module), icon: "person.fill", color: .blue) }
                     NavigationLink { GoalsView() } label: { SettingsRow(Text("Goals", bundle: .module), icon: "target", color: .green) }
                     NavigationLink { AppearanceView() } label: { SettingsRow(Text("Appearance", bundle: .module), icon: "sun.max.fill", color: .indigo) }
-                    NavigationLink { DataSourceView() } label: { SettingsRow(Text("Data Source", bundle: .module), icon: "heart.fill", color: .pink) }
-                    NavigationLink { ImportView() } label: { SettingsRow(Text("Import", bundle: .module), icon: "square.and.arrow.down.fill", color: .orange) }
+                    NavigationLink { DataSourcesView() } label: { SettingsRow(Text("Data Sources", bundle: .module), icon: "square.and.arrow.down.fill", color: .orange) }
 #if DEBUG && targetEnvironment(simulator)
                     NavigationLink { SimulatorDataView() } label: { SettingsRow(Text("Simulator Data", bundle: .module), icon: "hammer.fill", color: .gray) }
 #endif
@@ -171,22 +170,19 @@ private struct LanguageSection: View {
     }
 }
 
-/// Each kind of data Grada reads, and the apps and devices it came from, like Health's Data Sources & Access.
-struct DataSourceView: View {
-    @Environment(\.openURL) private var openURL
-    @Environment(\.healthSource) private var source
+/// Where Grada's data comes from: a screen per source to set it up, their order, and what each one sent (#340).
+struct DataSourcesView: View {
     @Environment(\.healthImports) private var imports
-    @State private var origins: [DataKind: [DataOrigin]]?
     @State private var connections: [HealthSourceConnection] = []
 
     var body: some View {
         Form {
             Section {
-                Button(String(localized: "Open Health App", bundle: .module)) {
-                    if let url = URL(string: "x-apple-health://") { openURL(url) }
-                }
+                NavigationLink { AppleHealthView() } label: { SettingsRow(Text("Apple Health", bundle: .module), icon: "heart.fill", color: .pink) }
+                NavigationLink { GarminConnectView() } label: { SettingsRow(Text("Garmin Connect", bundle: .module), icon: "arrow.triangle.2.circlepath", color: .teal) }
+                NavigationLink { ImportFilesView() } label: { SettingsRow(Text("FIT Files", bundle: .module), icon: "applewatch", color: .blue) }
             } footer: {
-                Text("Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly, all in Settings › Import. Manage what Grada can read in Health › Sharing › Apps.", bundle: .module)
+                Text("Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly.", bundle: .module)
             }
             if connections.count > 1 {
                 Section {
@@ -195,6 +191,23 @@ struct DataSourceView: View {
                     Text("Choose which source Grada uses first for each kind of data when several have the same day.", bundle: .module)
                 }
             }
+            Section {
+                NavigationLink(String(localized: "Data by Type", bundle: .module)) { DataByTypeView() }
+            }
+        }
+        .navigationTitle(Text("Data Sources", bundle: .module))
+        // Runs again on the way back, so Priority appears once a second source is set up.
+        .task { connections = imports.connectionsInUse() }
+    }
+}
+
+/// Each kind of data Grada reads, and the apps and devices it came from, like Health's Data Sources & Access.
+private struct DataByTypeView: View {
+    @Environment(\.healthSource) private var source
+    @State private var origins: [DataKind: [DataOrigin]]?
+
+    var body: some View {
+        Form {
             if let origins {
                 ForEach(DataKind.allCases) { kind in
                     Section(kind.title) {
@@ -232,11 +245,8 @@ struct DataSourceView: View {
                 }
             }
         }
-        .navigationTitle(Text("Data Source", bundle: .module))
-        .task {
-            connections = imports.connectionsInUse()
-            origins = (try? await source.origins()) ?? [:]
-        }
+        .navigationTitle(Text("Data by Type", bundle: .module))
+        .task { origins = (try? await source.origins()) ?? [:] }
     }
 }
 
@@ -278,25 +288,22 @@ private struct SourcePriorityView: View {
     }
 }
 
-/// Apple Health's history imported again, plus ways to bring in data that doesn't reach Apple Health.
-struct ImportView: View {
-    var body: some View {
-        Form {
-            NavigationLink { AppleHealthImportView() } label: { SettingsRow(Text("Apple Health", bundle: .module), icon: "heart.fill", color: .pink) }
-            NavigationLink { ImportFilesView() } label: { SettingsRow(Text("FIT Files", bundle: .module), icon: "applewatch", color: .blue) }
-            NavigationLink { GarminConnectView() } label: { SettingsRow(Text("Garmin Connect", bundle: .module), icon: "arrow.triangle.2.circlepath", color: .teal) }
-        }
-        .navigationTitle(Text("Import", bundle: .module))
-    }
-}
-
-/// Imports Apple Health's whole history again, for data the first import missed (#259).
-private struct AppleHealthImportView: View {
+/// Where to manage what Grada reads from Apple Health, and its whole history imported again, for data the first
+/// import missed (#259).
+struct AppleHealthView: View {
+    @Environment(\.openURL) private var openURL
     @Environment(\.healthImports) private var imports
     @State private var outcome: Bool?
 
     var body: some View {
         Form {
+            Section {
+                Button(String(localized: "Open Health App", bundle: .module)) {
+                    if let url = URL(string: "x-apple-health://") { openURL(url) }
+                }
+            } footer: {
+                Text("Manage what Grada can read in Health › Sharing › Apps.", bundle: .module)
+            }
             Section {
                 Button(String(localized: "Import All History Again", bundle: .module)) { reimport() }
                     .disabled(!imports.canReimportAppleHealth || imports.historyProgress != nil)

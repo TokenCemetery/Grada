@@ -138,7 +138,7 @@ public nonisolated enum HealthSourceName: Equatable, Sendable {
     case fitFiles
 }
 
-/// A source the user can order in Settings › Data Source › Priority.
+/// A source the user can order in Settings › Data Sources › Priority.
 public struct HealthSourceConnection: Identifiable, Sendable {
     public let id: String
     public let name: HealthSourceName

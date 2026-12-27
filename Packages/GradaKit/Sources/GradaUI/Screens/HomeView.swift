@@ -221,10 +221,10 @@ private struct EmptyHomeGuide: View {
     }
 
     @ViewBuilder private var actions: some View {
-        NavigationLink { DataSourceView() } label: {
+        NavigationLink { AppleHealthView() } label: {
             Label(String(localized: "Check Health Access", bundle: .module), systemImage: "heart.text.square")
         }
-        NavigationLink { ImportView() } label: {
+        NavigationLink { DataSourcesView() } label: {
             Label(String(localized: "Import Data", bundle: .module), systemImage: "square.and.arrow.down")
         }
     }
