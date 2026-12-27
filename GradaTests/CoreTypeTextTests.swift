@@ -13,6 +13,16 @@ struct CoreTypeTextTests {
         #expect(SourceGroup.overnightVitals.title == "HRV and Overnight Vitals")
     }
 
+    /// The Priority screen names everything each group's order applies to (#341).
+    @Test func sourceGroupContents() {
+        #expect(SourceGroup.sleep.contents == ["Sleep Stages", "Bedtime and Wake-Up Time"])
+        #expect(SourceGroup.heartRate.contents == ["Heart Rate Through the Day", "Resting Heart Rate"])
+        #expect(SourceGroup.workouts.contents == ["VO₂ Max", "Workouts"])
+        for kind in DataKind.allCases where kind != .sleep {
+            #expect(SourceGroup(kind).contents.contains(kind.title))
+        }
+    }
+
     @Test func units() {
         #expect(Units.miles == "mi")
         #expect(Units.temperatureUnit(usesMetric: true) == "°C" && Units.temperatureUnit(usesMetric: false) == "°F")

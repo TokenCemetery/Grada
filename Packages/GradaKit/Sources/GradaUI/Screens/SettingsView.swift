@@ -260,11 +260,15 @@ private struct SourcePriorityView: View {
     var body: some View {
         List {
             ForEach(SourceGroup.allCases) { group in
-                Section(group.title) {
+                Section {
                     ForEach(orders[group] ?? [], id: \.self) { id in
                         Text(connections.first { $0.id == id }?.name.text ?? id)
                     }
                     .onMove { from, to in move(group, from: from, to: to) }
+                } header: {
+                    Text(group.title)
+                } footer: {
+                    Text(group.contents.formatted(.list(type: .and)))
                 }
             }
             Section {} footer: {
