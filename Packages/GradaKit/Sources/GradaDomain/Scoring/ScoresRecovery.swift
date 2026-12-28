@@ -1,8 +1,8 @@
 import Foundation
 
-/// Morning recovery: each overnight input is checked against a published threshold, and the status counts
-/// how many crossed it, like Health Status. No study has validated a formula that weighs these inputs into one
-/// number (WHOOP's isn't published), so none is made up here.
+/// Morning recovery: each overnight input is checked against a threshold, and the status counts how many crossed
+/// it, like Health Status. The sleep minimum is published; the HRV, resting heart rate and breathing limits are
+/// Grada's choice. No study has validated a formula that weighs these inputs into one number, so none is made up here.
 public nonisolated enum Recovery {
     public struct Input: Sendable {
         /// Overnight HRV (ms).
@@ -315,7 +315,7 @@ public nonisolated enum Resources {
         return result
     }
 
-    /// WHOOP's recovery bands (green from 67, yellow from 34), with no published basis; see #69.
+    /// Colour bands: green from 67, yellow from 34. Grada's choice, with no published basis (#69).
     public static func rating(_ level: Int) -> DayRating {
         switch level {
         case 67...: .good

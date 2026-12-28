@@ -37,8 +37,8 @@ public nonisolated enum VO2MaxZones {
     ]
 }
 
-/// Race times from VO₂ max with Jack Daniels' running formula, as Garmin's race predictor does
-/// from its own VO₂ max. Assumes training for the distance; real results vary with it.
+/// Race times from VO₂ max with Daniels and Gilbert's running formula (1979). Assumes training for the
+/// distance; real results vary with it.
 public nonisolated enum RacePredictor {
     public enum Distance: CaseIterable, Sendable {
         case fiveK, tenK, half, marathon
@@ -85,7 +85,7 @@ public nonisolated enum RacePredictor {
     }
 }
 
-/// Five heart rate zones as a share of max heart rate, as Garmin and Whoop use them.
+/// Five heart rate zones as a share of max heart rate.
 public nonisolated enum HeartRateZones {
     /// Lower bounds of zones 1–5.
     public static let lowerBounds = [0.5, 0.6, 0.7, 0.8, 0.9]
@@ -353,7 +353,7 @@ public nonisolated enum RecoveryTime {
     }
 }
 
-/// Readiness for hard training, from Garmin's inputs, each judged by the published threshold its own card uses:
+/// Readiness for hard training, from Garmin's inputs, each judged by the threshold its own card uses:
 /// last night's Sleep Score, Recovery Time, HRV Status, the acute:chronic load ratio (above Gabbett's 0.8–1.3 sweet
 /// spot) and the last 3 nights against Sleep Need. Garmin also uses stress, which needs all-day HRV that iOS doesn't
 /// record, so it's left out. Garmin's weighting isn't published and

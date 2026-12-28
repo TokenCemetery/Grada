@@ -224,7 +224,7 @@ extension CardKind {
         case .recovery:
             String(localized: "The studies above flag HRV half a standard deviation off in a 7-day average. One night varies more, so flagging HRV and resting heart rate one standard deviation from your baseline is Grada's choice, as is counting inputs off into Good, Fair and Poor.", bundle: .module)
         case .resources:
-            String(localized: "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's own, and the colour bands are borrowed from WHOOP.", bundle: .module)
+            String(localized: "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's choices.", bundle: .module)
         case .sleepScore:
             String(localized: "The indicators come from the studies above. Counting each the same is Grada's choice; the experts didn't weigh them.", bundle: .module)
         case .recoveryTime:

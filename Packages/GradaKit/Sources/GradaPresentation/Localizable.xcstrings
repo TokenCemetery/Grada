@@ -7794,54 +7794,54 @@
         }
       }
     },
-    "An estimate of your energy through the day. Sleep and calm rest recharge it; activity and stress, seen as a raised heart rate, drain it. No published method exists for this without beat-to-beat HRV, which iPhone doesn't record through the day, so the charge and drain rates and the colour bands (borrowed from WHOOP) are Grada's own guesses. For measured effort, see Day Intensity." : {
+    "An estimate of your energy through the day. Sleep and calm rest recharge it; activity and stress, seen as a raised heart rate, drain it. No published method exists for this without beat-to-beat HRV, which iPhone doesn't record through the day, so the charge and drain rates are Grada's own guesses. For measured effort, see Day Intensity." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Eine Schätzung deiner Energie im Tagesverlauf. Schlaf und ruhige Erholung laden sie auf; Aktivität und Stress, erkennbar an einer erhöhten Herzfrequenz, verbrauchen sie. Ohne Schlag-zu-Schlag-HRV, die das iPhone tagsüber nicht aufzeichnet, gibt es dafür keine veröffentlichte Methode, daher sind die Lade- und Verbrauchsraten und die Farbbereiche (von WHOOP übernommen) Gradas eigene Annahmen. Für gemessene Anstrengung siehe Tagesintensität."
+            "value" : "Eine Schätzung deiner Energie im Tagesverlauf. Schlaf und ruhige Erholung laden sie auf; Aktivität und Stress, erkennbar an einer erhöhten Herzfrequenz, verbrauchen sie. Ohne Schlag-zu-Schlag-HRV, die das iPhone tagsüber nicht aufzeichnet, gibt es dafür keine veröffentlichte Methode, daher sind die Lade- und Verbrauchsraten Gradas eigene Annahmen. Für gemessene Anstrengung siehe Tagesintensität."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una estimación de tu energía a lo largo del día. El sueño y el reposo tranquilo la recargan; la actividad y el estrés, que se ve en una frecuencia cardíaca elevada, la gastan. No existe un método publicado para esto sin HRV latido a latido, que el iPhone no registra durante el día, así que las tasas de carga y descarga y las bandas de color (tomadas de WHOOP) son suposiciones propias de Grada. Para el esfuerzo medido, consulta Intensidad del día."
+            "value" : "Una estimación de tu energía a lo largo del día. El sueño y el reposo tranquilo la recargan; la actividad y el estrés, que se ve en una frecuencia cardíaca elevada, la gastan. No existe un método publicado para esto sin HRV latido a latido, que el iPhone no registra durante el día, así que las tasas de carga y descarga son suposiciones propias de Grada. Para el esfuerzo medido, consulta Intensidad del día."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Une estimation de votre énergie au fil de la journée. Le sommeil et le repos calme la rechargent ; l’activité et le stress, visible par une fréquence cardiaque élevée, la vident. Aucune méthode publiée n’existe pour cela sans VFC battement par battement, que l’iPhone n’enregistre pas dans la journée : les rythmes de charge et de décharge et les paliers de couleur (empruntés à WHOOP) sont donc des estimations propres à Grada. Pour mesurer l’effort, voir Intensité du jour."
+            "value" : "Une estimation de votre énergie au fil de la journée. Le sommeil et le repos calme la rechargent ; l’activité et le stress, visible par une fréquence cardiaque élevée, la vident. Aucune méthode publiée n’existe pour cela sans VFC battement par battement, que l’iPhone n’enregistre pas dans la journée : les rythmes de charge et de décharge sont donc des estimations propres à Grada. Pour mesurer l’effort, voir Intensité du jour."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "दिन भर में आपकी ऊर्जा का अनुमान। नींद और शांत आराम इसे रिचार्ज करते हैं; गतिविधि और तनाव, जो बढ़ी हुई हृदय गति से दिखता है, इसे घटाते हैं। बीट-टू-बीट HRV के बिना इसका कोई प्रकाशित तरीका नहीं है, और iPhone इसे दिन भर रिकॉर्ड नहीं करता, इसलिए चार्ज और घटने की दरें और रंग-पट्टियाँ (WHOOP से ली गई) Grada के अपने अनुमान हैं। मापे गए प्रयास के लिए दैनिक इंटेंसिटी देखें।"
+            "value" : "दिन भर में आपकी ऊर्जा का अनुमान। नींद और शांत आराम इसे रिचार्ज करते हैं; गतिविधि और तनाव, जो बढ़ी हुई हृदय गति से दिखता है, इसे घटाते हैं। बीट-टू-बीट HRV के बिना इसका कोई प्रकाशित तरीका नहीं है, और iPhone इसे दिन भर रिकॉर्ड नहीं करता, इसलिए चार्ज और घटने की दरें Grada के अपने अनुमान हैं। मापे गए प्रयास के लिए दैनिक इंटेंसिटी देखें।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una stima della tua energia durante la giornata. Il sonno e il riposo tranquillo la ricaricano; attività e stress, visibili come aumento della frequenza cardiaca, la consumano. Non esiste un metodo pubblicato per farlo senza l’HRV battito per battito, che l’iPhone non registra durante il giorno: per questo i ritmi di carica e consumo e le fasce di colore (prese da WHOOP) sono stime di Grada. Per lo sforzo misurato, vedi Intensità del giorno."
+            "value" : "Una stima della tua energia durante la giornata. Il sonno e il riposo tranquillo la ricaricano; attività e stress, visibili come aumento della frequenza cardiaca, la consumano. Non esiste un metodo pubblicato per farlo senza l’HRV battito per battito, che l’iPhone non registra durante il giorno: per questo i ritmi di carica e consumo sono stime di Grada. Per lo sforzo misurato, vedi Intensità del giorno."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Uma estimativa da sua energia ao longo do dia. Sono e repouso tranquilo a recarregam; atividade e estresse, percebido como frequência cardíaca elevada, a consomem. Não existe método publicado para isso sem a VFC batimento a batimento, que o iPhone não registra durante o dia; por isso, as taxas de recarga e consumo e as faixas de cores (inspiradas na WHOOP) são estimativas próprias do Grada. Para o esforço medido, veja a Intensidade do dia."
+            "value" : "Uma estimativa da sua energia ao longo do dia. Sono e repouso tranquilo a recarregam; atividade e estresse, percebido como frequência cardíaca elevada, a consomem. Não existe método publicado para isso sem a VFC batimento a batimento, que o iPhone não registra durante o dia; por isso, as taxas de recarga e consumo são estimativas próprias do Grada. Para o esforço medido, veja a Intensidade do dia."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Оценка вашей энергии в течение дня. Сон и спокойный отдых восстанавливают её; активность и стресс, который виден по учащённому пульсу, расходуют. Опубликованного метода для этого без покардиальной HRV нет, а iPhone не записывает её в течение дня, поэтому скорости пополнения и расхода и цветовые зоны (заимствованные у WHOOP) — собственные предположения Grada. Измеренную нагрузку смотрите в «Интенсивности дня»."
+            "value" : "Оценка вашей энергии в течение дня. Сон и спокойный отдых восстанавливают её; активность и стресс, который виден по учащённому пульсу, расходуют. Опубликованного метода для этого без HRV по интервалам между ударами нет, а iPhone не записывает её в течение дня, поэтому скорости пополнения и расхода — собственные предположения Grada. Измеренную нагрузку смотрите в «Интенсивности дня»."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对你全天能量的估算。睡眠和安静休息会补充能量；活动和压力（表现为心率升高）会消耗能量。没有逐次心跳 HRV 就没有公开发表的估算方法，而 iPhone 不会在白天记录逐次心跳 HRV，因此充能和消耗速率以及色带（借鉴自 WHOOP）都是 Grada 自己的推测。如需衡量实际消耗，请参阅全天强度。"
+            "value" : "对你全天能量的估算。睡眠和安静休息会补充能量；活动和压力（表现为心率升高）会消耗能量。没有逐次心跳 HRV 就没有公开发表的估算方法，而 iPhone 不会在白天记录逐次心跳 HRV，因此充能和消耗速率都是 Grada 自己的推测。如需衡量实际消耗，请参阅全天强度。"
           }
         }
       }
@@ -20468,54 +20468,54 @@
         }
       }
     },
-    "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's own, and the colour bands are borrowed from WHOOP." : {
+    "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's choices." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keine veröffentlichte Methode schätzt die Energie im Tagesverlauf ohne Schlag-zu-Schlag-HRV, die das iPhone nicht aufzeichnet. Die Lade- und Verbrauchsraten stammen von Grada, die Farbbereiche sind von WHOOP übernommen."
+            "value" : "Keine veröffentlichte Methode schätzt die Energie im Tagesverlauf ohne Schlag-zu-Schlag-HRV, die das iPhone nicht aufzeichnet. Die Lade- und Verbrauchsraten hat Grada festgelegt."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No existe un método publicado para estimar la energía a lo largo del día sin HRV latido a latido, que el iPhone no registra. Las tasas de carga y descarga son propias de Grada, y las bandas de color están tomadas de WHOOP."
+            "value" : "No existe un método publicado para estimar la energía a lo largo del día sin HRV latido a latido, que el iPhone no registra. Las tasas de carga y descarga son elección de Grada."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aucune méthode publiée n’estime l’énergie au fil de la journée sans VFC battement par battement, que l’iPhone n’enregistre pas. Les rythmes de charge et de décharge sont propres à Grada, et les paliers de couleur sont empruntés à WHOOP."
+            "value" : "Aucune méthode publiée n’estime l’énergie au fil de la journée sans VFC battement par battement, que l’iPhone n’enregistre pas. Les rythmes de charge et de décharge sont des choix de Grada."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "बीट-टू-बीट HRV के बिना दिन भर की ऊर्जा का अनुमान लगाने का कोई प्रकाशित तरीका नहीं है, और iPhone इसे रिकॉर्ड नहीं करता। चार्ज और घटने की दरें Grada की अपनी हैं, और रंग-पट्टियाँ WHOOP से ली गई हैं।"
+            "value" : "बीट-टू-बीट HRV के बिना दिन भर की ऊर्जा का अनुमान लगाने का कोई प्रकाशित तरीका नहीं है, और iPhone इसे रिकॉर्ड नहीं करता। चार्ज और घटने की दरें Grada ने चुनी हैं।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nessun metodo pubblicato stima l’energia durante il giorno senza l’HRV battito per battito, che l’iPhone non registra. I ritmi di carica e consumo sono di Grada e le fasce di colore sono prese da WHOOP."
+            "value" : "Nessun metodo pubblicato stima l’energia durante il giorno senza l’HRV battito per battito, che l’iPhone non registra. I ritmi di carica e consumo sono scelte di Grada."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nenhum método publicado estima a energia ao longo do dia sem a VFC batimento a batimento, que o iPhone não registra. As taxas de recarga e consumo são do próprio Grada, e as faixas de cores são inspiradas na WHOOP."
+            "value" : "Nenhum método publicado estima a energia ao longo do dia sem a VFC batimento a batimento, que o iPhone não registra. As taxas de recarga e consumo são escolhas do Grada."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Опубликованного метода оценки энергии в течение дня без покардиальной HRV, которую iPhone не записывает, нет. Скорости пополнения и расхода — собственные для Grada, а цветовые зоны заимствованы у WHOOP."
+            "value" : "Опубликованного метода оценки энергии в течение дня без HRV по интервалам между ударами, которую iPhone не записывает, нет. Скорости пополнения и расхода выбраны Grada."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "没有逐次心跳 HRV 就没有公开发表的方法来估算全天能量，而 iPhone 不会记录逐次心跳 HRV。充能和消耗速率是 Grada 自己的，色带借鉴自 WHOOP。"
+            "value" : "没有逐次心跳 HRV 就没有公开发表的方法来估算全天能量，而 iPhone 不会记录逐次心跳 HRV。充能和消耗速率由 Grada 自行选定。"
           }
         }
       }
@@ -30865,7 +30865,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Подходит ли сегодняшний день для тяжёлой тренировки, по тем же данным, что использует Garmin; каждый проверяется по порогу из его собственной карточки: Оценка сна прошлой ночи (вне нормы, если красная), Время восстановления (вне нормы, пока идёт отсчёт), статус HRV (вне нормы, если не «Сбалансированный»), соотношение острой и хронической нагрузки из «Нагрузки» (вне нормы выше 1,3, где в исследованиях росло число травм) и ваши последние 3 ночи относительно Потребности во сне. Garmin также учитывает стресс в течение дня, для которого нужна покардиальная вариабельность сердечного ритма, а iPhone её не записывает, поэтому он не используется. Garmin не публикует, как оценивает эти данные, и ни одно исследование не проверяло веса, поэтому каждый показатель учитывается одинаково. Высокая: всё в норме. Умеренная: один показатель вне нормы. Низкая: два и больше; выбирайте лёгкие тренировки. Нужно не менее 3 показателей."
+            "value" : "Подходит ли сегодняшний день для тяжёлой тренировки, по тем же данным, что использует Garmin; каждый проверяется по порогу из его собственной карточки: Оценка сна прошлой ночи (вне нормы, если красная), Время восстановления (вне нормы, пока идёт отсчёт), статус HRV (вне нормы, если не «Сбалансированный»), соотношение острой и хронической нагрузки из «Нагрузки» (вне нормы выше 1,3, где в исследованиях росло число травм) и ваши последние 3 ночи относительно Потребности во сне. Garmin также учитывает стресс в течение дня, для которого нужна вариабельность сердечного ритма по интервалам между ударами, а iPhone её не записывает, поэтому он не используется. Garmin не публикует, как оценивает эти данные, и ни одно исследование не проверяло веса, поэтому каждый показатель учитывается одинаково. Высокая: всё в норме. Умеренная: один показатель вне нормы. Низкая: два и больше; выбирайте лёгкие тренировки. Нужно не менее 3 показателей."
           }
         },
         "zh-Hans" : {

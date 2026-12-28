@@ -666,7 +666,7 @@ struct ResourcesEdgeTests {
         #expect(abs(Resources.sleepCharge(mixed, over: 9000) - average) < 1e-12)
     }
 
-    // Rating: WHOOP's bands, green from 67, yellow from 34
+    // Rating: green from 67, yellow from 34
 
     @Test(arguments: ratingCases)
     func ratingBands(_ level: Int, rating: DayRating) {

@@ -4165,54 +4165,54 @@
         }
       }
     },
-    "Shows your recovery, stress and changes from your usual range." : {
+    "Shows your recovery, energy and changes from your usual range." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt deine Erholung, deinen Stress und Abweichungen von deinem üblichen Bereich."
+            "value" : "Zeigt deine Erholung, deine Energie und Abweichungen von deinem üblichen Bereich."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Muestra tu recuperación, tu estrés y los cambios respecto a tu rango habitual."
+            "value" : "Muestra tu recuperación, tu energía y los cambios respecto a tu rango habitual."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Montre votre récupération, votre stress et les écarts par rapport à votre plage habituelle."
+            "value" : "Montre votre récupération, votre énergie et les écarts par rapport à votre plage habituelle."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "आपकी रिकवरी, तनाव और आपकी सामान्य सीमा से बदलाव दिखाता है।"
+            "value" : "आपकी रिकवरी, ऊर्जा और आपकी सामान्य सीमा से बदलाव दिखाता है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra il recupero, lo stress e le variazioni rispetto al tuo intervallo abituale."
+            "value" : "Mostra il recupero, l’energia e le variazioni rispetto al tuo intervallo abituale."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mostra sua recuperação, seu estresse e mudanças em relação à sua faixa habitual."
+            "value" : "Mostra sua recuperação, sua energia e mudanças em relação à sua faixa habitual."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Показывает восстановление, стресс и отклонения от вашего обычного диапазона."
+            "value" : "Показывает восстановление, энергию и отклонения от вашего обычного диапазона."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "显示你的恢复、压力以及与平常范围的差异。"
+            "value" : "显示你的恢复、能量以及与平常范围的差异。"
           }
         }
       }

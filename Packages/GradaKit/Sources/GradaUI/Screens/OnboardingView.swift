@@ -120,7 +120,7 @@ private struct HealthAccessStep: View {
             Section {
                 row(Text("Activity and workouts", bundle: .module), Text("Sets your activity goals and training load.", bundle: .module), icon: "figure.run", color: .green)
                 row(Text("Sleep", bundle: .module), Text("Works out your sleep score and how much sleep you need.", bundle: .module), icon: "bed.double.fill", color: .indigo)
-                row(Text("Heart and vitals", bundle: .module), Text("Shows your recovery, stress and changes from your usual range.", bundle: .module), icon: "heart.fill", color: .red)
+                row(Text("Heart and vitals", bundle: .module), Text("Shows your recovery, energy and changes from your usual range.", bundle: .module), icon: "heart.fill", color: .red)
                 row(Text("Body measurements", bundle: .module), Text("Tracks your weight, body composition and blood pressure.", bundle: .module), icon: "figure", color: .purple)
                 row(Text("Age and sex", bundle: .module), Text("Fits heart rate zones, sleep need and Health age to you.", bundle: .module), icon: "person.fill", color: .blue)
                 row(Text("Cycle, daylight, alcohol and caffeine", bundle: .module), Text("Adds your cycle to the calendar and suggests journal tags.", bundle: .module),

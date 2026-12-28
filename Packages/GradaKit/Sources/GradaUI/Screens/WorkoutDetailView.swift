@@ -11,7 +11,7 @@ struct WorkoutRoute: Hashable {
     let workout: WorkoutSummary
 }
 
-/// One workout, the way Garmin and Whoop show it: key stats, training load, heart rate by zone,
+/// One workout: key stats, training load, heart rate by zone,
 /// splits and route. Sections without data are left out.
 struct WorkoutDetailView: View {
     let workout: WorkoutSummary
