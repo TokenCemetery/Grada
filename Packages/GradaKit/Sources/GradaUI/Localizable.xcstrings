@@ -15865,54 +15865,54 @@
         }
       }
     },
-    "Period days come from apps that log to Apple Health. With %lld complete cycles logged, the calendar shows when your next period is likely, as a range that widens the more your cycles vary. Ovulation is marked only from evidence: a positive LH test, after which ovulation is likely within 1–2 days, or a sustained rise in basal body or sleeping wrist temperature by the three-over-six rule. Cervical mucus is shown but never marks ovulation on its own. Grada doesn't predict a fertile window, and isn't for birth control or planning a pregnancy." : {
+    "When you had your period, when the next one is likely, and when you probably ovulated.\n\nPeriod days come from apps that log to Apple Health. With %lld complete cycles logged, the calendar shows when your next period is likely, as a range that widens the more your cycles vary. Ovulation is marked only from evidence: a positive LH test, after which ovulation is likely within 1–2 days, or a sustained rise in basal body or sleeping wrist temperature by the three-over-six rule.\n\nCervical mucus is shown but never marks ovulation on its own. Grada doesn't predict a fertile window, and isn't for birth control or planning a pregnancy." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Periodentage stammen aus Apps, die in Apple Health speichern. Mit %lld eingetragenen vollständigen Zyklen zeigt der Kalender, wann deine nächste Periode wahrscheinlich ist – als Zeitraum, der umso breiter wird, je mehr deine Zyklen schwanken. Ein Eisprung wird nur anhand von Belegen markiert: ein positiver LH-Test, nach dem der Eisprung wahrscheinlich innerhalb von 1–2 Tagen folgt, oder ein anhaltender Anstieg der Basal- oder nächtlichen Handgelenktemperatur nach der Drei-über-sechs-Regel. Zervixschleim wird angezeigt, markiert aber nie allein einen Eisprung. Grada sagt kein fruchtbares Fenster voraus und ist nicht zur Verhütung oder Schwangerschaftsplanung gedacht."
+            "value" : "Wann du deine Periode hattest, wann die nächste wahrscheinlich kommt und wann du wahrscheinlich deinen Eisprung hattest.\n\nPeriodentage stammen aus Apps, die in Apple Health speichern. Mit %lld eingetragenen vollständigen Zyklen zeigt der Kalender, wann deine nächste Periode wahrscheinlich ist – als Zeitraum, der umso breiter wird, je mehr deine Zyklen schwanken. Ein Eisprung wird nur anhand von Belegen markiert: ein positiver LH-Test, nach dem der Eisprung wahrscheinlich innerhalb von 1–2 Tagen folgt, oder ein anhaltender Anstieg der Basal- oder nächtlichen Handgelenktemperatur nach der Drei-über-sechs-Regel.\n\nZervixschleim wird angezeigt, markiert aber nie allein einen Eisprung. Grada sagt kein fruchtbares Fenster voraus und ist nicht zur Verhütung oder Schwangerschaftsplanung gedacht."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los días de regla vienen de apps que guardan en Salud. Con %lld ciclos completos registrados, el calendario muestra cuándo es probable tu próxima regla, como un rango que se amplía cuanto más varían tus ciclos. La ovulación solo se marca con pruebas: un test de LH positivo, tras el cual la ovulación es probable en 1–2 días, o una subida sostenida de la temperatura basal o de la muñeca durante el sueño según la regla de tres sobre seis. El moco cervical se muestra, pero nunca marca la ovulación por sí solo. Grada no predice una ventana fértil y no sirve para anticoncepción ni para planificar un embarazo."
+            "value" : "Cuándo tuviste la regla, cuándo es probable la próxima y cuándo ovulaste probablemente.\n\nLos días de regla vienen de apps que guardan en Salud. Con %lld ciclos completos registrados, el calendario muestra cuándo es probable tu próxima regla, como un rango que se amplía cuanto más varían tus ciclos. La ovulación solo se marca con pruebas: un test de LH positivo, tras el cual la ovulación es probable en 1–2 días, o una subida sostenida de la temperatura basal o de la muñeca durante el sueño según la regla de tres sobre seis.\n\nEl moco cervical se muestra, pero nunca marca la ovulación por sí solo. Grada no predice una ventana fértil y no sirve para anticoncepción ni para planificar un embarazo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les jours de règles viennent d’apps qui enregistrent dans Santé. Avec %lld cycles complets enregistrés, le calendrier montre quand vos prochaines règles sont probables, sous forme de plage d’autant plus large que vos cycles varient. L’ovulation n’est marquée que sur preuve : un test LH positif, après lequel l’ovulation est probable dans les 1 à 2 jours, ou une hausse durable de la température basale ou du poignet pendant le sommeil selon la règle des trois au-dessus des six. La glaire cervicale est affichée mais ne marque jamais l’ovulation à elle seule. Grada ne prédit pas de fenêtre de fertilité et ne sert ni à la contraception ni à planifier une grossesse."
+            "value" : "Quand vous avez eu vos règles, quand les prochaines sont probables et quand vous avez probablement ovulé.\n\nLes jours de règles viennent d’apps qui enregistrent dans Santé. Avec %lld cycles complets enregistrés, le calendrier montre quand vos prochaines règles sont probables, sous forme de plage d’autant plus large que vos cycles varient. L’ovulation n’est marquée que sur preuve : un test LH positif, après lequel l’ovulation est probable dans les 1 à 2 jours, ou une hausse durable de la température basale ou du poignet pendant le sommeil selon la règle des trois au-dessus des six.\n\nLa glaire cervicale est affichée mais ne marque jamais l’ovulation à elle seule. Grada ne prédit pas de fenêtre de fertilité et ne sert ni à la contraception ni à planifier une grossesse."
           }
         },
         "hi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "पीरियड के दिन उन ऐप्स से आते हैं जो Apple Health में सेव करते हैं। %lld पूरे चक्र दर्ज होने पर कैलेंडर दिखाता है कि आपका अगला पीरियड कब संभावित है, एक सीमा के रूप में जो आपके चक्र जितने ज़्यादा बदलते हैं उतनी चौड़ी होती है। ओव्यूलेशन सिर्फ़ प्रमाण से चिह्नित होता है: पॉज़िटिव LH टेस्ट, जिसके बाद 1–2 दिनों में ओव्यूलेशन संभावित है, या तीन-ऊपर-छह नियम के अनुसार बेसल बॉडी या नींद के दौरान कलाई के तापमान में लगातार वृद्धि। सर्वाइकल म्यूकस दिखाया जाता है, पर अकेले कभी ओव्यूलेशन चिह्नित नहीं करता। Grada फ़र्टाइल विंडो का अनुमान नहीं लगाता, और गर्भनिरोध या गर्भधारण की योजना के लिए नहीं है।"
+            "value" : "आपका पीरियड कब था, अगला कब होने की संभावना है, और ओव्यूलेशन संभवतः कब हुआ।\n\nपीरियड के दिन उन ऐप्स से आते हैं जो Apple Health में सेव करते हैं। %lld पूरे चक्र दर्ज होने पर कैलेंडर दिखाता है कि आपका अगला पीरियड कब संभावित है, एक सीमा के रूप में जो आपके चक्र जितने ज़्यादा बदलते हैं उतनी चौड़ी होती है। ओव्यूलेशन सिर्फ़ प्रमाण से चिह्नित होता है: पॉज़िटिव LH टेस्ट, जिसके बाद 1–2 दिनों में ओव्यूलेशन संभावित है, या तीन-ऊपर-छह नियम के अनुसार बेसल बॉडी या नींद के दौरान कलाई के तापमान में लगातार वृद्धि।\n\nसर्वाइकल म्यूकस दिखाया जाता है, पर अकेले कभी ओव्यूलेशन चिह्नित नहीं करता। Grada फ़र्टाइल विंडो का अनुमान नहीं लगाता, और गर्भनिरोध या गर्भधारण की योजना के लिए नहीं है।"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "I giorni di mestruazioni arrivano dalle app che salvano in Salute. Con %lld cicli completi registrati, il calendario mostra quando sono probabili le prossime mestruazioni, come un intervallo che si allarga quanto più i tuoi cicli variano. L’ovulazione è segnata solo in base a prove: un test LH positivo, dopo il quale l’ovulazione è probabile entro 1–2 giorni, o un aumento stabile della temperatura basale o del polso durante il sonno secondo la regola del tre sopra sei. Il muco cervicale è mostrato ma non segna mai da solo l’ovulazione. Grada non prevede una finestra fertile e non serve per la contraccezione né per pianificare una gravidanza."
+            "value" : "Quando hai avuto le mestruazioni, quando sono probabili le prossime e quando hai probabilmente ovulato.\n\nI giorni di mestruazioni arrivano dalle app che salvano in Salute. Con %lld cicli completi registrati, il calendario mostra quando sono probabili le prossime mestruazioni, come un intervallo che si allarga quanto più i tuoi cicli variano. L’ovulazione è segnata solo in base a prove: un test LH positivo, dopo il quale l’ovulazione è probabile entro 1–2 giorni, o un aumento stabile della temperatura basale o del polso durante il sonno secondo la regola del tre sopra sei.\n\nIl muco cervicale è mostrato ma non segna mai da solo l’ovulazione. Grada non prevede una finestra fertile e non serve per la contraccezione né per pianificare una gravidanza."
           }
         },
         "pt" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os dias de menstruação vêm de apps que salvam no Saúde. Com %lld ciclos completos registrados, o calendário mostra quando sua próxima menstruação é provável, como um intervalo que se alarga quanto mais seus ciclos variam. A ovulação só é marcada com evidência: um teste de LH positivo, após o qual a ovulação é provável em 1–2 dias, ou um aumento sustentado da temperatura basal ou do pulso durante o sono pela regra de três sobre seis. O muco cervical é mostrado, mas nunca marca a ovulação sozinho. O Grada não prevê janela fértil e não serve para contracepção nem para planejar uma gravidez."
+            "value" : "Quando você menstruou, quando a próxima menstruação é provável e quando você provavelmente ovulou.\n\nOs dias de menstruação vêm de apps que salvam no Saúde. Com %lld ciclos completos registrados, o calendário mostra quando sua próxima menstruação é provável, como um intervalo que se alarga quanto mais seus ciclos variam. A ovulação só é marcada com evidência: um teste de LH positivo, após o qual a ovulação é provável em 1–2 dias, ou um aumento sustentado da temperatura basal ou do pulso durante o sono pela regra de três sobre seis.\n\nO muco cervical é mostrado, mas nunca marca a ovulação sozinho. O Grada não prevê janela fértil e não serve para contracepção nem para planejar uma gravidez."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Дни менструации берутся из приложений, которые сохраняют данные в «Здоровье». Когда отмечено полных циклов: %lld, календарь показывает, когда вероятна следующая менструация, — диапазоном, который тем шире, чем сильнее меняются ваши циклы. Овуляция отмечается только по признакам: положительный тест на ЛГ, после которого овуляция вероятна в течение 1–2 дней, или устойчивый подъём базальной температуры или температуры запястья во сне по правилу «три над шестью». Цервикальная слизь показывается, но сама по себе никогда не отмечает овуляцию. Grada не прогнозирует фертильное окно и не предназначена для контрацепции или планирования беременности."
+            "value" : "Когда у вас была менструация, когда вероятна следующая и когда, вероятно, была овуляция.\n\nДни менструации берутся из приложений, которые сохраняют данные в «Здоровье». Когда отмечено полных циклов: %lld, календарь показывает, когда вероятна следующая менструация, — диапазоном, который тем шире, чем сильнее меняются ваши циклы. Овуляция отмечается только по признакам: положительный тест на ЛГ, после которого овуляция вероятна в течение 1–2 дней, или устойчивый подъём базальной температуры или температуры запястья во сне по правилу «три над шестью».\n\nЦервикальная слизь показывается, но сама по себе никогда не отмечает овуляцию. Grada не прогнозирует фертильное окно и не предназначена для контрацепции или планирования беременности."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "经期日来自会存入“健康”的 App。记录满 %lld 个完整周期后，日历会以范围显示下次经期可能的时间，周期越不规律，范围越宽。只有在有证据时才会标记排卵：LH 试纸阳性（之后 1–2 天内可能排卵），或按“三高于六”规则，基础体温或睡眠时手腕温度持续升高。宫颈黏液会显示，但不会单独标记排卵。Grada 不预测易孕期，也不能用于避孕或备孕。"
+            "value" : "你的经期在何时、下次经期可能在何时，以及你可能在何时排卵。\n\n经期日来自会存入“健康”的 App。记录满 %lld 个完整周期后，日历会以范围显示下次经期可能的时间，周期越不规律，范围越宽。只有在有证据时才会标记排卵：LH 试纸阳性（之后 1–2 天内可能排卵），或按“三高于六”规则，基础体温或睡眠时手腕温度持续升高。\n\n宫颈黏液会显示，但不会单独标记排卵。Grada 不预测易孕期，也不能用于避孕或备孕。"
           }
         }
       }

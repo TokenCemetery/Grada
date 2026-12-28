@@ -206,6 +206,15 @@ struct TrendBuilderTests {
         }
     }
 
+    /// Long texts read as summary, method and notes; notes or method can be missing (#343).
+    @Test func longExplanationsAreSplitIntoParagraphs() {
+        for kind in CardKind.allCases where kind.explanation.count > 240 {
+            let paragraphs = kind.explanation.components(separatedBy: "\n\n")
+            #expect((2...3).contains(paragraphs.count), "\(kind)")
+            #expect(paragraphs.allSatisfy { !$0.isEmpty && $0 == $0.trimmingCharacters(in: .whitespacesAndNewlines) }, "\(kind)")
+        }
+    }
+
     /// Cards built from other inputs, plus those that grade a reading against a reference, must say what
     /// they rest on: published sources, or a note on what Grada estimated itself.
     @Test func everyCalculatedCardCitesSourcesOrSaysItEstimates() {

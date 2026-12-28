@@ -21,6 +21,17 @@ struct UILocalizationTests {
         #expect(Bundle.main.path(forResource: language, ofType: "lproj") != nil)
     }
 
+    /// The keys are the English texts, so each translation must split into as many paragraphs as its key (#343).
+    @Test(arguments: ["de", "es", "fr", "hi", "it", "pt", "ru", "zh-Hans"])
+    func translationsKeepParagraphs(language: String) throws {
+        let url = try #require(try bundle(language).url(forResource: "Localizable", withExtension: "strings"))
+        let texts = try #require(NSDictionary(contentsOf: url) as? [String: String]).filter { $0.key.contains("\n\n") }
+        #expect(!texts.isEmpty)
+        for (key, text) in texts {
+            #expect(text.components(separatedBy: "\n\n").count == key.components(separatedBy: "\n\n").count, "\(key.prefix(60))")
+        }
+    }
+
     @Test(arguments: [("de", "Willkommen bei Grada"), ("ru", "Добро пожаловать в Grada")])
     func plainText(language: String, expected: String) throws {
         #expect(String(localized: "Welcome to Grada", bundle: try bundle(language), locale: Locale(identifier: language)) == expected)

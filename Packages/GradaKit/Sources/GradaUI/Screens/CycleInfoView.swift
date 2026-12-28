@@ -12,7 +12,7 @@ struct CycleInfoView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     DetailSection(title: String(localized: "What it means", bundle: .module)) {
-                        Text("Period days come from apps that log to Apple Health. With \(Cycle.minimumCycles) complete cycles logged, the calendar shows when your next period is likely, as a range that widens the more your cycles vary. Ovulation is marked only from evidence: a positive LH test, after which ovulation is likely within 1–2 days, or a sustained rise in basal body or sleeping wrist temperature by the three-over-six rule. Cervical mucus is shown but never marks ovulation on its own. Grada doesn't predict a fertile window, and isn't for birth control or planning a pregnancy.", bundle: .module)
+                        Text("When you had your period, when the next one is likely, and when you probably ovulated.\n\nPeriod days come from apps that log to Apple Health. With \(Cycle.minimumCycles) complete cycles logged, the calendar shows when your next period is likely, as a range that widens the more your cycles vary. Ovulation is marked only from evidence: a positive LH test, after which ovulation is likely within 1–2 days, or a sustained rise in basal body or sleeping wrist temperature by the three-over-six rule.\n\nCervical mucus is shown but never marks ovulation on its own. Grada doesn't predict a fertile window, and isn't for birth control or planning a pregnancy.", bundle: .module)
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                     DetailSection(title: String(localized: "Sources", bundle: .module)) {
