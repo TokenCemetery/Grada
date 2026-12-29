@@ -48,7 +48,8 @@ public nonisolated struct StatusCircle: Equatable, Sendable {
             }
             spoken = snapshot.dayShare?.text ?? explained
         default:
-            // Resources and Sleep Score count from 0 to 100; anything else is "Calibrating".
+            // Resources and Sleep Score count from 0 to 100. Otherwise Resources is "Calibrating", and Sleep Score has a
+            // night without stages, which waiting won't change.
             if let number = Double(value) {
                 center = .text(value + snapshot.unit)
                 legend = value + snapshot.unit
@@ -56,7 +57,7 @@ public nonisolated struct StatusCircle: Equatable, Sendable {
                 rating = snapshot.rating
                 spoken = [value + snapshot.unit, snapshot.comparison].compactMap { $0 }.joined(separator: ", ")
             } else {
-                center = .learning(progress: nil)
+                center = kind == .sleepScore ? .text("–") : .learning(progress: nil)
                 legend = value
                 spoken = explained
             }

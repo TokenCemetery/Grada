@@ -129,8 +129,8 @@ nonisolated extension SnapshotBuilder {
         guard days[shownIndex].hasData else { return .noData(period: lastNightLabel) }
         let period = shownIndex == last ? lastNightLabel : yesterdayLabel
         guard let shown = days[shownIndex].result else {
-            return CardSnapshot(period: period, value: String(localized: "Calibrating", bundle: .module),
-                                comparison: String(localized: "Needs sleep stages and \(SleepConsistency.minimumDays) of \(SleepConsistency.days) nights", bundle: .module))
+            return CardSnapshot(period: period, value: String(localized: "No data", bundle: .module),
+                                comparison: String(localized: "Needs sleep stages", bundle: .module))
         }
         return CardSnapshot(
             period: period,

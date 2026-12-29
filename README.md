@@ -56,10 +56,10 @@ Full details are in the [privacy policy](PRIVACY.md), also linked from Settings.
 
 ## Scientific basis
 
-Every calculated metric rests on published research. Each detail screen lists its sources with links and marks anything no study has set as "Grada's estimate".
+Calculated metrics draw on published research; no study has tested Sleep Score's total, and Resources has no published method. Each detail screen lists its sources with links and marks anything no study has set as "Grada's estimate".
 
 - **Recovery and HRV:** overnight HRV against your own baseline, the method from HRV-guided training studies.
-- **Sleep Score:** the National Sleep Foundation's sleep quality consensus.
+- **Sleep Score:** 50 points for hours of sleep, 30 for falling asleep on time and 20 for time awake, the weights Apple publishes for its own score. The limits come from the National Sleep Foundation's expert panels and, for bedtime, from a study of how much it varies over a week. The fall in points between the limits is Grada's choice, and no study has tested the total.
 - **Load:** Edwards' training load and the acute:chronic workload ratio, plus Foster's training monotony and strain over 7 days; weeks with monotony above 2 get a suggestion to mix hard and easy days. On iOS 18 and later, workouts rated for effort in Apple Health (or estimated by Apple Watch) show their session-RPE load (rating × minutes, Foster et al. 2001), compared with their heart rate load. Overall Status, My Day and the Load detail screen show the day's load as a percentage of your average day: the mean of the 28 days before it, leaving out days without heart rate. It needs 7 such days, Grada's own minimum, and says "so far" below 21; above 100% means more than usual, not better.
 - **Health Age:** published mortality risks for VO₂ max, resting heart rate, steps, sleep and exercise.
 - **Weight:** latest weight with BMI and WHO adult class and the 30-day trend, in kilograms or pounds; the detail screen adds body fat and lean body mass, and notes that BMI doesn't tell fat from muscle.

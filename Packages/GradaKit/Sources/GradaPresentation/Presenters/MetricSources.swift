@@ -50,8 +50,20 @@ public struct MetricSource: Hashable {
     static let hirshkowitz2015 = MetricSource("Hirshkowitz et al. 2015 · Sleep Health (NSF)",
                                               "7–9 hours for adults and 7–8 from 65: at least 7 at every adult age",
                                               doi: "10.1016/j.sleh.2014.12.010")
+    static let hirshkowitzFinal2015 = MetricSource("Hirshkowitz et al. 2015 · Sleep Health (NSF final report)",
+                                                   "The hours of sleep that are recommended or not at each age",
+                                                   doi: "10.1016/j.sleh.2015.10.004")
+    static let dzierzewski2026 = MetricSource("Dzierzewski et al. 2026 · Sleep Health (NSF review)",
+                                              "Ten years of newer studies support the recommended hours",
+                                              doi: "10.1016/j.sleh.2026.05.011")
+    static let huang2020 = MetricSource("Huang, Mariani & Redline 2020 · J Am Coll Cardiol",
+                                        "How much the start of sleep varies over a week (standard deviation up to 30 or over 90 minutes), and heart disease",
+                                        doi: "10.1016/j.jacc.2019.12.054")
+    static let appleSleepScore = MetricSource("Apple · Apple Watch User Guide",
+                                              "The points for each part and the levels for green and yellow",
+                                              url: "https://support.apple.com/guide/watch/view-your-sleep-score-apded441a669/watchos")
     static let ohayon2017 = MetricSource("Ohayon et al. 2017 · Sleep Health (NSF consensus)",
-                                         "Time awake and awakenings that mark good sleep",
+                                         "Time awake after falling asleep that marks good sleep or doesn't",
                                          doi: "10.1016/j.sleh.2016.11.006")
     static let phillips2017 = MetricSource("Phillips et al. 2017 · Scientific Reports",
                                            "The Sleep Regularity Index",
@@ -199,7 +211,7 @@ extension CardKind {
         case .steps: [.tudorLocke2018, .paluch2022]
         case .restingHeartRate: [.mishra2020]
         case .sleepConsistency: [.phillips2017, .windred2024]
-        case .sleepScore: [.ohayon2017, .watson2015, .hirshkowitz2015, .phillips2017, .windred2024]
+        case .sleepScore: [.hirshkowitzFinal2015, .dzierzewski2026, .huang2020, .ohayon2017, .appleSleepScore]
         case .intensityMinutes: [.bull2020, .garber2011, .tanaka2001]
         case .dayIntensity: [.garber2011, .tanaka2001]
         case .strain: [.edwards1993, .hulin2016, .gabbett2016, .impellizzeri2020, .foster1998, .clemente2019, .foster2001, .tanaka2001]
@@ -226,7 +238,7 @@ extension CardKind {
         case .resources:
             String(localized: "No published method estimates energy through the day without beat-to-beat HRV, which iPhone doesn't record. The charge and drain rates are Grada's choices.", bundle: .module)
         case .sleepScore:
-            String(localized: "The indicators come from the studies above. Counting each the same is Grada's choice; the experts didn't weigh them.", bundle: .module)
+            String(localized: "No study combines these limits into a score or has tested this one. The 50, 30 and 20 points and the levels for green and yellow are the ones Apple publishes for its own sleep score, but the results can differ from Apple's. The limits for bedtime come from a study of how much it varies over a week; using them for one night, and only for late ones, is Grada's choice. So are the even fall in points, taking the middle time as usual, the 5 nights needed and keeping half the points for time awake from 65.", bundle: .module)
         case .recoveryTime:
             String(localized: "The review grades intensity by physiological thresholds, not heart rate. Placing the thresholds at 82% and 88% of max heart rate (Seiler's zones), judging a workout by 10 minutes in a zone, taking 36 hours for the 24–48 hour range and reaching easy exercise's 24 hours after an hour are Grada's choices.", bundle: .module)
         case .sleepNeed:

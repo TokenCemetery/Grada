@@ -215,6 +215,15 @@ struct TrendBuilderTests {
         }
     }
 
+    /// Two kinds can share a name, as Sleep's duration and stages do, and would read as the same row twice.
+    @Test func relatedCardsAreNamedOnce() {
+        for kind in CardKind.allCases {
+            for related in [kind.basedOn, kind.affects] {
+                #expect(Set(related.map(\.title)).count == related.count, "\(kind): \(related.map(\.title))")
+            }
+        }
+    }
+
     /// Cards built from other inputs, plus those that grade a reading against a reference, must say what
     /// they rest on: published sources, or a note on what Grada estimated itself.
     @Test func everyCalculatedCardCitesSourcesOrSaysItEstimates() {

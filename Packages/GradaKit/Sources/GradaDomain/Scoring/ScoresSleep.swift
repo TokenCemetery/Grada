@@ -103,45 +103,81 @@ public nonisolated enum SleepConsistency {
     }
 }
 
-/// A 0–100 sleep score: the share of good-sleep indicators a night meets. The quality indicators and their cut-offs
-/// are the National Sleep Foundation's consensus (Ohayon et al. 2017, Sleep Health 3:6): at most 20 minutes awake
-/// after falling asleep (30 from 65), and at most one awakening longer than 5 minutes (two from 65).
-/// Duration is checked against the night's Sleep Need, and timing against the Sleep Regularity Index. The panel found
-/// no consensus on sleep stages as a quality marker, so the stage mix isn't scored; sleep latency isn't either, as
-/// Apple Health doesn't reliably record time in bed before sleep. The panel's sleep efficiency is left out too:
-/// without latency it is asleep over asleep plus time awake, so it only restates time awake, and could fail only on
-/// nights that had already missed that check (#234). No study weighs the indicators, so each counts the same and the
-/// rating counts misses, like Recovery.
+/// A 0–100 sleep score in three parts with the weights Apple publishes for its own: 50 points for duration, 30 for
+/// falling asleep on time and 20 for time awake (Apple Watch User Guide). Every part follows one rule: full points up to
+/// the limit a study calls good, none from the limit it calls not good, and a straight line between, which is Grada's
+/// choice. Duration: the National Sleep Foundation (Hirshkowitz et al. 2015, Sleep Health 1:233, Fig. 1). Time awake:
+/// the same foundation (Ohayon et al. 2017, Sleep Health 3:6, Fig. 4). No study has tested the total (#344).
+/// Left out: sleep stages, where the panel agreed on few limits and watches differ; awakenings, which mostly repeat time
+/// awake; latency, as Apple Health doesn't reliably record time in bed before sleep; and efficiency, which without
+/// latency only restates time awake (#234).
 public nonisolated enum SleepScore {
     /// One night's continuity, from its first to its last minute asleep.
     public struct Quality: Equatable, Sendable {
         let asleep: TimeInterval
         /// Time awake between falling asleep and the final wake-up (WASO), gaps in the record included.
         let wakeAfterOnset: TimeInterval
-        /// Awake stretches longer than `longAwakening`; nil from stage totals, which don't count them.
-        let longAwakenings: Int?
     }
 
-    /// What a night is checked for, in the order misses are named.
-    public enum Indicator: Sendable { case duration, timeAwake, awakenings, regularity }
+    /// What cost points.
+    public enum Loss: Sendable { case shortSleep, longSleep, lateBedtime, timeAwake }
 
     public struct Result: Equatable, Sendable {
         public let score: Int
-        public let rating: DayRating
-        /// The indicators missed, in the order they're named.
-        public let missed: [Indicator]
+        /// What cost the most points; nil at 100.
+        public let mainLoss: Loss?
+
+        /// The levels Apple publishes for its own sleep score: High from 81 and OK from 61.
+        public var rating: DayRating {
+            if score >= 81 { return .good }
+            return score >= 61 ? .fair : .poor
+        }
     }
 
-    static let longAwakening: TimeInterval = 5 * 60
+    private static let durationWeight = 50.0, bedtimeWeight = 30.0, timeAwakeWeight = 20.0
 
-    /// NSF: up to 20 minutes awake is still good sleep for adults, and 30 from 65.
-    static func maximumWakeAfterOnset(age: Int?) -> TimeInterval {
-        (age ?? 0) >= 65 ? 30 * 60 : 20 * 60
+    /// Days whose sleep starts make the usual one: Apple's 13.
+    public static let bedtimeDays = 13
+    /// Nights needed among them; with fewer, the other parts count for the whole score. Grada's choice.
+    static let minimumBedtimes = 5
+
+    /// The share of points kept: all at `good`, none at `notGood`.
+    private static func share(_ value: Double, good: Double, notGood: Double) -> Double {
+        min(max((notGood - value) / (notGood - good), 0), 1)
     }
 
-    /// NSF: one awakening is still good sleep for adults, and two for older adults.
-    static func maximumLongAwakenings(age: Int?) -> Int {
-        (age ?? 0) >= 65 ? 2 : 1
+    /// 7–9 hours are recommended, and under 6 or over 10 aren't. To 25 the upper limit is 11; from 65, 7–8 hours are
+    /// recommended, and under 5 or over 9 aren't. These are adults' hours; the report's longer ones for children and
+    /// teenagers aren't used.
+    static func durationShare(_ asleep: TimeInterval, age: Int?) -> Double {
+        let hours = asleep / 3600, age = age ?? 40
+        let (good, limits): (ClosedRange<Double>, ClosedRange<Double>) =
+            age >= 65 ? (7...8, 5...9) : (7...9, 6...(age <= 25 ? 11 : 10))
+        return hours < good.lowerBound ? share(hours, good: good.lowerBound, notGood: limits.lowerBound)
+            : share(hours, good: good.upperBound, notGood: limits.upperBound)
+    }
+
+    /// Up to 30 minutes later than usual is on time, and 90 or more isn't; earlier costs nothing. The limits are those of
+    /// Huang et al. 2020 (J Am Coll Cardiol) for the standard deviation of the start of sleep over a week. Using them for
+    /// one night, and only for late ones, is Grada's choice.
+    static func bedtimeShare(delay: TimeInterval) -> Double {
+        share(delay / 60, good: 30, notGood: 90)
+    }
+
+    /// Up to 20 minutes awake is good and 41 or more isn't. From 65 up to 30 is good and the panel agreed on no upper
+    /// limit, so half the points stay; reaching half at 60 minutes is Grada's choice.
+    static func timeAwakeShare(_ awake: TimeInterval, age: Int?) -> Double {
+        let minutes = awake / 60
+        guard (age ?? 0) >= 65 else { return share(minutes, good: 20, notGood: 41) }
+        return max(share(minutes, good: 30, notGood: 90), 0.5)
+    }
+
+    /// How much later than usual sleep started; negative when earlier. `start` and `previous`, the starts on the last
+    /// `bedtimeDays` days, count from their wake day's midnight. The usual start is the median, so one odd night doesn't
+    /// move it. Nil with too few nights.
+    static func bedtimeDelay(start: TimeInterval, previous: [TimeInterval]) -> TimeInterval? {
+        guard previous.count >= minimumBedtimes, let usual = Bedtime.median(previous) else { return nil }
+        return start - usual
     }
 
     /// Continuity of one night from its periods. Nil without stage detail: sources that record only "asleep"
@@ -161,8 +197,7 @@ public nonisolated enum SleepScore {
         }
         let gaps = zip(merged, merged.dropFirst()).map { $1.start.timeIntervalSince($0.end) }
         return Quality(asleep: merged.reduce(0) { $0 + $1.end.timeIntervalSince($1.start) },
-                       wakeAfterOnset: gaps.reduce(0, +),
-                       longAwakenings: gaps.filter { $0 > longAwakening }.count)
+                       wakeAfterOnset: gaps.reduce(0, +))
     }
 
     /// Continuity from a night's stage totals, for sources with no stage timeline, such as Garmin's API (#100):
@@ -171,24 +206,22 @@ public nonisolated enum SleepScore {
     public static func quality(_ night: SleepNight) -> Quality? {
         let staged = [SleepStage.deep, .core, .rem].reduce(0) { $0 + (night.stages[$1] ?? 0) }
         guard staged > 0 else { return nil }
-        return Quality(asleep: night.asleep, wakeAfterOnset: night.stages[.awake] ?? 0, longAwakenings: nil)
+        return Quality(asleep: night.asleep, wakeAfterOnset: night.stages[.awake] ?? 0)
     }
 
-    /// Nil until the night has stage detail and the week has a Sleep Regularity Index. Without a count of
-    /// awakenings, that check is left out rather than counted as met.
-    public static func score(quality: Quality?, need: TimeInterval, regularity: Double?, age: Int?) -> Result? {
-        guard let quality, let regularity else { return nil }
-        var checks: [(met: Bool, indicator: Indicator)] = [
-            (quality.asleep >= need, .duration),
-            (quality.wakeAfterOnset <= maximumWakeAfterOnset(age: age), .timeAwake),
+    /// Nil without stage detail. Without a usual bedtime yet, the other two parts are scaled to 100.
+    static func score(quality: Quality?, bedtimeDelay: TimeInterval?, age: Int?) -> Result? {
+        guard let quality else { return nil }
+        var parts: [(weight: Double, share: Double, loss: Loss)] = [
+            (durationWeight, durationShare(quality.asleep, age: age), quality.asleep < SleepNeed.baseline ? .shortSleep : .longSleep),
         ]
-        if let awakenings = quality.longAwakenings {
-            checks.append((awakenings <= maximumLongAwakenings(age: age), .awakenings))
-        }
-        checks.append((SleepConsistency.rating(regularity) != .poor, .regularity))
-        let missed = checks.filter { !$0.met }.map(\.indicator)
-        let met = checks.count - missed.count
-        return Result(score: Int((100 * Double(met) / Double(checks.count)).rounded()),
-                      rating: DayRatings.healthStatus(outOfRange: missed.count), missed: missed)
+        if let bedtimeDelay { parts.append((bedtimeWeight, bedtimeShare(delay: bedtimeDelay), .lateBedtime)) }
+        parts.append((timeAwakeWeight, timeAwakeShare(quality.wakeAfterOnset, age: age), .timeAwake))
+
+        let points = parts.reduce(0) { $0 + $1.weight * $1.share }, possible = parts.reduce(0) { $0 + $1.weight }
+        let score = Int((100 * points / possible).rounded())
+        var worst = parts[0]
+        for part in parts where part.weight * (1 - part.share) > worst.weight * (1 - worst.share) { worst = part }
+        return Result(score: score, mainLoss: score == 100 ? nil : worst.loss)
     }
 }

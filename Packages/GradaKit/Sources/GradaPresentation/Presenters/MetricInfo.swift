@@ -75,7 +75,6 @@ extension CardKind {
         case .heartRate: [.resources, .dayIntensity, .strain]
         case .vo2Max: [.racePredictor, .healthAge]
         case .sleepDuration, .sleepStages: [.recovery, .sleepNeed, .sleepScore, .resources, .healthAge]
-        case .sleepNeed, .sleepConsistency: [.sleepScore]
         default: []
         }
     }
@@ -90,7 +89,7 @@ extension CardKind {
         case .intensityMinutes: [.heartRate, .restingHeartRate, .exerciseMinutes]
         case .dayIntensity: [.heartRate, .restingHeartRate]
         case .hrvStatus: [.hrv]
-        case .sleepScore: [.sleepStages, .sleepNeed, .sleepConsistency]
+        case .sleepScore: [.sleepStages]
         case .strain: [.heartRate]
         case .loadFocus: [.lastWorkout]
         case .trainingReadiness: [.sleepScore, .recoveryTime, .hrvStatus, .strain, .sleepNeed]
@@ -149,7 +148,7 @@ extension CardKind {
         case .sleepConsistency:
             String(localized: "How regular your sleep times were over the last 7 days.\n\nThe Sleep Regularity Index for the last 7 days: how likely you were to be in the same state, asleep or awake, at the same time on consecutive days. 100 means identical days, 0 random ones. Green from 81, yellow from 74. Needs sleep records on 5 of the 7 days.\n\nIn a UK study of 60,000 adults the typical score was 81 and half scored between 74 and 86; the least regular fifth had the highest mortality risk.", bundle: .module)
         case .sleepScore:
-            String(localized: "How well you slept last night.\n\nThe share of good-sleep indicators the night met, each counting the same. Two come from the National Sleep Foundation's expert consensus: no more than 20 minutes awake between falling asleep and waking up (30 from age 65), and at most one awakening longer than 5 minutes (two from age 65). The other two are enough sleep for your Sleep Need and a Sleep Regularity Index above the least regular quarter of adults. Green with every indicator met, yellow with one missed, red with two or more. Needs sleep stages from your watch and sleep records on 5 of the last 7 days.\n\nThe experts found no agreement on sleep stages as a sign of good sleep, so they aren't scored. Their sleep efficiency isn't either: without the time it takes to fall asleep, which your watch doesn't reliably record, it only restates time awake.", bundle: .module)
+            String(localized: "How well you slept last night, by how long, how on time and how unbroken your sleep was.\n\nSleep gives up to 50 points: all of them for 7–9 hours, none under 6 or over 10. Falling asleep on time gives up to 30: all of them up to 30 minutes later than usual, none from 90; earlier costs nothing. Time awake after falling asleep gives up to 20: all of them up to 20 minutes, none from 41. In between, points fall evenly. These are limits for adults. Those for sleep are different up to age 25 and from 65, and from 65 more time awake is fine. Your usual time is the middle one of the last 13 days; until there are 5 nights, the other two parts count for the whole score. Naps aren't counted. Green from 81, yellow from 61. Needs sleep stages from your watch.\n\nThe score can look too good when your watch doesn't record waking, and too low after a long flight or a shift change. Awakenings aren't counted separately, as they mostly repeat time awake. How regular your sleep is and your Sleep Need have their own cards. Sleep stages aren't scored: experts agreed on few limits for them, and watches estimate them differently.", bundle: .module)
         case .heartRate:
             String(localized: "Your heart rate through the day. It rises with activity and stress and drops during rest and sleep.", bundle: .module)
         case .restingHeartRate:

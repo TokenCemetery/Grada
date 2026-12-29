@@ -255,7 +255,7 @@ struct HealthImporterTests {
     }
 
     @Test func importedFITNightReachesSleepScore() async throws {
-        // A week of 22:00 to 07:00 nights, each with two 6-minute awakenings: only a stage timeline counts them.
+        // A week of 22:00 to 07:00 nights, each awake twice for 15 minutes.
         // One night per file, as watches export them.
         let hour: TimeInterval = 3600
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -264,7 +264,7 @@ struct HealthImporterTests {
             var writer = FITWriter()
             writer.fileID()
             let bed = day(wake) - 2 * hour
-            for (offset, level) in [(0, 2), (3 * hour, 1), (3 * hour + 360, 3), (5 * hour, 1), (5 * hour + 360, 4), (9 * hour, 1)] as [(TimeInterval, Int64)] {
+            for (offset, level) in [(0, 2), (3 * hour, 1), (3 * hour + 900, 3), (5 * hour, 1), (5 * hour + 900, 4), (9 * hour, 1)] as [(TimeInterval, Int64)] {
                 writer.message(275, [(253, 4, FITWriter.time(bed + offset)), (0, 1, level)])
             }
             try writer.bytes.write(to: folder.appendingPathComponent("sleep\(wake).fit"))
@@ -279,7 +279,8 @@ struct HealthImporterTests {
         var builder = SnapshotBuilder(source: stored)
         builder.now = day(-1) + 12 * hour
         let result = try #require(try await builder.scores.sleepScoreDays(1).first?.result)
-        #expect(result.missed == [.awakenings])
+        // 8.5 hours asleep, and 30 minutes awake: 10 of the 21 minutes between all 20 points and none.
+        #expect(result == SleepScore.Result(score: 90, mainLoss: .timeAwake))
     }
 
     @Test func heartRateComesPerDayFromTheFirstSourceWithIt() async throws {

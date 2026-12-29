@@ -17,10 +17,6 @@ struct SleepScoreEdgeTests {
         period(from * 60, to * 60, stage)
     }
 
-    private func quality(asleep: TimeInterval = 8 * hour, wake: TimeInterval = 600, awakenings: Int? = 0) -> SleepScore.Quality {
-        SleepScore.Quality(asleep: asleep, wakeAfterOnset: wake, longAwakenings: awakenings)
-    }
-
     // MARK: quality(periods)
 
     @Test(arguments: [
@@ -36,21 +32,14 @@ struct SleepScoreEdgeTests {
 
     @Test func backToBackStagesHaveNoTimeAwake() throws {
         let quality = try #require(SleepScore.quality([minutes(0, 120, .core), minutes(120, 240, .deep), minutes(240, 480, .rem)]))
-        #expect(quality == SleepScore.Quality(asleep: 480 * 60, wakeAfterOnset: 0, longAwakenings: 0))
-    }
-
-    /// An awakening must be longer than 5 minutes.
-    @Test(arguments: [(300.0, 0), (301, 1), (299, 0)])
-    func fiveMinuteGap(gap: TimeInterval, awakenings: Int) throws {
-        let quality = try #require(SleepScore.quality([period(0, 6000, .core), period(6000 + gap, 12000 + gap, .core)]))
-        #expect(quality == SleepScore.Quality(asleep: 12000, wakeAfterOnset: gap, longAwakenings: awakenings))
+        #expect(quality == SleepScore.Quality(asleep: 480 * 60, wakeAfterOnset: 0))
     }
 
     @Test func awakePeriodCountsLikeAGap() throws {
         let gap = try #require(SleepScore.quality([minutes(0, 100, .core), minutes(110, 200, .deep)]))
         let awake = try #require(SleepScore.quality([minutes(0, 100, .core), minutes(100, 110, .awake), minutes(110, 200, .deep)]))
         #expect(awake == gap)
-        #expect(gap == SleepScore.Quality(asleep: 190 * 60, wakeAfterOnset: 600, longAwakenings: 1))
+        #expect(gap == SleepScore.Quality(asleep: 190 * 60, wakeAfterOnset: 600))
         // Lying awake before falling asleep and after the final wake-up isn't WASO.
         let edges = try #require(SleepScore.quality([minutes(-30, 0, .awake), minutes(0, 100, .core), minutes(100, 110, .awake),
                                                      minutes(110, 200, .deep), minutes(200, 260, .awake)]))
@@ -59,21 +48,21 @@ struct SleepScoreEdgeTests {
 
     @Test(arguments: [
         // Overlapping: 0–300 and 200–480 are one stretch of 480 minutes.
-        ([(0.0, 300.0, SleepStage.core), (200, 480, .deep)], 480.0, 0.0, 0),
+        ([(0.0, 300.0, SleepStage.core), (200, 480, .deep)], 480.0, 0.0),
         // Nested.
-        ([(0, 480, .core), (60, 120, .deep)], 480, 0, 0),
+        ([(0, 480, .core), (60, 120, .deep)], 480, 0),
         // Duplicate.
-        ([(0, 240, .core), (0, 240, .core), (240, 480, .rem)], 480, 0, 0),
+        ([(0, 240, .core), (0, 240, .core), (240, 480, .rem)], 480, 0),
         // Unsorted: 0–250 and 300–480, with 50 minutes awake between.
-        ([(300, 480, .rem), (0, 200, .core), (200, 250, .deep)], 430, 50, 1),
+        ([(300, 480, .rem), (0, 200, .core), (200, 250, .deep)], 430, 50),
         // A nested period ends before the one holding it; the gap after is measured from the outer end: 480–500.
-        ([(0, 480, .core), (60, 120, .deep), (500, 560, .rem)], 540, 20, 1),
+        ([(0, 480, .core), (60, 120, .deep), (500, 560, .rem)], 540, 20),
         // Same start, the shorter one first.
-        ([(0, 60, .deep), (0, 300, .core), (310, 400, .rem)], 390, 10, 1),
-    ] as [([(Double, Double, SleepStage?)], Double, Double, Int)])
-    func overlappingPeriodsCountOnce(night: [(Double, Double, SleepStage?)], asleep: Double, wake: Double, awakenings: Int) throws {
+        ([(0, 60, .deep), (0, 300, .core), (310, 400, .rem)], 390, 10),
+    ] as [([(Double, Double, SleepStage?)], Double, Double)])
+    func overlappingPeriodsCountOnce(night: [(Double, Double, SleepStage?)], asleep: Double, wake: Double) throws {
         let quality = try #require(SleepScore.quality(night.map { minutes($0.0, $0.1, $0.2) }))
-        #expect(quality == SleepScore.Quality(asleep: asleep * 60, wakeAfterOnset: wake * 60, longAwakenings: awakenings))
+        #expect(quality == SleepScore.Quality(asleep: asleep * 60, wakeAfterOnset: wake * 60))
     }
 
     /// A night split at midnight scores the same as the same sleep given as one period.
@@ -109,7 +98,6 @@ struct SleepScoreEdgeTests {
             #expect(quality.asleep == Double(minute.count) * 60)
             #expect(quality.wakeAfterOnset >= 0)
             #expect(quality.asleep + quality.wakeAfterOnset == span)
-            #expect(try #require(quality.longAwakenings) >= 0)
         }
     }
 
@@ -118,14 +106,13 @@ struct SleepScoreEdgeTests {
     @Test func unstagedStretchInAStagedNight() throws {
         let quality = try #require(SleepScore.quality([minutes(0, 120, .core), minutes(120, 360, nil), minutes(360, 480, .rem)]))
         #expect(quality.wakeAfterOnset == 0)
-        #expect(quality.longAwakenings == 0)
         #expect(quality.asleep == 480 * 60)
         // An unstaged period overlapping staged ones changes nothing.
         let overlapped = try #require(SleepScore.quality([minutes(0, 240, .core), minutes(0, 480, nil), minutes(240, 480, .rem)]))
-        #expect(overlapped == SleepScore.Quality(asleep: 480 * 60, wakeAfterOnset: 0, longAwakenings: 0))
+        #expect(overlapped == SleepScore.Quality(asleep: 480 * 60, wakeAfterOnset: 0))
         // A gap between unstaged and staged sleep is time awake, as between staged periods.
         let apart = try #require(SleepScore.quality([minutes(0, 30, nil), minutes(60, 480, .core)]))
-        #expect(apart == SleepScore.Quality(asleep: 450 * 60, wakeAfterOnset: 30 * 60, longAwakenings: 1))
+        #expect(apart == SleepScore.Quality(asleep: 450 * 60, wakeAfterOnset: 30 * 60))
     }
 
     // MARK: quality(night)
@@ -138,9 +125,9 @@ struct SleepScoreEdgeTests {
 
     @Test func stageTotalsAreAsleepAndAwake() throws {
         let night = SleepNight(wakeDay: start, stages: [.deep: hour, .core: 4 * hour, .rem: 1.5 * hour, .awake: 900], unspecified: 0)
-        #expect(SleepScore.quality(night) == SleepScore.Quality(asleep: 6.5 * hour, wakeAfterOnset: 900, longAwakenings: nil))
+        #expect(SleepScore.quality(night) == SleepScore.Quality(asleep: 6.5 * hour, wakeAfterOnset: 900))
         let coreOnly = SleepNight(wakeDay: start, stages: [.core: 6 * hour], unspecified: 0)
-        #expect(SleepScore.quality(coreOnly) == SleepScore.Quality(asleep: 6 * hour, wakeAfterOnset: 0, longAwakenings: nil))
+        #expect(SleepScore.quality(coreOnly) == SleepScore.Quality(asleep: 6 * hour, wakeAfterOnset: 0))
     }
 
     /// Asleep time is all of the night's sleep, unspecified included, and matches the night's own asleep total.
@@ -152,118 +139,85 @@ struct SleepScoreEdgeTests {
         #expect(quality.wakeAfterOnset == 600)
     }
 
+    // MARK: parts
+
+    /// Hirshkowitz et al. 2015, Fig. 1: all points in the recommended hours, none from the hours not recommended.
+    @Test(arguments: [
+        (7.0, 30 as Int?, 1.0), (9, 30, 1), (6.5, 30, 0.5), (6, 30, 0), (3, 30, 0), (9.5, 30, 0.5), (10, 30, 0), (14, 30, 0),
+        (8, nil, 1), (9.5, nil, 0.5), (9.5, 26, 0.5),
+        (6.5, 25, 0.5), (10, 25, 0.5), (11, 25, 0),
+        (9, 64, 1), (8, 65, 1), (8.5, 65, 0.5), (9, 65, 0), (6, 65, 0.5), (5, 65, 0),
+    ])
+    func durationShares(hours: Double, age: Int?, share: Double) {
+        #expect(abs(SleepScore.durationShare(hours * hour, age: age) - share) < 0.000_1)
+    }
+
+    /// Minutes later than usual; earlier costs nothing.
+    @Test(arguments: [(-300.0, 1.0), (0, 1), (30, 1), (60, 0.5), (90, 0), (600, 0)])
+    func bedtimeShares(late: Double, share: Double) {
+        #expect(abs(SleepScore.bedtimeShare(delay: late * 60) - share) < 0.000_1)
+    }
+
+    /// Ohayon et al. 2017, Fig. 4. From 65 the panel agreed on no upper limit, so half stays.
+    @Test(arguments: [
+        (0.0, 30 as Int?, 1.0), (20, 30, 1), (30.5, 30, 0.5), (41, 30, 0), (300, 30, 0), (30.5, nil, 0.5), (41, 64, 0),
+        (30, 65, 1), (45, 65, 0.75), (60, 65, 0.5), (300, 65, 0.5),
+    ])
+    func timeAwakeShares(minutes: Double, age: Int?, share: Double) {
+        #expect(abs(SleepScore.timeAwakeShare(minutes * 60, age: age) - share) < 0.000_1)
+    }
+
+    /// Starts on both sides of midnight compare, and one odd night doesn't move the usual time.
+    @Test func usualBedtimeIsTheMedian() {
+        let previous: [TimeInterval] = [-1800, 1800, -600, 600, 0]
+        #expect(SleepScore.bedtimeDelay(start: 1200, previous: previous) == 1200)
+        #expect(SleepScore.bedtimeDelay(start: -1200, previous: previous) == -1200)
+        #expect(SleepScore.bedtimeDelay(start: 0, previous: [-1800, -600, 0, 600, 8 * hour]) == 0)
+        #expect(SleepScore.bedtimeDelay(start: 0, previous: Array(previous.dropLast())) == nil, "Four nights are too few")
+    }
+
     // MARK: score
 
-    @Test func noScoreWithoutQualityOrRegularity() {
-        #expect(SleepScore.score(quality: nil, need: 7 * hour, regularity: nil, age: nil) == nil)
-        #expect(SleepScore.score(quality: quality(), need: 7 * hour, regularity: nil, age: nil) == nil)
-        #expect(SleepScore.score(quality: nil, need: 7 * hour, regularity: 100, age: nil) == nil)
+    @Test func noScoreWithoutQuality() {
+        #expect(SleepScore.score(quality: nil, bedtimeDelay: 0, age: 30) == nil)
     }
 
-    /// Four indicators with an awakening count: each met adds 25.
+    /// Hours asleep, minutes late (nil without a usual time) and minutes awake.
     @Test(arguments: [
-        (8 * 3600.0, 600.0, 0, 85.0, 100, DayRating.good),
-        (6 * 3600, 600, 0, 85, 75, .fair),
-        (6 * 3600, 3600, 0, 85, 50, .poor),
-        (6 * 3600, 3600, 3, 85, 25, .poor),
-        (6 * 3600, 3600, 3, 70, 0, .poor),
-    ] as [(Double, Double, Int, Double, Int, DayRating)])
-    func fourIndicators(asleep: Double, wake: Double, awakenings: Int, regularity: Double, score: Int, rating: DayRating) throws {
-        let result = try #require(SleepScore.score(quality: quality(asleep: asleep, wake: wake, awakenings: awakenings),
-                                                   need: 7 * hour, regularity: regularity, age: 30))
+        (8.0, 0.0 as Double?, 0.0, 100, DayRating.good, "Full points"),
+        (6.5, 0, 0, 75, .fair, "Short sleep"),
+        (9.5, 0, 0, 75, .fair, "Long sleep"),
+        (5, 0, 0, 50, .poor, "Short sleep"),
+        (12, 0, 0, 50, .poor, "Long sleep"),
+        (8, 60, 0, 85, .good, "Late bedtime"),
+        (8, 90, 0, 70, .fair, "Late bedtime"),
+        (8, 0, 90, 80, .fair, "Long time awake"),
+        (8, 90, 90, 50, .poor, "Late bedtime"),
+        (6.5, 90, 0, 45, .poor, "Late bedtime"),
+        (5, 90, 90, 0, .poor, "Short sleep"),
+        // Without a usual time the other 70 points are the whole score.
+        (8, nil, 0, 100, .good, "Full points"),
+        (8, nil, 41, 71, .fair, "Long time awake"),
+        (6.5, nil, 0, 64, .fair, "Short sleep"),
+        (5, nil, 0, 29, .poor, "Short sleep"),
+    ])
+    func partsAddUp(hours: Double, late: Double?, awake: Double, score: Int, rating: DayRating, reason: String) throws {
+        let quality = SleepScore.Quality(asleep: hours * hour, wakeAfterOnset: awake * 60)
+        let result = try #require(SleepScore.score(quality: quality, bedtimeDelay: late.map { $0 * 60 }, age: 30))
         #expect(result.score == score)
         #expect(result.rating == rating)
-    }
-
-    /// Three indicators from stage totals: 100 × 2/3 rounds to 67, 100 × 1/3 to 33.
-    @Test(arguments: [
-        (8 * 3600.0, 600.0, 85.0, 100, DayRating.good),
-        (6 * 3600, 600, 85, 67, .fair),
-        (6 * 3600, 3600, 85, 33, .poor),
-        (6 * 3600, 3600, 70, 0, .poor),
-    ] as [(Double, Double, Double, Int, DayRating)])
-    func threeIndicators(asleep: Double, wake: Double, regularity: Double, score: Int, rating: DayRating) throws {
-        let result = try #require(SleepScore.score(quality: quality(asleep: asleep, wake: wake, awakenings: nil),
-                                                   need: 7 * hour, regularity: regularity, age: 30))
-        #expect(result.score == score)
-        #expect(result.rating == rating)
-    }
-
-    /// Each cut-off on both sides; the other indicators are met, so a miss scores 75.
-    @Test(arguments: [
-        (7 * 3600.0, 600.0, 0, 85.0, 30 as Int?, true),   // Asleep equal to the need.
-        (7 * 3600 - 1, 600, 0, 85, 30, false),
-        (8 * 3600, 1200, 0, 85, 30, true),                 // 20 minutes awake.
-        (8 * 3600, 1201, 0, 85, 30, false),
-        (8 * 3600, 1200, 0, 85, 64, true),
-        (8 * 3600, 1201, 0, 85, 64, false),
-        (8 * 3600, 1200, 0, 85, nil, true),
-        (8 * 3600, 1201, 0, 85, nil, false),
-        (8 * 3600, 1800, 0, 85, 65, true),                 // 30 minutes from 65.
-        (8 * 3600, 1801, 0, 85, 65, false),
-        (8 * 3600, 600, 1, 85, 30, true),                  // One long awakening.
-        (8 * 3600, 600, 2, 85, 30, false),
-        (8 * 3600, 600, 1, 85, nil, true),
-        (8 * 3600, 600, 2, 85, 64, false),
-        (8 * 3600, 600, 2, 85, 65, true),                  // Two from 65.
-        (8 * 3600, 600, 3, 85, 65, false),
-        (8 * 3600, 600, 0, 73.8, 30, true),                // Regularity at the lower quartile.
-        (8 * 3600, 600, 0, 73.79, 30, false),
-    ] as [(Double, Double, Int, Double, Int?, Bool)])
-    func cutOffs(asleep: Double, wake: Double, awakenings: Int, regularity: Double, age: Int?, met: Bool) throws {
-        let result = try #require(SleepScore.score(quality: quality(asleep: asleep, wake: wake, awakenings: awakenings),
-                                                   need: 7 * hour, regularity: regularity, age: age))
-        #expect(result.score == (met ? 100 : 75))
-    }
-
-    @Test(arguments: [
-        (8 * 3600.0, 600.0, 0 as Int?, 85.0, [], "All indicators met"),
-        (6 * 3600, 600, 0, 85, [.duration], "Short sleep"),
-        (8 * 3600, 3600, 0, 85, [.timeAwake], "Long time awake"),
-        (8 * 3600, 600, 3, 85, [.awakenings], "Woke up often"),
-        (8 * 3600, 600, 0, 70, [.regularity], "Irregular schedule"),
-        (6 * 3600, 3600, 0, 85, [.duration, .timeAwake], "Short sleep · 1 more"),
-        (6 * 3600, 600, 0, 70, [.duration, .regularity], "Short sleep · 1 more"),
-        (8 * 3600, 3600, 3, 70, [.timeAwake, .awakenings, .regularity], "Long time awake · 2 more"),
-        (8 * 3600, 600, 3, 70, [.awakenings, .regularity], "Woke up often · 1 more"),
-        (6 * 3600, 3600, 3, 70, [.duration, .timeAwake, .awakenings, .regularity], "Short sleep · 3 more"),
-        (8 * 3600, 3600, nil, 70, [.timeAwake, .regularity], "Long time awake · 1 more"),
-        (8 * 3600, 600, nil, 70, [.regularity], "Irregular schedule"),
-    ] as [(Double, Double, Int?, Double, [SleepScore.Indicator], String)])
-    func reasonNamesTheFirstMiss(asleep: Double, wake: Double, awakenings: Int?, regularity: Double,
-                                  missed: [SleepScore.Indicator], reason: String) throws {
-        let result = try #require(SleepScore.score(quality: quality(asleep: asleep, wake: wake, awakenings: awakenings),
-                                                   need: 7 * hour, regularity: regularity, age: 30))
-        #expect(result.missed == missed)
         #expect(result.reason == reason)
     }
 
-    /// Every combination of indicators met, with and without an awakening count: the score stays in 0…100, meeting
-    /// one more indicator never lowers it, 100 is Good, and a higher score never gets a worse rating.
-    @Test func scoreAndRatingAgree() throws {
-        let rank: [DayRating: Int] = [.poor: 0, .fair: 1, .good: 2]
-        var results: [SleepScore.Result] = []
-        for counted in [true, false] {
-            for mask in 0..<16 where counted || mask & 4 == 0 {
-                func result(_ mask: Int) throws -> SleepScore.Result {
-                    try #require(SleepScore.score(
-                        quality: quality(asleep: mask & 1 != 0 ? 8 * hour : 6 * hour, wake: mask & 2 != 0 ? 600 : 3600,
-                                         awakenings: counted ? (mask & 4 != 0 ? 0 : 3) : nil),
-                        need: 7 * hour, regularity: mask & 8 != 0 ? 85 : 70, age: 30))
-                }
-                let current = try result(mask)
-                results.append(current)
-                #expect((0...100).contains(current.score))
-                for bit in [1, 2, 4, 8] where mask & bit == 0 && (counted || bit != 4) {
-                    #expect(try result(mask | bit).score > current.score, "Meeting one more indicator raises the score")
-                }
-            }
+    /// One more minute of anything moves the score by at most 1 point, or 2 with rounding.
+    @Test func noCliffs() throws {
+        func score(_ asleep: Double, _ late: Double, _ awake: Double) throws -> Int {
+            try #require(SleepScore.score(quality: .init(asleep: asleep * 60, wakeAfterOnset: awake * 60), bedtimeDelay: late * 60, age: 30)).score
         }
-        for result in results where result.score == 100 { #expect(result.rating == .good) }
-        for lhs in results {
-            for rhs in results where lhs.score > rhs.score {
-                #expect(try #require(rank[lhs.rating]) >= #require(rank[rhs.rating]), "\(lhs) vs \(rhs)")
-            }
+        for minute in stride(from: 0.0, to: 900, by: 1) {
+            #expect(abs(try score(minute, 0, 0) - score(minute + 1, 0, 0)) <= 2)
+            #expect(abs(try score(480, minute, 0) - score(480, minute + 1, 0)) <= 2)
+            #expect(abs(try score(480, 0, minute) - score(480, 0, minute + 1)) <= 2)
         }
     }
 }

@@ -107,30 +107,31 @@ public nonisolated struct DailyScores: Sendable {
     }
 
     /// The sleep score of the night ending on each of the last `count` days, oldest first. `hasData` is false
-    /// without any sleep that night; `result` is also nil while the regularity index calibrates or without stages,
-    /// from either a timeline or totals.
+    /// without any sleep that night; `result` is also nil without stages, from either a timeline or totals.
     public func sleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
         try await memo.value("sleepScoreDays|\(count)") { try await computeSleepScoreDays(count) }
     }
 
     private func computeSleepScoreDays(_ count: Int) async throws -> [(day: Date, hasData: Bool, result: SleepScore.Result?)] {
-        let days = lastDays(count)
+        let days = lastDays(count + SleepScore.bedtimeDays)
         let first = calendar.dayStart(byAdding: -1, to: days[0])
         let periods = try await source.sleepPeriods(in: DateInterval(start: first, end: max(now, first)))
         let byNight = Dictionary(grouping: periods) { SleepNight.wakeDay(forEnd: $0.end, calendar: calendar) }
             .mapValues { SleepNight.mainSleep($0, start: \.start, end: \.end) }
+        // When each night's sleep started, from its wake day's midnight, so starts on both sides of midnight compare.
+        let starts = days.map { day in
+            byNight[day]?.filter { $0.stage != .awake }.map(\.start).min()?.timeIntervalSince(day)
+        }
         // Stage totals stand in for nights without a stage timeline, such as Garmin's (#100).
         let totals = Dictionary(try await source.sleepNights(days: count).map { ($0.wakeDay, $0) }) { first, _ in first }
-        let regularity = try await sleepRegularity(count)
-        let needs = try await sleepGoals(count)
         let age = try await source.age()
-        return days.indices.map { index in
-            let night = byNight[days[index]] ?? []
-            let hasData = night.contains { $0.stage != .awake }
-            let quality = SleepScore.quality(night) ?? totals[days[index]].flatMap(SleepScore.quality)
-            let result = SleepScore.score(quality: quality, need: needs[index].value ?? SleepNeed.baseline,
-                                          regularity: regularity[index].index, age: age)
-            return (days[index], hasData, result)
+        return days.indices.suffix(count).map { index in
+            let day = days[index]
+            let delay = starts[index].flatMap {
+                SleepScore.bedtimeDelay(start: $0, previous: starts[(index - SleepScore.bedtimeDays)..<index].compactMap { $0 })
+            }
+            let quality = SleepScore.quality(byNight[day] ?? []) ?? totals[day].flatMap(SleepScore.quality)
+            return (day, starts[index] != nil, SleepScore.score(quality: quality, bedtimeDelay: delay, age: age))
         }
     }
 

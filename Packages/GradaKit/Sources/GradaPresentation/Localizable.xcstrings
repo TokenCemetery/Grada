@@ -264,6 +264,110 @@
         }
       }
     },
+    "How much the start of sleep varies over a week (standard deviation up to 30 or over 90 minutes), and heart disease" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie stark der Schlafbeginn über eine Woche schwankt (Standardabweichung bis 30 oder über 90 Minuten), und Herzkrankheiten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuánto varía el inicio del sueño en una semana (desviación estándar de hasta 30 o más de 90 minutos) y enfermedades del corazón"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La variation du début du sommeil sur une semaine (écart type de 30 minutes au plus ou de plus de 90) et les maladies cardiaques"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नींद की शुरुआत एक हफ़्ते में कितनी बदलती है (मानक विचलन 30 मिनट तक या 90 से ज़्यादा), और हृदय रोग"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto varia l’inizio del sonno in una settimana (deviazione standard fino a 30 o oltre 90 minuti) e malattie cardiache"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto o início do sono varia em uma semana (desvio padrão de até 30 ou mais de 90 minutos) e doenças do coração"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько меняется начало сна за неделю (стандартное отклонение до 30 или больше 90 минут) и болезни сердца"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一周内入睡时间的波动（标准差不超过 30 分钟或超过 90 分钟）与心脏病的关系"
+          }
+        }
+      }
+    },
+    "Full points" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volle Punktzahl"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puntuación máxima"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Score maximal"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पूरे अंक"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Punteggio pieno"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pontuação máxima"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Максимум баллов"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "满分"
+          }
+        }
+      }
+    },
     "Heart Rate Through the Day" : {
       "localizations" : {
         "de" : {
@@ -312,6 +416,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全天心率"
+          }
+        }
+      }
+    },
+    "How well you slept last night, by how long, how on time and how unbroken your sleep was.\n\nSleep gives up to 50 points: all of them for 7–9 hours, none under 6 or over 10. Falling asleep on time gives up to 30: all of them up to 30 minutes later than usual, none from 90; earlier costs nothing. Time awake after falling asleep gives up to 20: all of them up to 20 minutes, none from 41. In between, points fall evenly. These are limits for adults. Those for sleep are different up to age 25 and from 65, and from 65 more time awake is fine. Your usual time is the middle one of the last 13 days; until there are 5 nights, the other two parts count for the whole score. Naps aren't counted. Green from 81, yellow from 61. Needs sleep stages from your watch.\n\nThe score can look too good when your watch doesn't record waking, and too low after a long flight or a shift change. Awakenings aren't counted separately, as they mostly repeat time awake. How regular your sleep is and your Sleep Need have their own cards. Sleep stages aren't scored: experts agreed on few limits for them, and watches estimate them differently." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie gut du letzte Nacht geschlafen hast: wie lange, wie pünktlich und wie ungestört.\n\nSchlaf gibt bis zu 50 Punkte: alle für 7–9 Stunden, keine unter 6 oder über 10. Pünktliches Einschlafen gibt bis zu 30: alle bis 30 Minuten später als üblich, keine ab 90; früher kostet nichts. Wachzeit nach dem Einschlafen gibt bis zu 20: alle bis 20 Minuten, keine ab 41. Dazwischen nehmen die Punkte gleichmäßig ab. Diese Grenzen gelten für Erwachsene. Für den Schlaf gelten bis 25 und ab 65 Jahren andere, und ab 65 ist mehr Wachzeit in Ordnung. Deine übliche Zeit ist die mittlere der letzten 13 Tage; bis es 5 Nächte gibt, zählen die anderen beiden Teile für den ganzen Wert. Nickerchen zählen nicht. Grün ab 81, Gelb ab 61. Benötigt Schlafphasen von deiner Uhr.\n\nDer Wert kann zu gut ausfallen, wenn deine Uhr Wachzeiten nicht aufzeichnet, und zu niedrig nach einem langen Flug oder Schichtwechsel. Aufwachen wird nicht eigens gezählt, da es meist nur die Wachzeit wiederholt. Wie regelmäßig du schläfst und dein Schlafbedarf haben eigene Karten. Schlafphasen werden nicht bewertet: Experten einigten sich dafür nur auf wenige Grenzen, und Uhren schätzen sie unterschiedlich."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qué tan bien dormiste anoche: cuánto, si te dormiste a tu hora y con qué continuidad.\n\nEl sueño da hasta 50 puntos: todos con 7–9 horas, ninguno con menos de 6 o más de 10. Dormirte a tu hora da hasta 30: todos hasta 30 minutos más tarde de lo habitual, ninguno desde 90; antes no resta nada. El tiempo despierto tras dormirte da hasta 20: todos hasta 20 minutos, ninguno desde 41. En medio, los puntos bajan de forma uniforme. Estos límites son para adultos. Los de sueño cambian hasta los 25 años y desde los 65, y desde los 65 se acepta más tiempo despierto. Tu hora habitual es la central de los últimos 13 días; hasta tener 5 noches, las otras dos partes cuentan para toda la puntuación. Las siestas no cuentan. Verde desde 81, amarillo desde 61. Necesita las fases del sueño de tu reloj.\n\nLa puntuación puede parecer demasiado buena si tu reloj no registra cuándo te despiertas, y demasiado baja tras un vuelo largo o un cambio de turno. Los despertares no se cuentan aparte, porque casi siempre repiten el tiempo despierto. Regularidad y Sueño necesario tienen sus propias tarjetas. Las fases del sueño no se puntúan: los expertos acordaron pocos límites para ellas y los relojes las estiman de forma distinta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La qualité de votre sommeil la nuit dernière : sa durée, son horaire et sa continuité.\n\nLe sommeil donne jusqu’à 50 points : tous pour 7 à 9 heures, aucun en dessous de 6 ou au-delà de 10. S’endormir à l’heure en donne jusqu’à 30 : tous jusqu’à 30 minutes plus tard que d’habitude, aucun à partir de 90 ; plus tôt ne coûte rien. Le temps d’éveil après l’endormissement en donne jusqu’à 20 : tous jusqu’à 20 minutes, aucun à partir de 41. Entre les deux, les points baissent régulièrement. Ces limites valent pour les adultes. Celles du sommeil changent jusqu’à 25 ans et à partir de 65 ans, et à partir de 65 ans davantage d’éveil est acceptable. Votre heure habituelle est l’heure médiane des 13 derniers jours ; avant 5 nuits, les deux autres parties comptent pour tout le score. Les siestes ne comptent pas. Vert à partir de 81, jaune à partir de 61. Nécessite les phases de sommeil de votre montre.\n\nLe score peut sembler trop bon si votre montre n’enregistre pas l’éveil, et trop bas après un long vol ou un changement d’équipe. Les réveils ne sont pas comptés à part, car ils répètent surtout le temps d’éveil. La régularité de votre sommeil et votre Besoin de sommeil ont leurs propres cartes. Les phases de sommeil ne sont pas notées : les experts se sont accordés sur peu de limites, et les montres les estiment différemment."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "पिछली रात आप कितनी अच्छी तरह सोए: कितनी देर, कितने समय पर और कितनी बिना रुकावट।\n\nनींद के 50 तक अंक हैं: 7–9 घंटे पर पूरे, 6 से कम या 10 से ज़्यादा पर शून्य। समय पर सोने के 30 तक: सामान्य से 30 मिनट देर तक पूरे, 90 से शून्य; जल्दी सोने पर कुछ नहीं कटता। सोने के बाद जागने के समय के 20 तक: 20 मिनट तक पूरे, 41 से शून्य। बीच में अंक समान रूप से घटते हैं। ये सीमाएँ वयस्कों के लिए हैं। 25 की उम्र तक और 65 से नींद की सीमाएँ अलग हैं, और 65 से ज़्यादा जागना भी ठीक है। आपका सामान्य समय पिछले 13 दिनों का बीच वाला समय है; 5 रातें होने तक बाकी दो हिस्से पूरे स्कोर के लिए गिने जाते हैं। झपकियाँ नहीं गिनी जातीं। 81 से हरा, 61 से पीला। आपकी घड़ी से नींद के चरण चाहिए।\n\nअगर आपकी घड़ी जागना दर्ज नहीं करती, तो स्कोर ज़रूरत से अच्छा दिख सकता है, और लंबी उड़ान या शिफ़्ट बदलने के बाद बहुत कम। जागरण अलग से नहीं गिने जाते, क्योंकि वे ज़्यादातर जागने के समय को ही दोहराते हैं। आपकी नींद की नियमितता और नींद की ज़रूरत के अपने कार्ड हैं। नींद के चरणों को अंक नहीं दिए जाते: विशेषज्ञ उनकी कम ही सीमाओं पर सहमत हुए, और घड़ियाँ उनका अलग-अलग अनुमान लगाती हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto hai dormito bene la scorsa notte: quanto a lungo, quanto in orario e con quale continuità.\n\nIl sonno dà fino a 50 punti: tutti per 7–9 ore, nessuno sotto le 6 o sopra le 10. Addormentarsi in orario ne dà fino a 30: tutti fino a 30 minuti più tardi del solito, nessuno da 90; prima non costa nulla. Il tempo di veglia dopo esserti addormentato ne dà fino a 20: tutti fino a 20 minuti, nessuno da 41. Nel mezzo i punti calano in modo uniforme. Questi limiti valgono per gli adulti. Quelli del sonno cambiano fino a 25 anni e dai 65, e dai 65 va bene più veglia. Il tuo orario abituale è quello centrale degli ultimi 13 giorni; finché non ci sono 5 notti, le altre due parti valgono per l’intero punteggio. I sonnellini non contano. Verde da 81, giallo da 61. Richiede le fasi del sonno dal tuo orologio.\n\nIl punteggio può sembrare troppo buono se l’orologio non registra la veglia, e troppo basso dopo un lungo volo o un cambio di turno. I risvegli non sono contati a parte, perché ripetono quasi sempre il tempo di veglia. Costanza del sonno e Sonno necessario hanno le proprie schede. Le fasi del sonno non sono valutate: gli esperti hanno concordato pochi limiti e gli orologi le stimano in modo diverso."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Como você dormiu na noite passada: por quanto tempo, no horário e com que continuidade.\n\nO sono vale até 50 pontos: todos com 7–9 horas, nenhum com menos de 6 ou mais de 10. Adormecer no horário vale até 30: todos até 30 minutos mais tarde que o habitual, nenhum a partir de 90; mais cedo não custa nada. O tempo acordado depois de adormecer vale até 20: todos até 20 minutos, nenhum a partir de 41. No meio, os pontos caem de modo uniforme. Esses limites são para adultos. Os de sono mudam até os 25 anos e a partir dos 65, e a partir dos 65 mais tempo acordado é aceitável. Seu horário habitual é o do meio nos últimos 13 dias; até haver 5 noites, as outras duas partes valem pela pontuação toda. Cochilos não contam. Verde a partir de 81, amarelo a partir de 61. Precisa das fases do sono do seu relógio.\n\nA pontuação pode parecer boa demais se o relógio não registra quando você acorda, e baixa demais depois de um voo longo ou de uma troca de turno. Os despertares não são contados à parte, pois quase sempre repetem o tempo acordado. Regularidade e Sono necessário têm cartões próprios. As fases do sono não são pontuadas: os especialistas concordaram em poucos limites para elas, e os relógios as estimam de formas diferentes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Насколько хорошо вы спали прошлой ночью: как долго, вовремя ли и без перерывов ли.\n\nСон даёт до 50 баллов: все за 7–9 часов, ни одного — меньше 6 или больше 10. Засыпание вовремя даёт до 30: все, если не позже обычного больше чем на 30 минут, ни одного — от 90; раньше ничего не стоит. Бодрствование после засыпания даёт до 20: все до 20 минут, ни одного — от 41. Между пределами баллы снижаются равномерно. Это пределы для взрослых. До 25 лет и с 65 пределы сна другие, а с 65 допустимо более долгое бодрствование. Обычное время — срединное за последние 13 дней; пока нет 5 ночей, остальные две части дают всю оценку. Дневной сон не учитывается. Зелёный от 81, жёлтый от 61. Нужны фазы сна с ваших часов.\n\nОценка может быть слишком хорошей, если часы не записывают пробуждения, и слишком низкой после долгого перелёта или смены графика. Пробуждения отдельно не считаются: они в основном повторяют время бодрствования. «Постоянство сна» и «Нужно сна» — отдельные карточки. Фазы сна не оцениваются: эксперты согласовали для них мало пределов, а часы определяют их по-разному."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你昨晚睡得如何：睡了多久、是否按时、是否连续。\n\n睡眠最多 50 分：7–9 小时得满分，少于 6 或超过 10 小时不得分。按时入睡最多 30 分：比平时晚 30 分钟以内得满分，晚 90 分钟起不得分；早睡不扣分。入睡后的清醒时间最多 20 分：20 分钟以内得满分，41 分钟起不得分。介于两者之间时，分数均匀下降。这些界限适用于成年人。25 岁及以下和 65 岁起的睡眠界限不同，65 岁起允许更多清醒时间。平时的入睡时间是过去 13 天的中位时间；未满 5 晚时，由另外两部分计算总分。小睡不计入。81 分起为绿色，61 分起为黄色。需要手表提供的睡眠阶段。\n\n如果手表不记录清醒，评分可能偏高；长途飞行或换班后，评分可能偏低。醒来次数不单独计算，因为它大多与清醒时间重复。睡眠规律和睡眠需求有各自的卡片。睡眠阶段不计分：专家对其界限的共识很少，不同手表的估算也不一样。"
           }
         }
       }
@@ -416,6 +572,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨晚体征与你的正常范围对比"
+          }
+        }
+      }
+    },
+    "Late bedtime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spät eingeschlafen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te dormiste tarde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coucher tardif"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "देर से सोए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Addormentamento tardivo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dormiu tarde"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Поздний отход ко сну"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入睡较晚"
           }
         }
       }
@@ -681,6 +889,58 @@
         }
       }
     },
+    "Long sleep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Langer Schlaf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sueño largo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sommeil long"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ज़्यादा नींद"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonno lungo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono longo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Долгий сон"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "睡眠过长"
+          }
+        }
+      }
+    },
     "My Day" : {
       "comment" : "Home's top card with nested rings for load, Resources and sleep",
       "localizations" : {
@@ -730,6 +990,110 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我的一天"
+          }
+        }
+      }
+    },
+    "Needs sleep stages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benötigt Schlafphasen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesita fases del sueño"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite les phases de sommeil"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "नींद के चरण चाहिए"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede le fasi del sonno"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisa das fases do sono"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Нужны фазы сна"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要睡眠阶段"
+          }
+        }
+      }
+    },
+    "No study combines these limits into a score or has tested this one. The 50, 30 and 20 points and the levels for green and yellow are the ones Apple publishes for its own sleep score, but the results can differ from Apple's. The limits for bedtime come from a study of how much it varies over a week; using them for one night, and only for late ones, is Grada's choice. So are the even fall in points, taking the middle time as usual, the 5 nights needed and keeping half the points for time awake from 65." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Studie fasst diese Grenzen zu einem Wert zusammen oder hat diesen Wert geprüft. Die 50, 30 und 20 Punkte und die Stufen für Grün und Gelb veröffentlicht Apple für seine eigene Schlafbewertung, die Ergebnisse können aber abweichen. Die Grenzen für die Einschlafzeit stammen aus einer Studie dazu, wie stark sie über eine Woche schwankt; sie auf eine Nacht und nur auf späte Nächte anzuwenden, ist die Entscheidung von Grada. Das gilt auch für die gleichmäßige Abnahme der Punkte, die mittlere Zeit als übliche, die 5 nötigen Nächte und die Hälfte der Punkte für Wachzeit, die ab 65 bleibt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ningún estudio combina estos límites en una puntuación ni ha probado esta. Los 50, 30 y 20 puntos y los niveles del verde y el amarillo son los que Apple publica para su propia puntuación de sueño, pero los resultados pueden diferir. Los límites de la hora de dormirse proceden de un estudio sobre cuánto varía en una semana; usarlos para una noche, y solo si es tarde, es decisión de Grada. También lo son la bajada uniforme de puntos, tomar la hora central como habitual, las 5 noches necesarias y conservar la mitad de los puntos del tiempo despierto desde los 65."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune étude ne réunit ces limites en un score ni n’a testé celui-ci. Les 50, 30 et 20 points et les niveaux du vert et du jaune sont ceux qu’Apple publie pour son propre score de sommeil, mais les résultats peuvent différer. Les limites de l’heure d’endormissement viennent d’une étude de sa variation sur une semaine ; les appliquer à une seule nuit, et seulement en cas de retard, est un choix de Grada. De même pour la baisse régulière des points, l’heure médiane comme heure habituelle, les 5 nuits nécessaires et la moitié des points de temps d’éveil conservée à partir de 65 ans."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "कोई अध्ययन इन सीमाओं को एक स्कोर में नहीं जोड़ता और न ही किसी ने इस स्कोर को जाँचा है। 50, 30 और 20 अंक तथा हरे और पीले के स्तर वही हैं जो Apple अपने नींद स्कोर के लिए प्रकाशित करता है, लेकिन नतीजे Apple से अलग हो सकते हैं। सोने के समय की सीमाएँ उस अध्ययन से हैं जिसने देखा कि वह एक हफ़्ते में कितना बदलता है; उन्हें एक रात पर, और केवल देर होने पर, लगाना Grada का चुनाव है। अंकों का समान रूप से घटना, बीच के समय को सामान्य मानना, ज़रूरी 5 रातें और 65 से जागने के समय के आधे अंक बनाए रखना भी Grada के चुनाव हैं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno studio unisce questi limiti in un punteggio né ha verificato questo. I 50, 30 e 20 punti e i livelli per verde e giallo sono quelli che Apple pubblica per il proprio punteggio del sonno, ma i risultati possono differire. I limiti per l’ora di addormentamento vengono da uno studio su quanto varia in una settimana; usarli per una sola notte, e solo se è tardi, è una scelta di Grada. Lo sono anche il calo uniforme dei punti, l’ora centrale come abituale, le 5 notti necessarie e la metà dei punti per la veglia mantenuta dai 65 anni."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum estudo combina esses limites em uma pontuação nem testou esta. Os 50, 30 e 20 pontos e os níveis de verde e amarelo são os que a Apple publica para a própria pontuação de sono, mas os resultados podem ser diferentes. Os limites do horário de adormecer vêm de um estudo sobre quanto ele varia em uma semana; usá-los para uma noite, e só quando é tarde, é uma escolha do Grada. Também são a queda uniforme dos pontos, usar o horário do meio como habitual, as 5 noites necessárias e manter metade dos pontos do tempo acordado a partir dos 65."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ни одно исследование не объединяет эти пределы в оценку и не проверяло эту. 50, 30 и 20 баллов и уровни зелёного и жёлтого Apple публикует для своей оценки сна, но результаты могут отличаться. Пределы для времени засыпания взяты из исследования о том, как сильно оно меняется за неделю; применять их к одной ночи и только к поздней — выбор Grada. Так же выбраны равномерное снижение баллов, срединное время как обычное, 5 необходимых ночей и половина баллов за бодрствование, которая сохраняется с 65 лет."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有研究将这些界限合并为一个评分，也没有研究检验过本评分。50、30、20 的分值以及绿色和黄色的等级是 Apple 为其睡眠评分公布的，但结果可能与 Apple 不同。入睡时间的界限来自一项关于其一周内波动的研究；将其用于单个夜晚，且只用于晚睡，是 Grada 的选择。分数均匀下降、以中位时间作为平时时间、所需的 5 晚，以及 65 岁起清醒时间保留一半分数，也是 Grada 的选择。"
           }
         }
       }
@@ -1097,58 +1461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "还差 %1$@ · 目标 %2$@"
-          }
-        }
-      }
-    },
-    "%@ · %lld more" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld weitere"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld más"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld de plus"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · %lld और"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · altri %lld"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%1$@ · mais %2$lld"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · ещё %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · 另有 %lld 项"
           }
         }
       }
@@ -4915,6 +5227,214 @@
         }
       }
     },
+    "Ten years of newer studies support the recommended hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuere Studien aus zehn Jahren stützen die empfohlenen Stunden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diez años de estudios más recientes respaldan las horas recomendadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dix ans d’études plus récentes confirment les heures recommandées"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "दस साल के नए अध्ययन सुझाए गए घंटों का समर्थन करते हैं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieci anni di studi più recenti confermano le ore raccomandate"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dez anos de estudos mais recentes apoiam as horas recomendadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новые исследования за десять лет подтверждают рекомендованные часы"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "十年来的新研究支持推荐的睡眠时长"
+          }
+        }
+      }
+    },
+    "The hours of sleep that are recommended or not at each age" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Schlafstunden, die je nach Alter empfohlen sind oder nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las horas de sueño recomendadas o no a cada edad"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les heures de sommeil recommandées ou non selon l’âge"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर उम्र के लिए नींद के सुझाए गए और न सुझाए गए घंटे"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le ore di sonno raccomandate o meno a ogni età"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As horas de sono recomendadas ou não em cada idade"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько часов сна рекомендовано и не рекомендовано в каждом возрасте"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各年龄段推荐与不推荐的睡眠时长"
+          }
+        }
+      }
+    },
+    "The points for each part and the levels for green and yellow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Punkte für jeden Teil und die Stufen für Grün und Gelb"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los puntos de cada parte y los niveles para el verde y el amarillo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les points de chaque partie et les niveaux du vert et du jaune"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "हर हिस्से के अंक और हरे व पीले के स्तर"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I punti di ogni parte e i livelli per verde e giallo"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os pontos de cada parte e os níveis de verde e amarelo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Баллы за каждую часть и уровни для зелёного и жёлтого"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "各部分的分值，以及绿色和黄色的等级"
+          }
+        }
+      }
+    },
+    "Time awake after falling asleep that marks good sleep or doesn't" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie viel Wachzeit nach dem Einschlafen für guten Schlaf spricht und wie viel nicht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuánto tiempo despierto tras dormirse indica un buen sueño y cuánto no"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le temps d’éveil après l’endormissement qui indique ou non un bon sommeil"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सोने के बाद जागने का कितना समय अच्छी नींद दिखाता है और कितना नहीं"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto tempo di veglia dopo l’addormentamento indica un buon sonno e quanto no"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto tempo acordado depois de adormecer indica um bom sono e quanto não"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сколько бодрствования после засыпания говорит о хорошем сне, а сколько нет"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入睡后清醒多久算睡得好，多久不算"
+          }
+        }
+      }
+    },
     "Training load, readiness and fitness" : {
       "localizations" : {
         "de" : {
@@ -7686,58 +8206,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部在范围内"
-          }
-        }
-      }
-    },
-    "All indicators met" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alle Indikatoren erfüllt"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos los indicadores cumplidos"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tous les indicateurs atteints"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "सभी संकेतक पूरे हुए"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tutti gli indicatori rispettati"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Todos os indicadores atingidos"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Все показатели выполнены"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "所有指标均达标"
           }
         }
       }
@@ -14568,58 +15036,6 @@
         }
       }
     },
-    "How well you slept last night.\n\nThe share of good-sleep indicators the night met, each counting the same. Two come from the National Sleep Foundation's expert consensus: no more than 20 minutes awake between falling asleep and waking up (30 from age 65), and at most one awakening longer than 5 minutes (two from age 65). The other two are enough sleep for your Sleep Need and a Sleep Regularity Index above the least regular quarter of adults. Green with every indicator met, yellow with one missed, red with two or more. Needs sleep stages from your watch and sleep records on 5 of the last 7 days.\n\nThe experts found no agreement on sleep stages as a sign of good sleep, so they aren't scored. Their sleep efficiency isn't either: without the time it takes to fall asleep, which your watch doesn't reliably record, it only restates time awake." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wie gut du letzte Nacht geschlafen hast.\n\nDer Anteil der Schlafqualitäts-Indikatoren, die die Nacht erfüllt hat, jeder mit gleichem Gewicht. Zwei stammen aus dem Expertenkonsens der National Sleep Foundation: höchstens 20 Minuten Wachzeit zwischen Einschlafen und Aufwachen (30 ab 65 Jahren) und höchstens ein Aufwachen von mehr als 5 Minuten (zwei ab 65 Jahren). Die anderen beiden sind genug Schlaf für deinen Schlafbedarf und ein Schlafregelmäßigkeitsindex über dem unregelmäßigsten Viertel der Erwachsenen. Grün bei allen erfüllten Indikatoren, Gelb bei einem verfehlten, Rot bei zwei oder mehr. Benötigt Schlafphasen von deiner Uhr und Schlafaufzeichnungen an 5 der letzten 7 Tage.\n\nDie Experten fanden keine Einigkeit darüber, dass Schlafphasen ein Zeichen für guten Schlaf sind, daher werden sie nicht bewertet. Auch ihre Schlafeffizienz wird nicht bewertet: Ohne die Einschlafdauer, die deine Uhr nicht zuverlässig erfasst, gibt sie nur die Wachzeit wieder."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Qué tan bien dormiste anoche.\n\nLa proporción de indicadores de buen sueño que cumplió la noche, todos con el mismo peso. Dos proceden del consenso de expertos de la National Sleep Foundation: no más de 20 minutos despierto entre que te duermes y te despiertas (30 a partir de los 65 años) y como máximo un despertar de más de 5 minutos (dos a partir de los 65). Los otros dos son dormir lo suficiente para tu necesidad de sueño y un Índice de regularidad del sueño por encima del cuarto menos regular de los adultos. Verde con todos los indicadores cumplidos, amarillo con uno incumplido, rojo con dos o más. Necesita las fases del sueño de tu reloj y registros de sueño en 5 de los últimos 7 días.\n\nLos expertos no encontraron consenso sobre las fases del sueño como señal de buen sueño, así que no se puntúan. Tampoco su eficiencia del sueño: sin el tiempo que tardas en dormirte, que tu reloj no registra de forma fiable, solo repite el tiempo despierto."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La qualité de votre sommeil la nuit dernière.\n\nLa part des indicateurs de bon sommeil atteints par la nuit, chacun comptant pareil. Deux viennent du consensus d’experts de la National Sleep Foundation : pas plus de 20 minutes d’éveil entre l’endormissement et le réveil (30 à partir de 65 ans) et au plus un réveil de plus de 5 minutes (deux à partir de 65 ans). Les deux autres sont un sommeil suffisant pour votre besoin de sommeil et un indice de régularité du sommeil supérieur à celui du quart d’adultes le moins régulier. Vert si tous les indicateurs sont atteints, jaune avec un manqué, rouge avec deux ou plus. Nécessite les phases de sommeil de votre montre et des données de sommeil sur 5 des 7 derniers jours.\n\nLes experts n’ont trouvé aucun accord sur les phases de sommeil comme signe de bon sommeil : elles ne sont donc pas notées. Leur efficacité du sommeil non plus : sans le temps d’endormissement, que votre montre n’enregistre pas de façon fiable, elle ne fait que répéter le temps d’éveil."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "आप पिछली रात कितना अच्छा सोए।\n\nउस रात ने अच्छी नींद के कितने संकेतक पूरे किए, हर एक बराबर गिना जाता है। दो National Sleep Foundation की विशेषज्ञ सहमति से हैं: सोने से जागने के बीच 20 मिनट से ज़्यादा जागे न रहना (65 की उम्र से 30), और 5 मिनट से लंबा जागना ज़्यादा से ज़्यादा एक बार (65 की उम्र से दो)। बाकी दो हैं आपकी नींद की ज़रूरत के लिए पर्याप्त नींद और नींद नियमितता सूचकांक का वयस्कों के सबसे कम नियमित चौथाई से ऊपर होना। हर संकेतक पूरा होने पर हरा, एक चूकने पर पीला, दो या ज़्यादा पर लाल। इसके लिए आपकी घड़ी से नींद के चरण और पिछले 7 में से 5 दिनों के नींद रिकॉर्ड चाहिए।\n\nविशेषज्ञ अच्छी नींद के संकेत के रूप में नींद के चरणों पर सहमत नहीं हुए, इसलिए उन्हें स्कोर नहीं किया जाता। उनकी नींद दक्षता को भी नहीं: नींद आने में लगने वाले समय के बिना, जिसे आपकी घड़ी भरोसेमंद ढंग से दर्ज नहीं करती, यह सिर्फ़ जागने के समय को दोहराती है।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quanto hai dormito bene stanotte.\n\nLa quota di indicatori di buon sonno rispettati dalla notte, ognuno con lo stesso peso. Due derivano dal consenso degli esperti della National Sleep Foundation: non più di 20 minuti di veglia tra l’addormentamento e il risveglio (30 dai 65 anni) e al massimo un risveglio più lungo di 5 minuti (due dai 65 anni). Gli altri due sono sonno sufficiente rispetto al tuo fabbisogno di sonno e un Indice di regolarità del sonno superiore al quarto meno regolare degli adulti. Verde con tutti gli indicatori rispettati, giallo con uno mancato, rosso con due o più. Richiede le fasi del sonno dal tuo orologio e registrazioni del sonno in 5 degli ultimi 7 giorni.\n\nGli esperti non hanno trovato accordo sulle fasi del sonno come segno di buon sonno, quindi non vengono valutate. Nemmeno la loro efficienza del sonno: senza il tempo necessario ad addormentarsi, che il tuo orologio non registra in modo affidabile, ripete solo il tempo di veglia."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Como você dormiu na última noite.\n\nA parcela de indicadores de bom sono que a noite atingiu, todos com o mesmo peso. Dois vêm do consenso de especialistas da National Sleep Foundation: no máximo 20 minutos acordado entre adormecer e acordar (30 a partir dos 65 anos) e no máximo um despertar de mais de 5 minutos (dois a partir dos 65 anos). Os outros dois são sono suficiente para a sua necessidade de sono e um Índice de Regularidade do Sono acima do quarto menos regular dos adultos. Verde com todos os indicadores atingidos, amarelo com um não atingido, vermelho com dois ou mais. Requer fases do sono do seu relógio e registros de sono em 5 dos últimos 7 dias.\n\nOs especialistas não chegaram a um consenso sobre as fases do sono como sinal de bom sono, por isso elas não são pontuadas. A eficiência do sono deles também não: sem o tempo que você leva para adormecer, que o seu relógio não registra de forma confiável, ela só repete o tempo acordado."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Насколько хорошо вы спали прошлой ночью.\n\nДоля показателей хорошего сна, которые выполнила ночь, каждый учитывается одинаково. Два взяты из экспертного консенсуса Национального фонда сна: не более 20 минут бодрствования между засыпанием и пробуждением (30 с 65 лет) и не более одного пробуждения дольше 5 минут (два с 65 лет). Ещё два — достаточный сон для вашей потребности во сне и индекс регулярности сна выше, чем у самой нерегулярной четверти взрослых. Зелёный — выполнены все показатели, жёлтый — не выполнен один, красный — два и больше. Нужны фазы сна с часов и записи сна за 5 из последних 7 дней.\n\nЭксперты не пришли к согласию, что фазы сна признак хорошего сна, поэтому они не оцениваются. Их эффективность сна тоже не оценивается: без времени засыпания, которое ваши часы не записывают надёжно, она лишь повторяет время бодрствования."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你昨晚睡得如何。\n\n这一晚达到的良好睡眠指标所占比例，每项权重相同。其中两项来自美国国家睡眠基金会的专家共识：从入睡到醒来期间清醒不超过 20 分钟（65 岁起为 30 分钟），超过 5 分钟的觉醒最多一次（65 岁起为两次）。另外两项是满足你的睡眠需求的足够睡眠，以及睡眠规律指数高于成年人中最不规律的四分之一。所有指标达标为绿色，有一项未达标为黄色，两项或更多为红色。需要手表提供睡眠阶段，且最近 7 天中有 5 天有睡眠记录。\n\n专家们对将睡眠阶段作为良好睡眠的标志没有达成共识，因此不计分。其睡眠效率同样不计分：缺少你的手表无法可靠记录的入睡所需时间，它只是重复清醒时间。"
-          }
-        }
-      }
-    },
     "How you walk in everyday life, measured by iPhone in your pocket: walking speed, step length and asymmetry (how much your steps differ between sides).\n\nFrom 65, the card's average speed over the last 7 days is coloured: green from 1.0 m/s, orange from 0.6, red below. Walking Steadiness and its classes (OK, Low, Very Low) are Apple's own measure of how steadily you walk, which Apple uses to flag a higher risk of falling.\n\nIn a pooled study of over 34,000 adults aged 65 and older, faster walking went with longer survival: 1.0 m/s (3.6 km/h) or faster meant longer than age and sex alone predict, about 0.8 m/s sat at the average, and below 0.6 m/s may mark a higher risk. Those speeds came from timed walks, not everyday walking, so read them as a fitness marker, not a diagnosis." : {
       "localizations" : {
         "de" : {
@@ -15560,58 +15976,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "强度分钟"
-          }
-        }
-      }
-    },
-    "Irregular schedule" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unregelmäßiger Zeitplan"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horario irregular"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Horaires irréguliers"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "अनियमित दिनचर्या"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orari irregolari"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rotina irregular"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нерегулярный режим"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "作息不规律"
           }
         }
       }
@@ -19684,58 +20048,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需要静息心率和最大心率"
-          }
-        }
-      }
-    },
-    "Needs sleep stages and %lld of %lld nights" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Benötigt Schlafphasen und %lld von %lld Nächten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Necesita fases del sueño y %lld de %lld noches"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nécessite les phases de sommeil et %lld nuits sur %lld"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "नींद के चरण और %2$lld में से %1$lld रातें चाहिए"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Richiede le fasi del sonno e %lld notti su %lld"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Precisa das fases do sono e de %1$lld de %2$lld noites"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Нужны фазы сна и ночей: %lld из %lld"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "需要睡眠阶段，以及 %2$lld 晚中的 %1$lld 晚"
           }
         }
       }
@@ -26381,58 +26693,6 @@
         }
       }
     },
-    "The indicators come from the studies above. Counting each the same is Grada's choice; the experts didn't weigh them." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Indikatoren stammen aus den oben genannten Studien. Jeden gleich zu zählen ist die Entscheidung von Grada; die Experten haben sie nicht gewichtet."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los indicadores proceden de los estudios anteriores. Contar cada uno por igual es decisión de Grada; los expertos no los ponderaron."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les indicateurs proviennent des études ci-dessus. Les compter pareil est un choix de Grada ; les experts ne les ont pas pondérés."
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "संकेतक ऊपर के अध्ययनों से आते हैं। हर एक को बराबर गिनना Grada का चुनाव है; विशेषज्ञों ने उन्हें नहीं तौला।"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gli indicatori derivano dagli studi sopra citati. Dare a ciascuno lo stesso peso è una scelta di Grada; gli esperti non li hanno ponderati."
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Os indicadores vêm dos estudos acima. Contar cada um com o mesmo peso é uma escolha do Grada; os especialistas não os ponderaram."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Показатели взяты из перечисленных выше исследований. Одинаковый учёт каждого — выбор Grada; эксперты не оценивали их вес."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "这些指标来自上述研究。每项权重相同是 Grada 的选择；专家们并未对它们进行加权。"
-          }
-        }
-      }
-    },
     "The most oxygen your body can use during hard exercise, a key measure of cardio fitness. It changes slowly over weeks of training.\n\nThe zones compare it with lab-measured VO₂ max of adults your age and sex in the US FRIEND registry: Poor below the bottom quarter, Fair up to the middle, Good from the middle, Excellent from the top quarter and Superior from the top tenth." : {
       "localizations" : {
         "de" : {
@@ -27261,58 +27521,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在今晨结束的这一夜里的睡眠时间。深度睡眠让身体得到修复，REM 有助于记忆和情绪。大多数成年人需要 7–9 小时。"
-          }
-        }
-      }
-    },
-    "Time awake and awakenings that mark good sleep" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wachzeit und Aufwachen, die guten Schlaf ausmachen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tiempo despierto y despertares que marcan un buen sueño"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temps d’éveil et réveils qui marquent un bon sommeil"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "जागने का समय और जागने की संख्या, जो अच्छी नींद दर्शाती हैं"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempo di veglia e risvegli che indicano un buon sonno"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tempo acordado e despertares que indicam bom sono"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Время бодрствования и пробуждения, отличающие хороший сон"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "体现良好睡眠的清醒时间和觉醒次数"
           }
         }
       }
@@ -30976,58 +31184,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有 Apple Watch 自身测量时，取最接近结束后一分钟、偏差不超过 15 秒的读数，是 Grada 的选择。"
-          }
-        }
-      }
-    },
-    "Woke up often" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oft aufgewacht"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Despertares frecuentes"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réveils fréquents"
-          }
-        },
-        "hi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "बार-बार जागे"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Risvegli frequenti"
-          }
-        },
-        "pt" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Acordou várias vezes"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Часто просыпались"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "多次醒来"
           }
         }
       }

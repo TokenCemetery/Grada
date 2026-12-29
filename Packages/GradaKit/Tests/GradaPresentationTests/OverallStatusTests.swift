@@ -96,7 +96,8 @@ struct StatusCircleTests {
         #expect(strain(nil).legend == "Set up")
         #expect(StatusCircle(kind: .strain, snapshot: .noData(period: "Today")).legend == "No data")
         #expect(StatusCircle(kind: .resources, snapshot: CardSnapshot(period: "Now", value: "36", unit: "%")).legend == "36%")
-        #expect(StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "Calibrating")).legend == "Calibrating")
+        #expect(StatusCircle(kind: .resources, snapshot: CardSnapshot(period: "Now", value: "Calibrating")).legend == "Calibrating")
+        #expect(StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "No data")).legend == "No data")
     }
 
     @Test func missingMaxHeartRateSaysWhatStrainNeeds() async throws {
@@ -113,7 +114,11 @@ struct StatusCircleTests {
         #expect(resources.rating == .fair)
         let sleep = StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "75", rating: .fair))
         #expect(sleep.center == .text("75"))
-        let calibrating = StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "Calibrating"))
+        let unstaged = StatusCircle(kind: .sleepScore, snapshot: CardSnapshot(period: "Last night", value: "No data", comparison: "Needs sleep stages"))
+        #expect(unstaged.center == .text("–"), "Nothing is being learned")
+        #expect(unstaged.fill == nil)
+        #expect(unstaged.spoken == "No data, Needs sleep stages")
+        let calibrating = StatusCircle(kind: .resources, snapshot: CardSnapshot(period: "Now", value: "Calibrating"))
         #expect(calibrating.center == .learning(progress: nil))
         #expect(calibrating.fill == nil)
     }

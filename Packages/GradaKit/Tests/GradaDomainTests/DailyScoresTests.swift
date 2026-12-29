@@ -15,6 +15,7 @@ private struct SteadySource: HealthDataSource {
     var recentSleep: TimeInterval = 8 * 3600
     /// Minutes at 150 bpm on each of the last 8 days: today and the 7 the load ratio ends with.
     var recentMinutes = 50
+    var periods: [SleepPeriod] = []
 
     /// Each of the last `count` days with how many days before `now`'s it is, oldest first.
     private func days(_ count: Int) -> [(day: Date, back: Int)] {
@@ -44,9 +45,53 @@ private struct SteadySource: HealthDataSource {
     func age() async throws -> Int? { 30 }
     func standHours(days: Int) async throws -> [DayValue] { [] }
     func workouts(days: Int) async throws -> [WorkoutSummary] { [] }
-    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] { [] }
+    func sleepPeriods(in interval: DateInterval) async throws -> [SleepPeriod] {
+        periods.filter { $0.end > interval.start && $0.start < interval.end }
+    }
     func biologicalSex() async throws -> BiologicalSex? { nil }
     func highestHeartRate(days: Int) async throws -> Double? { nil }
+}
+
+/// The sleep score from recorded periods, with the usual bedtime from the nights before (#344).
+struct SleepScoreDaysTests {
+    private let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        return calendar
+    }()
+
+    /// Scores 15 June from nights starting `starts` minutes after their wake day's midnight, latest first.
+    private func result(starts: [Double], lastNight: [SleepPeriod]? = nil) async throws -> SleepScore.Result? {
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15)))
+        var source = SteadySource(calendar: calendar, now: today + 12 * 3600)
+        for (back, start) in starts.enumerated() {
+            let begin = calendar.dayStart(byAdding: -1 - back, to: today) + start * 60
+            source.periods.append(SleepPeriod(start: begin, end: begin + 7 * 3600, stage: .core))
+        }
+        // Awake in bed from midnight, asleep from 01:30 to 09:30.
+        source.periods += lastNight ?? [SleepPeriod(start: today, end: today + 90 * 60, stage: .awake),
+                                        SleepPeriod(start: today + 90 * 60, end: today + 570 * 60, stage: .core)]
+        return try await DailyScores(source: source, calendar: calendar, now: source.now, goals: GoalHistory())
+            .sleepScoreDays(1).first?.result
+    }
+
+    /// Six nights from 23:30, six from 00:30 and one from 05:00: usually 00:30, so 01:30 is an hour late and costs half
+    /// of the 30 points. The night before those 13 would move the median.
+    @Test func bedtimeComparesWithTheThirteenNightsBefore() async throws {
+        let starts = [300.0] + (0..<12).map { $0.isMultiple(of: 2) ? -30 : 30 } + [-180]
+        #expect(try await result(starts: starts) == SleepScore.Result(score: 85, mainLoss: .lateBedtime))
+    }
+
+    @Test func fewNightsLeaveBedtimeOut() async throws {
+        #expect(try await result(starts: [-30, -30, -30, -30, -30]) == SleepScore.Result(score: 70, mainLoss: .lateBedtime))
+        #expect(try await result(starts: [-30, -30, -30, -30]) == SleepScore.Result(score: 100, mainLoss: nil))
+    }
+
+    @Test func nightWithoutStagesHasNoScore() async throws {
+        let today = try #require(calendar.date(from: DateComponents(year: 2026, month: 6, day: 15)))
+        let unstaged = [SleepPeriod(start: today, end: today + 8 * 3600, stage: nil)]
+        #expect(try await result(starts: Array(repeating: 0, count: 13), lastNight: unstaged) == nil)
+    }
 }
 
 /// Whether the weekly review keeps goals from rising, each cause on its own (#324).
