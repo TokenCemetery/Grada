@@ -27,6 +27,8 @@ extension EnvironmentValues {
     @Entry public var homeCards: any HomeCardsStore = NoHomeCards()
     @Entry public var journal: any JournalEntriesStore = NoJournal()
     @Entry public var dayPlans: any DayPlansStore = InMemoryDayPlans()
+    /// Nil in previews, or if its store can't be opened.
+    @Entry public var zeppCapture: (any ZeppCapturing)?
 #if DEBUG && targetEnvironment(simulator)
     /// Nil in previews.
     @Entry public var healthSeeder: (any HealthSeeding)?

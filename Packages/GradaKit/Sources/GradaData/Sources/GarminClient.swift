@@ -170,7 +170,7 @@ final class GarminClient {
 
 /// A redirect would carry the key or token to another host. The completion-handler form: Swift 6.4's compiler
 /// crashes on the async form here.
-private nonisolated final class GarminNoRedirects: NSObject, URLSessionTaskDelegate {
+nonisolated final class GarminNoRedirects: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)

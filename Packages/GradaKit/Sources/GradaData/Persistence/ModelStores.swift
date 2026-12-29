@@ -62,7 +62,7 @@ enum ModelStores {
     }
 
     /// The directory's exclusion covers every file in it, SQLite's logs and FIT files kept beside their store included.
-    private static func makeHealthDirectory(in directory: URL) throws -> URL {
+    static func makeHealthDirectory(in directory: URL) throws -> URL {
         var health = healthDirectory(in: directory)
         try FileManager.default.createDirectory(at: health, withIntermediateDirectories: true)
         var values = URLResourceValues()

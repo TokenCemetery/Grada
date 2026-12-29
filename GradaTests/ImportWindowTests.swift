@@ -355,8 +355,11 @@ struct ImportWindowTests {
         let refresh = HealthRefresh(importer: importer, goals: goals, source: sample, onPublish: {
             published.append(goals.history.value(.steps, on: .now) ?? 0)
         }, now: { morning })
+        var imports = 0
+        refresh.onImport = { imports += 1 }
         source.steps = 4000
         await importer.importRecent()
+        #expect(imports == 1)
         let goal = try #require(published.first)
         #expect(published.count == 1)
         #expect(goal > 0 && goal < 30_000)

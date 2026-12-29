@@ -21270,6 +21270,474 @@
           }
         }
       }
+    },
+    "Zepp (Experimental)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (experimentell)"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (experimental)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (expérimental)"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (प्रायोगिक)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (sperimentale)"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (experimental)"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp (экспериментально)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp（实验性）"
+          }
+        }
+      }
+    },
+    "Server" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveur"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "सर्वर"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servidor"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器"
+          }
+        }
+      }
+    },
+    "Sign In on Zepp's Website" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf der Zepp-Website anmelden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sesión en el sitio web de Zepp"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se connecter sur le site de Zepp"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp की वेबसाइट पर साइन इन करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi sul sito di Zepp"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iniciar sessão no site da Zepp"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Войти на сайте Zepp"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Zepp 网站上登录"
+          }
+        }
+      }
+    },
+    "Or Paste the Cookies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oder Cookies einfügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O pega las cookies"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou collez les cookies"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "या कुकी पेस्ट करें"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oppure incolla i cookie"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ou cole os cookies"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Или вставьте файлы cookie"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "或粘贴 Cookie"
+          }
+        }
+      }
+    },
+    "Amazfit devices keep their data in Zepp. Zepp's terms don't allow access from other apps, and Zepp may suspend accounts that use it. Grada reads only the user ID and token the website saves after you sign in, never your password." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazfit-Geräte speichern ihre Daten in Zepp. Die Bedingungen von Zepp erlauben keinen Zugriff durch andere Apps, und Zepp kann Konten sperren, die ihn nutzen. Grada liest nur die Benutzer-ID und das Token, die die Website nach der Anmeldung speichert, niemals dein Passwort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los dispositivos Amazfit guardan sus datos en Zepp. Los términos de Zepp no permiten el acceso desde otras apps, y Zepp puede suspender las cuentas que lo usen. Grada solo lee el ID de usuario y el token que el sitio web guarda al iniciar sesión, nunca tu contraseña."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appareils Amazfit conservent leurs données dans Zepp. Les conditions de Zepp n’autorisent pas l’accès depuis d’autres apps, et Zepp peut suspendre les comptes qui l’utilisent. Grada lit uniquement l’identifiant et le jeton que le site enregistre après votre connexion, jamais votre mot de passe."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazfit डिवाइस अपना डेटा Zepp में रखते हैं। Zepp की शर्तें दूसरे ऐप से एक्सेस की अनुमति नहीं देतीं, और Zepp ऐसा करने वाले खातों को निलंबित कर सकता है। Grada केवल यूज़र आईडी और टोकन पढ़ता है, जिन्हें साइन इन के बाद वेबसाइट सेव करती है, आपका पासवर्ड कभी नहीं।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I dispositivi Amazfit conservano i dati in Zepp. I termini di Zepp non consentono l’accesso da altre app e Zepp può sospendere gli account che lo usano. Grada legge solo l’ID utente e il token che il sito salva dopo l’accesso, mai la tua password."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os dispositivos Amazfit guardam seus dados na Zepp. Os termos da Zepp não permitem o acesso por outros apps, e a Zepp pode suspender contas que o usem. O Grada lê apenas o ID de usuário e o token que o site salva após o login, nunca sua senha."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Устройства Amazfit хранят данные в Zepp. Условия Zepp не разрешают доступ из других приложений, и Zepp может заблокировать аккаунты, которые им пользуются. Grada считывает только идентификатор пользователя и токен, которые сайт сохраняет после входа, и никогда — пароль."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amazfit 设备的数据保存在 Zepp 中。Zepp 的条款不允许其他 App 访问，并可能停用这样做的账户。Grada 只读取登录后网站保存的用户 ID 和令牌，绝不读取你的密码。"
+          }
+        }
+      }
+    },
+    "If signing in doesn't work here, for example with Google, sign in on a computer and copy the userid and apptoken cookies from the browser." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn die Anmeldung hier nicht funktioniert, zum Beispiel mit Google, melde dich an einem Computer an und kopiere die Cookies userid und apptoken aus dem Browser."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si no puedes iniciar sesión aquí, por ejemplo con Google, hazlo en un ordenador y copia las cookies userid y apptoken del navegador."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si la connexion ne fonctionne pas ici, par exemple avec Google, connectez-vous sur un ordinateur et copiez les cookies userid et apptoken depuis le navigateur."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "अगर यहाँ साइन इन काम न करे, जैसे Google के साथ, तो कंप्यूटर पर साइन इन करें और ब्राउज़र से userid और apptoken कुकी कॉपी करें।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se l’accesso non funziona qui, per esempio con Google, accedi da un computer e copia i cookie userid e apptoken dal browser."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se o login não funcionar aqui, por exemplo com o Google, entre em um computador e copie os cookies userid e apptoken do navegador."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Если войти здесь не удаётся, например через Google, войдите на компьютере и скопируйте из браузера файлы cookie userid и apptoken."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果无法在此登录（例如使用 Google 账户），请在电脑上登录，并从浏览器中复制 userid 和 apptoken 这两个 Cookie。"
+          }
+        }
+      }
+    },
+    "Sign-In Expired" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung abgelaufen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión caducada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connexion expirée"
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "साइन इन की अवधि समाप्त"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso scaduto"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Login expirado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Вход больше не действует"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录已过期"
+          }
+        }
+      }
+    },
+    "Zepp no longer accepts the saved sign-in. Sign in again below. Data already downloaded stays." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp akzeptiert die gespeicherte Anmeldung nicht mehr. Melde dich unten erneut an. Bereits geladene Daten bleiben erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp ya no acepta la sesión guardada. Vuelve a iniciar sesión abajo. Los datos ya descargados se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp n’accepte plus la connexion enregistrée. Reconnectez-vous ci-dessous. Les données déjà téléchargées sont conservées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp अब सेव किए गए साइन इन को स्वीकार नहीं करता। नीचे फिर से साइन इन करें। पहले से डाउनलोड किया गया डेटा बना रहता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp non accetta più l’accesso salvato. Accedi di nuovo qui sotto. I dati già scaricati restano."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Zepp não aceita mais o login salvo. Entre novamente abaixo. Os dados já baixados permanecem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp больше не принимает сохранённый вход. Войдите снова ниже. Уже загруженные данные остаются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zepp 不再接受已保存的登录信息。请在下方重新登录。已下载的数据会保留。"
+          }
+        }
+      }
+    },
+    "Grada checks Zepp for new data at most every 15 minutes, when the app refreshes, and saves what Zepp returns, unchanged, on this iPhone. No card uses it yet. Disconnecting deletes the token; data already downloaded stays." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada fragt Zepp höchstens alle 15 Minuten nach neuen Daten, wenn die App aktualisiert, und speichert die Antworten unverändert auf diesem iPhone. Noch verwendet keine Karte diese Daten. Beim Trennen wird das Token gelöscht; bereits geladene Daten bleiben erhalten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada consulta si hay datos nuevos en Zepp cada 15 minutos como máximo, cuando la app se actualiza, y guarda sin cambios en este iPhone lo que devuelve Zepp. Ninguna tarjeta lo usa todavía. Al desconectar se elimina el token; los datos ya descargados se conservan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada vérifie les nouvelles données de Zepp au plus toutes les 15 minutes, quand l’app s’actualise, et enregistre les réponses telles quelles sur cet iPhone. Aucune carte ne les utilise pour l’instant. La déconnexion supprime le jeton ; les données déjà téléchargées sont conservées."
+          }
+        },
+        "hi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ऐप रिफ़्रेश होने पर Grada ज़्यादा से ज़्यादा हर 15 मिनट में Zepp पर नया डेटा देखता है और जो मिलता है उसे बिना बदले इस iPhone पर सेव करता है। अभी कोई कार्ड इसका इस्तेमाल नहीं करता। डिस्कनेक्ट करने पर टोकन हट जाता है; पहले से डाउनलोड किया गया डेटा बना रहता है।"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada controlla i nuovi dati su Zepp al massimo ogni 15 minuti, quando l’app si aggiorna, e salva su questo iPhone, senza modifiche, ciò che Zepp restituisce. Per ora nessuna scheda lo usa. La disconnessione elimina il token; i dati già scaricati restano."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Grada busca novos dados na Zepp no máximo a cada 15 minutos, quando o app se atualiza, e salva neste iPhone, sem alterações, o que a Zepp retorna. Nenhum cartão usa esses dados ainda. Desconectar exclui o token; os dados já baixados permanecem."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grada проверяет новые данные в Zepp не чаще чем раз в 15 минут, когда приложение обновляется, и сохраняет ответы Zepp на этом iPhone без изменений. Пока их не использует ни одна карточка. При отключении токен удаляется, а уже загруженные данные остаются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App 刷新时，Grada 最多每 15 分钟向 Zepp 查询一次新数据，并将返回的内容原样保存在这台 iPhone 上。目前没有卡片使用这些数据。断开连接会删除令牌；已下载的数据会保留。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

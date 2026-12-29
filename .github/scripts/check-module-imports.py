@@ -19,7 +19,7 @@ ALLOWED = {
     "GradaPresentation": {"GradaDomain", "Foundation", "Observation", "UserNotifications", "os"},
     "GradaDesign": {"GradaDomain", "SwiftUI", "UIKit"},
     "GradaUI": {"GradaDesign", "GradaPresentation", "GradaDomain", "SwiftUI", "Charts", "MapKit", "Combine",
-                "UniformTypeIdentifiers", "UserNotifications"},
+                "UniformTypeIdentifiers", "UserNotifications", "WebKit"},
     "GradaWidgets": {"GradaDesign", "GradaDomain", "SwiftUI", "WidgetKit", "AppIntents"},
 }
 

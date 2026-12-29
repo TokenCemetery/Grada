@@ -173,6 +173,7 @@ private struct LanguageSection: View {
 /// Where Grada's data comes from: a screen per source to set it up, their order, and what each one sent (#340).
 struct DataSourcesView: View {
     @Environment(\.healthImports) private var imports
+    @Environment(\.zeppCapture) private var zeppCapture
     @State private var connections: [HealthSourceConnection] = []
 
     var body: some View {
@@ -187,6 +188,9 @@ struct DataSourcesView: View {
                 NavigationLink { AppleHealthView() } label: { SettingsRow(Text("Apple Health", bundle: .module), icon: "heart.fill", color: .pink) }
                 NavigationLink { GarminConnectView() } label: { SettingsRow(Text("Garmin Connect", bundle: .module), icon: "arrow.triangle.2.circlepath", color: .teal) }
                 NavigationLink { ImportFilesView() } label: { SettingsRow(Text("FIT Files", bundle: .module), icon: "applewatch", color: .blue) }
+                if let zeppCapture {
+                    NavigationLink { ZeppCaptureView(capture: zeppCapture) } label: { SettingsRow(Text("Zepp (Experimental)", bundle: .module), icon: "testtube.2", color: .orange) }
+                }
             } footer: {
                 Text("Grada reads from Apple Health. To include Garmin, Oura or other devices, turn on Apple Health sync in their apps, import their FIT files, or connect Garmin directly.", bundle: .module)
             }

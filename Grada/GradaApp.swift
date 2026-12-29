@@ -18,6 +18,7 @@ struct GradaApp: App {
     private let journalStore: JournalStore
     private let dayPlanStore: DayPlanStore
     private let appDefaults: UserDefaults
+    private let zeppCapture: ZeppCapture?
 #if DEBUG && targetEnvironment(simulator)
     private let healthSeeder = SimulatorHealthSeeder()
 #endif
@@ -38,6 +39,9 @@ struct GradaApp: App {
         journalStore = stores.journalStore()
         dayPlanStore = dayPlans
         appDefaults = Self.setupDefaults()
+        let zepp = stores.zeppCapture()
+        zeppCapture = zepp
+        refresh.onImport = { Task { await zepp?.syncIfDue() } }
         // Set before launch finishes, so a tap that launched the app still reaches it.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
     }
@@ -55,6 +59,7 @@ struct GradaApp: App {
                 .environment(\.healthSource, healthSource)
                 .environment(\.healthRefresh, healthRefresh)
                 .environment(\.healthImports, healthImports)
+                .environment(\.zeppCapture, zeppCapture)
 #if DEBUG && targetEnvironment(simulator)
                 .environment(\.healthSeeder, healthSeeder)
 #endif

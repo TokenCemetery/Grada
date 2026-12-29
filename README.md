@@ -40,6 +40,7 @@ Grada reads Apple Health and never writes to it. Garmin, Suunto and other device
 | **Apple Health** | **Settings > Data Sources > Apple Health** | Grada imports the whole history on first launch, then only new data. **Import All History Again** re-reads every year, for example after allowing more data types in Health or after a new device syncs its history. Days already imported are updated as the import reaches them. |
 | **FIT files** | **Settings > Data Sources > FIT Files** | Files or folders (for example an unzipped Garmin export): workouts, sleep stages, overnight HRV and resting heart rate, read offline on the device. The original files are kept, so an update never needs them again. By default, files fill only days Apple Health and Garmin Connect lack, re-importing changes nothing, and unreadable files are named. |
 | **Garmin Connect** | **Settings > Data Sources > Garmin Connect** | Daily summaries, sleep, overnight HRV and workouts, using your own Personal API key, at most every 15 minutes. Everything Garmin returns is kept on the device, separately for each account. The key stays in the Keychain and goes only to Garmin. |
+| **Zepp** (experimental) | **Settings > Data Sources > Zepp (Experimental)** | The history and latest data of your own Zepp account, at most every 15 minutes: sleep, activity, heart rate, HRV, breathing, blood oxygen, readiness and workouts. Zepp's responses are only saved; no card uses them yet. The sign-in token stays in the Keychain and goes only to Zepp. Zepp's terms don't allow access from other apps, and it may suspend accounts that use it. |
 
 **Settings > Data Sources > Data by Type** lists each data type with its source apps and devices and the last day each sent data; detail screens name them under "Data from". When Apple Health, Garmin Connect and FIT files have the same day, Grada uses them in the order set in **Settings > Data Sources > Priority**, separately for sleep, heart rate, HRV and overnight vitals, activity, workouts and body, with the data in each group listed below it; lower sources fill the days the first one lacks. Health Status and Recovery details add "HRV Sources": where last night's HRV came from, and how many of the 30 nights before it each source supplied or had no reading. Inside Apple Health, when several apps record the same readings, Grada picks the one with the most days last month (for sleep, one app per sleep; for heart rate, one app per day, with others filling its gaps).
 
@@ -47,8 +48,8 @@ Each source keeps its original data in a store of its own, and Grada makes the d
 
 ## Privacy
 
-- All calculations run on the device. Grada has no accounts, analytics or advertising and sends your data to no one; its only network calls go to Garmin, if you connect Garmin.
-- Health data never leaves the device: it doesn't go to iCloud, as App Review requires, and is left out of device backups. After restoring a phone, Apple Health and Garmin import again, and FIT files have to be picked again.
+- All calculations run on the device. Grada has no accounts, analytics or advertising and sends your data to no one; its only network calls go to Garmin and Zepp, if you connect them.
+- Health data never leaves the device: it doesn't go to iCloud, as App Review requires, and is left out of device backups. After restoring a phone, Apple Health, Garmin and Zepp are read again once connected, and FIT files have to be picked again.
 - App data (home layout, goals, journal) lives in a separate store that can sync through your private iCloud. That sync is built but switched off until [#20](https://github.com/TokenCemetery/Grada/issues/20).
 - Grada isn't a medical device. Settings and every detail screen say so, and the Illness suggestion says it isn't a diagnosis.
 
@@ -83,6 +84,14 @@ To skip Apple Health entirely, add the `-SampleData` launch argument to the sche
 
 **Settings** ends with the version and the Git commit the app was built from, such as `Version 1.3.0 (05d4d4d)`. A `-dirty` suffix means the build included uncommitted changes to tracked files.
 
+### Zepp data capture
+
+To study the data saved by **Settings > Data Sources > Zepp (Experimental)** ([#338](https://github.com/TokenCemetery/Grada/issues/338)), copy Grada's stores from a connected iPhone to a Mac. It works only with an app installed from Xcode. Zepp's responses are in `ZeppCapture.store`; the other files hold the rest of your health data.
+
+```console
+xcrun devicectl device copy from --device <name> --domain-type appDataContainer --domain-identifier com.GitHub.TokenCemetery.Grada --source "Library/Application Support/Health" --destination ~/GradaHealth
+```
+
 ### Module layout
 
 The code is in targets of the local Swift package `Packages/GradaKit`, plus the app and the widgets, which put them together. Each package target and the widgets may import only the modules listed for them. The compiler doesn't enforce this, as many other imports build without an error, so `.github/scripts/check-module-imports.py` does. It holds the same lists; change both together:
@@ -93,7 +102,7 @@ The code is in targets of the local Swift package `Packages/GradaKit`, plus the 
 | `GradaData` | Reading Apple Health, Garmin and FIT files; storing health data, goals, Home cards, the journal and day plans | `GradaDomain`, Foundation, HealthKit, SwiftData, CoreData, CoreLocation, CryptoKit, Security, Combine, Observation, os |
 | `GradaPresentation` | View models, and everything that turns data into the text and values a screen shows | `GradaDomain`, Foundation, Observation, UserNotifications, os; no SwiftUI, SwiftData or HealthKit |
 | `GradaDesign` | Colors that the app and the widgets share | `GradaDomain`, SwiftUI, UIKit |
-| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit, Combine, UniformTypeIdentifiers, UserNotifications; no `GradaData`, SwiftData or HealthKit |
+| `GradaUI` | Screens, components and their environment values | `GradaDesign`, `GradaPresentation`, `GradaDomain`, SwiftUI, Charts, MapKit, Combine, UniformTypeIdentifiers, UserNotifications, WebKit; no `GradaData`, SwiftData or HealthKit |
 | `Grada` (app) | Creates the stores and models, refreshes data, sends notifications, writes the widgets' cards and switches tabs | Anything; not checked |
 | `GradaWidgets` | Draws the cards the app last wrote | `GradaDesign`, `GradaDomain`, SwiftUI, WidgetKit, AppIntents; no other package target, to keep the extension small |
 

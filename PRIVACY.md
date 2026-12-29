@@ -1,14 +1,14 @@
 # Grada Privacy Policy
 
-Effective December 27, 2026
+Effective December 29, 2026
 
 Grada is an iPhone app that summarizes your health data from Apple Health. This policy explains what data Grada uses, where it is kept, and the control you have over it.
 
 ## Summary
 
-- Grada reads health data from Apple Health only with your permission, from FIT files only when you choose them, and from Garmin Connect only if you connect it with your own key.
+- Grada reads health data from Apple Health only with your permission, from FIT files only when you choose them, from Garmin Connect only if you connect it with your own key, and from Zepp, the service behind Amazfit devices, only if you sign in to it.
 - Your health data never leaves your device, and Grada's copy of it is left out of iPhone backups. App data such as your card layout, goals and journal can sync through your own private iCloud account. The developer never receives any of it.
-- Grada has no accounts, no analytics, no advertising and no third-party code, and it does not send your health data over the network to anyone. Its only network calls are to Garmin, if you connect Garmin.
+- Grada has no accounts, no analytics, no advertising and no third-party code, and it does not send your health data over the network to anyone. Its only network calls are to Garmin and Zepp, if you connect them.
 - Grada never writes to, changes or deletes your Apple Health data.
 
 ## Data Grada reads
@@ -29,7 +29,7 @@ When you grant access, Grada reads these types from Apple Health:
 
 You choose which types to share in the iOS permission screen. Grada works with whatever you allow and shows no data for the rest.
 
-Data from other apps and devices, such as Garmin or Oura, reaches Grada through Apple Health, under the same permissions, from FIT files you import, or directly from Garmin Connect if you connect it.
+Data from other apps and devices, such as Garmin or Oura, reaches Grada through Apple Health, under the same permissions, from FIT files you import, or directly from Garmin Connect or Zepp if you connect them.
 
 ## Files you import
 
@@ -41,13 +41,21 @@ In Settings › Data Sources › Garmin Connect you can paste a Personal API key
 
 Disconnecting in the same screen deletes the key from your iPhone; data already read stays in Grada's copy until you delete the app, and continues if you connect the same account again. You can also delete the key on Garmin Connect, which stops Grada's access at once.
 
+## Zepp (experimental)
+
+In Settings › Data Sources › Zepp (Experimental) you can sign in to your Zepp account on Zepp's own website (`user.huami.com`), shown inside Grada. That page may load content from other sites, such as the sign-in service you choose. Grada doesn't read your password. It takes only the user ID and access token the website saves after sign-in, or that you paste, and discards the page's other data when it closes. Grada keeps both, with the server you chose, in this iPhone's Keychain only: they aren't synced to iCloud Keychain or restored to another device.
+
+While you are signed in, Grada checks for new data at most every 15 minutes, when the app refreshes, also in the background. It sends the user ID, the token and the dates asked for directly from your iPhone to that Zepp server (`api-mifit-de2.zepp.com`, `api-mifit-us2.zepp.com` or `api-mifit-us3.zepp.com`), and nothing else about you. It reads your whole history and then new data: sleep, steps and activity, heart rate, heart rate variability, breathing rate, blood oxygen, readiness (including skin temperature) and workouts. Grada keeps Zepp's complete answers in the app's storage on this device and doesn't show or use them yet. Zepp handles the requests under its own privacy policy.
+
+Disconnecting in the same screen deletes the user ID and token from the Keychain; answers already downloaded stay, with the user ID they belong to, until you delete the app.
+
 ## How Grada uses it
 
 Grada uses the data only to show you daily summaries, scores, calendars and trends inside the app. It does not use your data for advertising, marketing, profiling or research. It does not sell, rent or share it.
 
 ## Where your data is stored
 
-Grada keeps a copy of the health data it reads in the app's storage on your device: the original samples from Apple Health, including heart rate through the day, sleep stages and workouts, with the app and device each came from; Garmin's answers; the FIT files you import; and the daily summaries, sleeps and workouts Grada makes from them. What Grada reads only when a screen needs it, listed above as not stored, isn't kept. This health data is left out of iPhone backups, so after restoring a phone Grada reads Apple Health and Garmin again, and you choose FIT files again. Grada keeps your card layout, goals, journal and display settings beside it. If you enter a birth date or sex in Settings › Profile, for when Apple Health can't provide them, Grada keeps them in the app's settings on this device. With each day and workout it keeps the names Apple Health gives the apps and devices the data came from, such as "Oura" or "Apple Watch", to show you where your data came from.
+Grada keeps a copy of the health data it reads in the app's storage on your device: the original samples from Apple Health, including heart rate through the day, sleep stages and workouts, with the app and device each came from; Garmin's and Zepp's answers; the FIT files you import; and the daily summaries, sleeps and workouts Grada makes from them. What Grada reads only when a screen needs it, listed above as not stored, isn't kept. This health data is left out of iPhone backups, so after restoring a phone Grada reads Apple Health, and Garmin and Zepp once you connect them, again, and you choose FIT files again. Grada keeps your card layout, goals, journal and display settings beside it. If you enter a birth date or sex in Settings › Profile, for when Apple Health can't provide them, Grada keeps them in the app's settings on this device. With each day and workout it keeps the names Apple Health gives the apps and devices the data came from, such as "Oura" or "Apple Watch", to show you where your data came from.
 
 For its Home Screen and Lock Screen widgets, Grada also keeps the latest card values, such as your Recovery score or step count, in a file shared only between Grada and its widgets on this device. The file is replaced after each import, and is neither synced nor backed up.
 

@@ -27,6 +27,8 @@ final class HealthRefresh: HealthRefreshing {
     private var lastPass: Task<Void, Never>?
     /// The pass that hasn't started yet, which every call until it does shares.
     private var pendingPass: Task<Void, Never>?
+    /// Runs after every import, in the background too; it mustn't wait for anything.
+    var onImport: () -> Void = {}
     private let logger = Logger(subsystem: "Grada", category: "Goals")
 
     private enum Outcome {
@@ -73,6 +75,7 @@ final class HealthRefresh: HealthRefreshing {
 
     /// Runs inside the import that reports, so it mustn't wait for one.
     private func importFinished(_ report: ImportReport) async {
+        onImport()
         let before = goals.history
         if report.storedDataChanged { askedCalibration = true }
         // Also when nothing changed: a review held until noon has no other import to wait for (#330).
